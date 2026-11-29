@@ -14,6 +14,7 @@ use super::{error_ty, function, option_of, result_of, sexpr_ty, universal_time, 
 pub(super) fn define(reg: &mut Registry, env: NsId, thread: NsId, time: NsId, internal: NsId, reader: NsId) {
     streams(reg, internal);
     net(reg, internal);
+    process(reg, internal);
     host(reg, env, thread, time, internal);
     readtable(reg, reader);
 }
@@ -128,6 +129,27 @@ fn streams(reg: &mut Registry, ns: NsId) {
 /// and `yield` it is registered as an ordinary builtin and intercepted by the
 /// evaluator, because only a `State` can say "stop here". Its `interest` is
 /// `0` for readable and `1` for writable — `typelisp_rt::sched::Interest`.
+/// The `process-*` primitives (`typelisp_rt_posix::process_builtin`): a
+/// child process as an `i32` handle in the stream table, its piped standard
+/// streams as more handles beside it. The prelude's `std::process` is written
+/// on top of these, and waits for a child with `net-wait` on its handle.
+fn process(reg: &mut Registry, ns: NsId) {
+    let mut native = |name: &str, params: Vec<Type>, ret: Type| function(reg, ns, name, params, ret);
+    let h = Type::I32;
+    // program, arguments, environment (name, value, ...), directory, and how
+    // stdin/stdout/stderr connect (0 inherit, 1 piped, 2 null). The handles
+    // of the child and its three streams, `-1` for one not piped.
+    native(
+        "process-spawn",
+        vec![Type::Str, vector_of(Type::Str), vector_of(Type::Str), option_of(Type::Str), vector_of(Type::Int)],
+        result_of(vector_of(Type::Int), Type::Str),
+    );
+    // The exit code, or the signal negated; `None` until the child has exited.
+    native("process-wait-finish", vec![h.clone()], result_of(option_of(Type::Int), Type::Str));
+    native("process-kill", vec![h.clone()], result_of(Type::Unit, Type::Str));
+    native("process-id", vec![h], result_of(Type::Int, Type::Str));
+}
+
 fn net(reg: &mut Registry, ns: NsId) {
     let net_err = error_ty(wk::NET_ERROR);
     let mut native = |name: &str, params: Vec<Type>, ret: Type| function(reg, ns, name, params, ret);

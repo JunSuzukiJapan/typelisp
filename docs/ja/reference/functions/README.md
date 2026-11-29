@@ -44,7 +44,7 @@
 | `std::net` | `NetError`、`byte-stream-of`、`char-stream-of`、`datagram`、`socket-byte-stream`、`socket-listener`、`socket-stream`、`tcp-connect`、`tcp-listen`、`tls-connect`、`tls-listen`、`udp-bind`、`udp-socket`、`unix-connect`、`unix-listen`、`with-connection` |
 | `std::num` | `ParseFloatError`、`ParseIntError`、`atan2`、`parse-float`、`parse-int` |
 | `std::path` | `Pathish`、`pathname-absolute-p` |
-| `std::process` | `exit` |
+| `std::process` | `Child`、`Command`、`ExitStatus`、`ProcessError`、`ProcessOutput`、`Stdio`、`exit`、`pipe-byte-stream`、`pipe-stream` |
 | `std::random` | `seed-random-state` |
 | `std::reader` | `ReadOutcome`、`read-from-string-preserving-whitespace`、`read-sexpr`、`read-sexpr-preserving-whitespace` |
 | `std::regex` | `Captures`、`Regex`、`RegexError`、`RegexMatch` |
@@ -79,4 +79,5 @@
 | [concurrency.md](concurrency.md) | タスク、チャネル、`WaitGroup`、`Mutex`、`Thread`、`Context` |
 | [network.md](network.md) | TCP、TLS、Unix ドメインソケット、UDP |
 | [regex.md](regex.md) | 正規表現 |
+| [process.md](process.md) | 外部プロセス |
 | [system.md](system.md) | 時間、実行環境、処理系の道具、`read`/`eval`、docstring、マクロまわり |

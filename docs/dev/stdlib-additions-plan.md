@@ -37,34 +37,7 @@
 
 ### 段階 1: 外部プロセス（`std::process`）
 
-影響が一番大きく、Rust 側にしか置けないので最初にする。
-
-API の案（Go の `os/exec` と Rust の `std::process::Command` に倣う）:
-
-| 名前 | 型 | 意味 |
-|---|---|---|
-| `Command::new` | `(string)→Command` | 実行するプログラム。シェルは通さない |
-| `arg` / `args` | `(Command,string)→Command` / `(Command,Vector<string>)→Command` | 引数を足す |
-| `env` / `current-dir` | `(Command,string,string)→Command` / `(Command,string)→Command` | 環境変数と作業ディレクトリ |
-| `output` | `(Command)→Result<ProcessOutput,ProcessError>` | 走らせて終わるまで待ち、終了状態・標準出力・標準エラーを返す |
-| `status` | `(Command)→Result<ExitStatus,ProcessError>` | 標準入出力を受け継いで走らせ、終了状態だけ返す |
-| `spawn` | `(Command)→Result<Child,ProcessError>` | 走らせたまま返す。`stdin`/`stdout`/`stderr` はストリーム、`wait` で終了を待つ |
-
-手が入る場所:
-
-- `typelisp-rt-posix`: `process.rs`（新規）。パイプは non-blocking にし、読み書きはソケットの
-  `net-*` と同じく「今できることだけ」をする組み込みにする。待ちは prelude のループが
-  `net-wait` と同じ組み込みでタスクを止める。子の終了は `SIGCHLD` の自己パイプを
-  `poll_ready`（`os.rs`）で待ち、起きたら `waitpid(WNOHANG)` で刈り取る（4 章 B）。
-- ハンドルはストリームの表（`StreamTable`）に置き、`spawn` の子の標準入出力は
-  `CharInput`/`CharOutput`/`ByteInput`/`ByteOutput` を実装する。`read-line` などがそのまま効く。
-- 組み込みの配線は正規表現と同じ: `well_known.rs`（末尾に追記）、`vocabulary.rs`、
-  `typeck/builtins`、インタプリタの `builtins.rs`、`externs.rs`（シムと型の表）。
-- 既存の `exit`（`std::process`）と同じモジュールに置く。
-
-完了判定: `output` で `echo` と `sh -c 'exit 3'` の結果が取れる、`spawn` した `cat` に書いて読める、
-子を待っている間にほかのタスクが走る（`sleep` するタスクと並べて確かめる）、存在しない
-プログラムが `Err` になる。インタプリタ・compile・AOT の 3 経路。
+2026-11-29 に完了（[implementation-log.md](implementation-log.md) の同日の節）。
 
 ### 段階 2: JSON（`std::json`）
 
@@ -125,7 +98,7 @@ SHA-256、SHA-1、MD5。入力はバイト列、出力はバイト列と 16 進�
 | # | 問い | 決定 |
 |---|---|---|
 | A | 外部プロセスの API | Go/Rust 風の `Command`。引数の組み立てとシェルを通さないことが型で分かる |
-| B | 子の終了の待ち方 | `SIGCHLD` を自己パイプで `poll` に載せる。出力を閉じた後も走り続ける子を取りこぼさない |
+| B | 子の終了の待ち方 | 決定は `SIGCHLD` の自己パイプだったが、実装で名前解決と同じ形（子ごとのスレッドが `waitid(WNOWAIT)` で待ち、パイプに 1 バイト書く）に変えた。シグナルの処理を足さずに済み、刈り取らずに待つので `kill` が別のプロセスに当たらない。出力を閉じた後も走り続ける子を取りこぼさない点は同じ |
 | C | JSON の数 | 整数は `int`（多倍長）、それ以外は `f64`。大きな整数が丸まらない |
 | D | JSON のオブジェクトのキーの順番 | 保つ（`Vector` の組で持つ）。書き出しが入力と同じ順になる |
 | E | ハッシュの実装場所 | typelisp で書く。ただし `u32` の演算が桁あふれで折り返すことを先に確かめ、折り返さないなら Rust のクレートを包む |

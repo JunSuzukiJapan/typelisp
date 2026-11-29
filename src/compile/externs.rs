@@ -261,6 +261,10 @@ pub(crate) fn rt_builtin_symbol(name: SymRef) -> Option<&'static str> {
         wk::F_FILE_LIST_DIRECTORY => "rt_file_list_directory",
         wk::F_FILE_CREATE_DIRECTORIES => "rt_file_create_directories",
         wk::F_FILE_RENAME => "rt_file_rename",
+        wk::F_PROCESS_SPAWN => "rt_process_spawn",
+        wk::F_PROCESS_WAIT_FINISH => "rt_process_wait_finish",
+        wk::F_PROCESS_KILL => "rt_process_kill",
+        wk::F_PROCESS_ID => "rt_process_id",
         wk::F_REGEX_COMPILE => "rt_regex_compile",
         wk::F_REGEX_IS_MATCH => "rt_regex_is_match",
         wk::F_REGEX_MATCH_FIRST => "rt_regex_match_first",
@@ -444,12 +448,14 @@ pub struct BuiltinTypeTable {
 /// what is checked against the registry (`type_identity_guard_test`), what
 /// says which types the runtime makes (`aot::made`), and what the ABI
 /// describes (`abi_signature`).
-pub const BUILTIN_TYPE_TABLES: [BuiltinTypeTable; 13] = [
+pub const BUILTIN_TYPE_TABLES: [BuiltinTypeTable; 15] = [
     BuiltinTypeTable { name: "typelisp_rt::sys_builtin::RESULT_TYPES", row: BuiltinTypeRow::Result, rows: typelisp_rt::sys_builtin::RESULT_TYPES },
     BuiltinTypeTable { name: "typelisp_rt::stream_builtin::RESULT_TYPES", row: BuiltinTypeRow::Result, rows: typelisp_rt::stream_builtin::RESULT_TYPES },
     BuiltinTypeTable { name: "typelisp_rt::stream_builtin::INNER_TYPES", row: BuiltinTypeRow::Inner, rows: typelisp_rt::stream_builtin::INNER_TYPES },
     BuiltinTypeTable { name: "typelisp_rt_posix::net_builtin::RESULT_TYPES", row: BuiltinTypeRow::Result, rows: typelisp_rt_posix::net_builtin::RESULT_TYPES },
     BuiltinTypeTable { name: "typelisp_rt_posix::net_builtin::INNER_TYPES", row: BuiltinTypeRow::Inner, rows: typelisp_rt_posix::net_builtin::INNER_TYPES },
+    BuiltinTypeTable { name: "typelisp_rt_posix::process_builtin::RESULT_TYPES", row: BuiltinTypeRow::Result, rows: typelisp_rt_posix::process_builtin::RESULT_TYPES },
+    BuiltinTypeTable { name: "typelisp_rt_posix::process_builtin::INNER_TYPES", row: BuiltinTypeRow::Inner, rows: typelisp_rt_posix::process_builtin::INNER_TYPES },
     BuiltinTypeTable { name: "typelisp_rt_posix::sys::RESULT_TYPES", row: BuiltinTypeRow::Result, rows: typelisp_rt_posix::sys::RESULT_TYPES },
     BuiltinTypeTable { name: "typelisp_rt_posix::sys::INNER_TYPES", row: BuiltinTypeRow::Inner, rows: typelisp_rt_posix::sys::INNER_TYPES },
     BuiltinTypeTable { name: "typelisp_rt_sys::fs_builtin::RESULT_TYPES", row: BuiltinTypeRow::Result, rows: typelisp_rt_sys::fs_builtin::RESULT_TYPES },
@@ -493,7 +499,7 @@ impl RuntimeCrate {
                 SHIMS.get_or_init(regex_shims)
             }
             RuntimeCrate::Posix => {
-                static SHIMS: std::sync::OnceLock<[(&str, Shim, &str); 40]> = std::sync::OnceLock::new();
+                static SHIMS: std::sync::OnceLock<[(&str, Shim, &str); 44]> = std::sync::OnceLock::new();
                 SHIMS.get_or_init(posix_shims)
             }
             RuntimeCrate::Front => {
@@ -570,7 +576,7 @@ fn regex_shims() -> [(&'static str, Shim, &'static str); 7] {
 /// that passes a zone is the same function as one that asks for the local
 /// one, so refusing the shim would refuse both; the runtime answers that the
 /// local zone is unknown instead (`typelisp_mem::host::timezone_at`).
-fn posix_shims() -> [(&'static str, Shim, &'static str); 40] {
+fn posix_shims() -> [(&'static str, Shim, &'static str); 44] {
     use typelisp_rt_posix::{
         rt_ed_open, rt_file_owner_name, rt_get_internal_run_time, rt_machine_instance, rt_software_version,
         rt_suspend_io, rt_suspend_io_for, rt_suspend_thread,
@@ -582,8 +588,13 @@ fn posix_shims() -> [(&'static str, Shim, &'static str); 40] {
         rt_net_set_keepalive, rt_net_set_keepalive_period, rt_net_tls_add_certificate,
         rt_net_udp_bind, rt_net_udp_last_sender, rt_net_udp_recv, rt_net_udp_send_to,
         rt_net_unix_connect, rt_net_unix_listen,
+        rt_process_id, rt_process_kill, rt_process_spawn, rt_process_wait_finish,
     };
     [
+        ("rt_process_spawn", shim(rt_process_spawn as unsafe extern "C" fn(Word, Word, Word, Word, Word) -> Word), "a child process"),
+        ("rt_process_wait_finish", shim(rt_process_wait_finish as unsafe extern "C" fn(i32) -> Word), "a child process"),
+        ("rt_process_kill", shim(rt_process_kill as unsafe extern "C" fn(i32) -> Word), "a child process"),
+        ("rt_process_id", shim(rt_process_id as unsafe extern "C" fn(i32) -> Word), "a child process"),
         ("rt_suspend_io", shim(rt_suspend_io as unsafe extern "C" fn(i32, Word) -> Word), "waiting on a socket"),
         ("rt_suspend_io_for", shim(rt_suspend_io_for as unsafe extern "C" fn(i32, Word, f64) -> Word), "waiting on a socket"),
         ("rt_net_resolve_begin", shim(rt_net_resolve_begin as unsafe extern "C" fn(Word, Word) -> Word), "a socket"),

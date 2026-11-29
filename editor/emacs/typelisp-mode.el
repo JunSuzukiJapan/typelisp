@@ -192,6 +192,9 @@ function types; `&optional' and `&key' are `defmacro'-only.")
     ;; regular expressions (`std::regex')
     "is-match" "find-all" "captures" "captures-all" "replace-all" "as-str"
     "start" "end"
+    ;; child processes (`std::process'): the command's builder and the child
+    "arg" "args" "env" "current-dir" "stdin" "output" "stdin-bytes"
+    "stdout-bytes" "stderr-bytes" "id" "kill" "code" "signal" "success"
     ;; numeric helpers (§4)
     "abs" "gcd" "lcm" "signum" "random" "expt" "sqrt" "floor" "ceiling"
     "round" "truncate" "floor-div" "ceiling-div" "round-div" "truncate-div"
@@ -397,6 +400,9 @@ PRNG stream (CLHS 12.1.6).
     "datagram" "NetError"
     ;; regular expressions: the compiled expression, a match, its groups
     "Regex" "RegexMatch" "Captures" "RegexError"
+    ;; child processes: the command, the child, its pipes and how it ended
+    "Command" "Child" "Stdio" "ExitStatus" "ProcessOutput" "ProcessError"
+    "pipe-stream" "pipe-byte-stream"
     ;; builtin generic/abstract types
     "Option" "Result" "Sexpr" "HashTable" "Vector" "Scope" "Self"
     ;; collections the prelude builds on `HashTable' and `Vector'

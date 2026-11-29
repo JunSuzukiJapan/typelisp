@@ -240,6 +240,49 @@ pub fn ignore_sigpipe() {
     });
 }
 
+/// Put a descriptor in or out of non-blocking mode (`O_NONBLOCK`): what
+/// `std` offers for a socket and not for the file a pipe end is.
+#[cfg(unix)]
+pub fn set_nonblocking(fd: i32, on: bool) -> std::io::Result<()> {
+    // SAFETY: `fcntl` with `F_GETFL`/`F_SETFL` reads and writes the flags of
+    // a descriptor the caller holds open; no memory is passed.
+    unsafe {
+        let flags = libc::fcntl(fd, libc::F_GETFL);
+        if flags < 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        let flags = if on { flags | libc::O_NONBLOCK } else { flags & !libc::O_NONBLOCK };
+        if libc::fcntl(fd, libc::F_SETFL, flags) < 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+    }
+    Ok(())
+}
+
+/// Wait until the child `pid` has exited, **leaving it unreaped** (`waitid`
+/// with `WNOWAIT`): its status is still there for `Child::try_wait` to
+/// collect, and until then the pid cannot be reused, so signalling it cannot
+/// reach another process. Blocks the calling thread; `crate::process` calls
+/// it on a thread of its own.
+#[cfg(unix)]
+pub fn wait_exit_without_reaping(pid: u32) -> std::io::Result<()> {
+    loop {
+        // SAFETY: `info` is a zeroed `siginfo_t` `waitid` writes into; the
+        // pid is a child of this process.
+        let r = unsafe {
+            let mut info: libc::siginfo_t = std::mem::zeroed();
+            libc::waitid(libc::P_PID, pid as libc::id_t, &mut info, libc::WEXITED | libc::WNOWAIT)
+        };
+        if r == 0 {
+            return Ok(());
+        }
+        let e = std::io::Error::last_os_error();
+        if e.kind() != std::io::ErrorKind::Interrupted {
+            return Err(e);
+        }
+    }
+}
+
 /// The scheduler's way to watch the descriptors its tasks wait on
 /// ([`typelisp_rt::sched::Poller`]): [`poll_ready`].
 pub struct OsPoller;

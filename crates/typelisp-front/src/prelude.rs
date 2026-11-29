@@ -7743,6 +7743,246 @@ user-visible capacity."
     (if escape (format false "#<regex ~s>" self::pattern) self::pattern))))
 
 
+;; ---------------------------------------------------------------------------
+;; Child processes (`typelisp-rt-posix`'s `process`): Rust's
+;; `std::process::Command` and Go's `os/exec` in one shape. A program is run
+;; directly, never through a shell, with its arguments as given.
+;;
+;; A child's piped standard streams are pipe ends in the same native table as
+;; the sockets, read and written by the same loops (`tcp-read-char`,
+;; `tcp-drain`), so waiting on one parks the task and every other task keeps
+;; running. Waiting for the child to exit is `net-wait` on the child's own
+;; handle: a thread of the runtime's wakes it when the child has exited.
+;; Nothing here stops the thread.
+;;
+;; A pipe is closed by `close`, never by the collector, as a file is; closing
+;; a child's stdin is how the child sees the end of its input. `wait` (and
+;; `status`/`output`, which wait) is what lets the runtime let go of a child.
+
+;; A failure of a `process-*` primitive other than starting one means the
+;; program used a handle it should not have: a panic, as `unwrap-net` makes
+;; of a socket's.
+(module %internal (pub defun unwrap-message<T> ((r Result<T, string>)) T
+  (match r
+    ((Ok v) v)
+    ((Err m) (panic m)))))
+
+(module %internal (pub defun process-wait ((h i32)) int
+  (loop
+    (match (%internal::unwrap-message (%internal::process-wait-finish h))
+      ((Some s) (return s))
+      ((None) (%internal::net-wait h %internal::net-readable))))))
+
+(module process
+(pub defenum Stdio
+  "How a child's standard input, output or error is connected: to this
+   process's own, to a pipe this process reads or writes, or to nothing."
+  (Inherit)
+  (Piped)
+  (Null))
+
+(pub defenum ProcessError
+  "Why a process could not be started: no such program, no permission, no
+   such directory."
+  (ProcessError string))
+(impl Error ProcessError
+  (defmethod message (self) string (match self ((ProcessError m) m))))
+(impl print-object ProcessError
+  (defmethod print-object (self (escape bool)) string (std::%internal::error-print-object self escape "processerror")))
+
+(pub defstruct ExitStatus (raw int))
+(impl ExitStatus
+  (pub defmethod code (self) Option<int>
+    "The exit code, or `None` when a signal ended the process."
+    (if (>= self::raw 0) (Option::Some self::raw) (Option::None)))
+  (pub defmethod signal (self) Option<int>
+    "The number of the signal that ended the process, or `None` when it exited."
+    (if (< self::raw 0) (Option::Some (- 0 self::raw)) (Option::None)))
+  (pub defmethod success (self) bool
+    "Whether the process exited with code 0."
+    (= self::raw 0)))
+(impl print-object ExitStatus
+  (defmethod print-object (self (escape bool)) string
+    (let ((text (if (>= self::raw 0) (format false "exit code ~a" self::raw) (format false "signal ~a" (- 0 self::raw)))))
+      (if escape (format false "#<exit-status ~a>" text) text))))
+
+(pub defstruct pipe-stream (h i32))
+(pub defstruct pipe-byte-stream (h i32))
+(impl print-object pipe-stream
+  (defmethod print-object (self (escape bool)) string (std::%internal::stream-print-object "pipe-stream" self::h)))
+(impl print-object pipe-byte-stream
+  (defmethod print-object (self (escape bool)) string (std::%internal::stream-print-object "pipe-byte-stream" self::h)))
+
+(impl Stream pipe-stream
+  (defmethod open-stream-p (self) bool (std::%internal::stream-open-p self::h))
+  (defmethod close (self) () (std::%internal::tcp-close self::h)))
+(impl InputStream pipe-stream
+  (:type Item char)
+  (defmethod read-item (self) Option<char> (std::%internal::tcp-read-char self::h))
+  (defmethod listen (self) bool (std::%internal::unwrap-net (std::%internal::net-buffered-p self::h))))
+(impl OutputStream pipe-stream
+  (:type Item char)
+  (defmethod write-item (self (c char)) ()
+    (std::%internal::unwrap-net (std::%internal::net-push-string self::h (char->string c)))
+    (std::%internal::tcp-drain self::h)))
+(impl CharInput pipe-stream)
+(impl PeekInput pipe-stream
+  (defmethod unread-char (self (c char)) () (std::%internal::unwrap-io (std::%internal::stream-unread-char self::h c))))
+(impl CharOutput pipe-stream
+  (defmethod write-string (self (s string)) ()
+    (std::%internal::unwrap-net (std::%internal::net-push-string self::h s))
+    (std::%internal::tcp-drain self::h))
+  (defmethod at-line-start (self) bool (std::%internal::unwrap-io (std::%internal::stream-at-line-start self::h)))
+  (defmethod finish-output (self) () (std::%internal::tcp-drain self::h)))
+
+(impl Stream pipe-byte-stream
+  (defmethod open-stream-p (self) bool (std::%internal::stream-open-p self::h))
+  (defmethod close (self) () (std::%internal::tcp-close self::h)))
+(impl InputStream pipe-byte-stream
+  (:type Item int)
+  (defmethod read-item (self) Option<int> (std::%internal::tcp-read-byte self::h))
+  (defmethod listen (self) bool (std::%internal::unwrap-net (std::%internal::net-buffered-p self::h))))
+(impl OutputStream pipe-byte-stream
+  (:type Item int)
+  (defmethod write-item (self (b int)) ()
+    (std::%internal::unwrap-net (std::%internal::net-push-byte self::h b))
+    (std::%internal::tcp-drain self::h)))
+(impl ByteInput pipe-byte-stream)
+(impl ByteOutput pipe-byte-stream
+  (defmethod finish-output (self) () (std::%internal::tcp-drain self::h)))
+
+(pub defstruct Child (h i32) (in i32) (out i32) (err i32))
+(impl Child
+  (pub defmethod stdin (self) Option<pipe-stream>
+    "The child's standard input, when it is piped. Closing it is how the
+   child sees the end of its input."
+    (if (< self::in 0) (Option::None) (Option::Some (make-instance 'pipe-stream :h self::in))))
+  (pub defmethod stdout (self) Option<pipe-stream>
+    "The child's standard output, when it is piped."
+    (if (< self::out 0) (Option::None) (Option::Some (make-instance 'pipe-stream :h self::out))))
+  (pub defmethod stderr (self) Option<pipe-stream>
+    "The child's standard error, when it is piped."
+    (if (< self::err 0) (Option::None) (Option::Some (make-instance 'pipe-stream :h self::err))))
+  (pub defmethod stdin-bytes (self) Option<pipe-byte-stream>
+    "`stdin`, as bytes: the same pipe."
+    (if (< self::in 0) (Option::None) (Option::Some (make-instance 'pipe-byte-stream :h self::in))))
+  (pub defmethod stdout-bytes (self) Option<pipe-byte-stream>
+    "`stdout`, as bytes: the same pipe."
+    (if (< self::out 0) (Option::None) (Option::Some (make-instance 'pipe-byte-stream :h self::out))))
+  (pub defmethod stderr-bytes (self) Option<pipe-byte-stream>
+    "`stderr`, as bytes: the same pipe."
+    (if (< self::err 0) (Option::None) (Option::Some (make-instance 'pipe-byte-stream :h self::err))))
+  (pub defmethod id (self) int
+    "The child's process id."
+    (std::%internal::unwrap-message (std::%internal::process-id self::h)))
+  (pub defmethod wait (self) ExitStatus
+    "Wait for the child to exit, parking this task, and answer how it ended.
+   Asking again answers the same."
+    (make-instance 'ExitStatus :raw (std::%internal::process-wait self::h)))
+  (pub defmethod kill (self) ()
+    "End the child (`SIGKILL`). A child that has already exited is left alone;
+   `wait` still has to be asked for its status."
+    (std::%internal::unwrap-message (std::%internal::process-kill self::h))))
+(impl print-object Child
+  (defmethod print-object (self (escape bool)) string (std::%internal::stream-print-object "child" self::h)))
+
+(pub defstruct Command (program string) (argv Vector<string>) (vars Vector<string>) (dir Option<string>)
+  (in-mode int) (out-mode int) (err-mode int))
+(pub defstruct ProcessOutput
+  "What `output` collected: how the child ended, and what it wrote."
+  (pub status ExitStatus) (pub stdout string) (pub stderr string)))
+
+(module %internal (pub defun stdio-code ((s std::process::Stdio)) int
+  (match s ((Inherit) 0) ((Piped) 1) ((Null) 2))))
+
+;; The mode a stream is started with: the one the `Command` was given, or
+;; `default` when none was (`-1`).
+(module %internal (pub defun stdio-or ((mode int) (default int)) int (if (< mode 0) default mode)))
+
+;; Everything a pipe has to give, then the pipe closed: `output`'s reading of
+;; each stream, the standard error on a task of its own.
+(module %internal (pub defun read-to-close ((p std::process::pipe-stream)) string
+  (let ((text (read-all p))) (close p) text)))
+;; What `output` reads from a stream it was not given: nothing. A task so
+;; the two branches that start one agree on its type.
+(module %internal (pub defun read-to-close-none () string ""))
+
+(module %internal (pub defun process-start ((cmd std::process::Command) (in int) (out int) (err int)) Result<std::process::Child, std::process::ProcessError>
+  (let ((modes (the Vector<int> (Vector::new))))
+    (push modes (%internal::stdio-or cmd::in-mode in))
+    (push modes (%internal::stdio-or cmd::out-mode out))
+    (push modes (%internal::stdio-or cmd::err-mode err))
+    (match (%internal::process-spawn cmd::program cmd::argv cmd::vars cmd::dir modes)
+      ((Ok hs) (Result::Ok (make-instance 'std::process::Child :h (as i32 (get hs 0)) :in (as i32 (get hs 1)) :out (as i32 (get hs 2)) :err (as i32 (get hs 3)))))
+      ((Err m) (Result::Err (std::process::ProcessError::ProcessError m)))))))
+
+(module process
+(impl Command
+  (pub defmethod new ((program string)) Command
+    "A command that runs `program`: a path, or a name looked up in `PATH`.
+   No arguments, the environment and the directory of this process, and its
+   standard streams for `spawn` and `status`."
+    (make-instance 'Command :program program :argv (the Vector<string> (Vector::new)) :vars (the Vector<string> (Vector::new))
+                   :dir (the Option<string> (Option::None)) :in-mode -1 :out-mode -1 :err-mode -1))
+  (pub defmethod arg (self (a string)) Command
+    "Add one argument, as it is: no shell splits or expands it."
+    (push self::argv a)
+    self)
+  (pub defmethod args (self (as Vector<string>)) Command
+    "Add each of `as` as an argument."
+    (doiter (a (iter as)) (push self::argv a))
+    self)
+  (pub defmethod env (self (name string) (value string)) Command
+    "Set the environment variable `name` for the child, on top of this
+   process's environment."
+    (push self::vars name)
+    (push self::vars value)
+    self)
+  (pub defmethod current-dir (self (dir string)) Command
+    "Run the child in `dir`."
+    (setf self::dir (Option::Some dir))
+    self)
+  (pub defmethod stdin (self (s Stdio)) Command
+    "How the child's standard input is connected."
+    (setf self::in-mode (std::%internal::stdio-code s))
+    self)
+  (pub defmethod stdout (self (s Stdio)) Command
+    "How the child's standard output is connected."
+    (setf self::out-mode (std::%internal::stdio-code s))
+    self)
+  (pub defmethod stderr (self (s Stdio)) Command
+    "How the child's standard error is connected."
+    (setf self::err-mode (std::%internal::stdio-code s))
+    self)
+  (pub defmethod spawn (self) Result<Child, ProcessError>
+    "Start the child and answer it at once. Each standard stream not set
+   otherwise is this process's own."
+    (std::%internal::process-start self 0 0 0))
+  (pub defmethod status (self) Result<ExitStatus, ProcessError>
+    "Run the child to its end and answer how it ended. Each standard stream not
+   set otherwise is this process's own."
+    (match (std::%internal::process-start self 0 0 0)
+      ((Ok c) (Result::Ok (wait c)))
+      ((Err e) (Result::Err e))))
+  (pub defmethod output (self) Result<ProcessOutput, ProcessError>
+    "Run the child to its end and answer how it ended with everything it wrote
+   to its standard output and error, as text. Its standard input is nothing
+   unless set otherwise. Both outputs are read at once, so a child that
+   fills one while this side reads the other does not stall."
+    (match (std::%internal::process-start self 2 1 1)
+      ((Err e) (Result::Err e))
+      ((Ok c)
+       (match (stdin c) ((Some i) (close i)) ((None) ()))
+       (let ((err-text (match (stderr c)
+                         ((Some e) (task (std::%internal::read-to-close e)))
+                         ((None) (task (std::%internal::read-to-close-none))))))
+         (let ((out-text (match (stdout c) ((Some o) (std::%internal::read-to-close o)) ((None) ""))))
+           (let ((err-done (wait err-text)))
+             (Result::Ok (make-instance 'ProcessOutput :status (wait c) :stdout out-text :stderr err-done)))))))))
+
+(impl print-object Command
+  (defmethod print-object (self (escape bool)) string (format false "#<command ~s>" self::program))))
+
 "##;
 
 /// Read, check, and `exec` [`SOURCE`] against `heap`/`chk`/`interp`,

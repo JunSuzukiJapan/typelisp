@@ -1056,4 +1056,10 @@ well_known_symbols! {
     F_REGEX_GROUP_INDEX => "regex-group-index"
     F_REGEX_GROUP_COUNT => "regex-group-count"
     F_REGEX_REPLACE => "regex-replace"
+    "Appended 2026-11-29. Child processes under `std::process`
+     (`typelisp-rt-posix`'s `process`)."
+    F_PROCESS_SPAWN => "process-spawn"
+    F_PROCESS_WAIT_FINISH => "process-wait-finish"
+    F_PROCESS_KILL => "process-kill"
+    F_PROCESS_ID => "process-id"
 }

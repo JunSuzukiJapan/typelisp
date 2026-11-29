@@ -5,6 +5,13 @@
 
 use typelisp_mem::Word;
 
+// Child processes: `crate::process_builtin::process_builtin`. Waiting for
+// one is `net-wait` on its handle, as for a socket.
+typelisp_rt::stream_shim!(rt_process_spawn, typelisp_mem::wk::F_PROCESS_SPAWN, "process-spawn", [a: str, b: tagged, c: tagged, d: tagged, e: tagged], tagged, via crate::process_builtin::process_builtin);
+typelisp_rt::stream_shim!(rt_process_wait_finish, typelisp_mem::wk::F_PROCESS_WAIT_FINISH, "process-wait-finish", [a: handle], tagged, via crate::process_builtin::process_builtin);
+typelisp_rt::stream_shim!(rt_process_kill, typelisp_mem::wk::F_PROCESS_KILL, "process-kill", [a: handle], tagged, via crate::process_builtin::process_builtin);
+typelisp_rt::stream_shim!(rt_process_id, typelisp_mem::wk::F_PROCESS_ID, "process-id", [a: handle], tagged, via crate::process_builtin::process_builtin);
+
 // The sockets: `crate::net_builtin::net_builtin` is the implementation both
 // these and the interpreter call. `net-wait` suspends, and [`rt_suspend_io`]
 // below is its compiled form.

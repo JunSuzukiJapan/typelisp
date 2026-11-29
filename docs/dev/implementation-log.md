@@ -12627,3 +12627,29 @@ SOURCE しか見ていないため。ダンプの検査済みの状態は、組�
   ターゲットのポインタ幅の `usize` で混ぜるので、32bit では値が変わる。全部を `bincode` で 1 本の
   バイト列にして `Hasher::write` に渡す形に直した。ターゲットをまたいで比べるハッシュは、`Hash` の
   実装に長さを任せない。
+
+## 外部プロセス std::process（2026-11-29）
+
+[stdlib-additions-plan.md](stdlib-additions-plan.md) の段階 1。API は Rust の `Command` と Go の
+`os/exec` の形（`Command::new`/`arg`/`args`/`env`/`current-dir`/`stdin`/`stdout`/`stderr`、
+`spawn`/`status`/`output`、`Child` の `wait`/`kill`/`id`、`ExitStatus`、`ProcessOutput`）。
+
+- 組み込みは `typelisp-rt-posix` の `process_builtin` の 4 つ（`process-spawn`、
+  `process-wait-finish`、`process-kill`、`process-id`）。どれも `Result<_, string>` を返し、prelude が
+  起動の失敗を `ProcessError`（`defenum`）に、それ以外の失敗を panic にする。
+- **子の標準入出力のパイプはソケットと同じ項目にした。** `Sock::Pipe(Option<File>)` を足し、
+  `NetBackend::Tcp` の項目として表に入れる。読み書き・バッファ・UTF-8 の切れ目・タスクの待ちが
+  ソケットのもの（`tcp-read-char`、`tcp-drain`、`net-wait`）のまま効く。`close` は記述子を捨てる
+  （それが子に入力の終わりを伝える）ので `Option`。prelude の型は `pipe-stream`/`pipe-byte-stream`。
+- **子の終了は名前解決と同じ形で待つ。** 計画では `SIGCHLD` の自己パイプと決めていたが、子ごとの
+  スレッドが `waitid(WNOWAIT)` で終了を待ち、パイプに 1 バイト書く形にした。タスクはそのパイプを
+  `net-wait` で待ち、起きたら `try_wait` で刈り取る。刈り取りが本体側にあるので、`wait` より前の
+  `kill` が再利用された pid に当たらない。シグナルの処理を足さずに済む。
+- `output` は標準エラーをタスクで読み、標準出力を本体で読む。片方が詰まっても止まらない。
+- 途中で既存の不具合を見つけて別のコミットで直した: `typl -c` の実行ファイルは `SIGPIPE` を無視に
+  していないので、相手が閉じたソケットへの書き込みでプロセスごと終わっていた（終了コード 141）。
+  `typl` は Rust の起動処理が無視にするので気づかなかった。ソケットとパイプを表に登録するときに
+  1 度だけ無視にする（`os::ignore_sigpipe`）。
+
+テストは `tests/process_test.rs`（インタプリタと compile の両方、AOT の実行ファイル 1 本）と、
+`compile_file_test` の `a_write_to_a_closed_peer_does_not_end_the_executable`。
