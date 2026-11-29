@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/README.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
+<!-- translated-from: docs/ja/reference/functions/README.md @ 4da4e11443525b8f311507bd799279a3ef3711c3 -->
 # 내장 함수
 
 내장 함수, 메서드, 표준 라이브러리의 목록. 문법(특수 형식과 정의 방법)은 [문법 레퍼런스](../syntax.md), 타입 목록은
@@ -45,7 +45,7 @@
 | `std::net` | `NetError`、`byte-stream-of`、`char-stream-of`、`datagram`、`socket-byte-stream`、`socket-listener`、`socket-stream`、`tcp-connect`、`tcp-listen`、`tls-connect`、`tls-listen`、`udp-bind`、`udp-socket`、`unix-connect`、`unix-listen`、`with-connection` |
 | `std::num` | `ParseFloatError`、`ParseIntError`、`atan2`、`parse-float`、`parse-int` |
 | `std::path` | `Pathish`、`pathname-absolute-p` |
-| `std::process` | `exit` |
+| `std::process` | `Child`、`Command`、`ExitStatus`、`ProcessError`、`ProcessOutput`、`Stdio`、`exit`、`pipe-byte-stream`、`pipe-stream` |
 | `std::random` | `seed-random-state` |
 | `std::reader` | `ReadOutcome`、`read-from-string-preserving-whitespace`、`read-sexpr`、`read-sexpr-preserving-whitespace` |
 | `std::regex` | `Captures`、`Regex`、`RegexError`、`RegexMatch` |
@@ -80,4 +80,5 @@
 | [concurrency.md](concurrency.md) | 태스크, 채널, `WaitGroup`, `Mutex`, `Thread`, `Context` |
 | [network.md](network.md) | TCP, TLS, Unix 도메인 소켓, UDP |
 | [regex.md](regex.md) | 정규 표현식 |
+| [process.md](process.md) | 외부 프로세스 |
 | [system.md](system.md) | 시간, 실행 환경, 구현 도구, `read`/`eval`, 문서 문자열, 매크로 관련 함수 |

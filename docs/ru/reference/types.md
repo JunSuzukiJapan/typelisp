@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
+<!-- translated-from: docs/ja/reference/types.md @ 4da4e11443525b8f311507bd799279a3ef3711c3 -->
 # Типы
 
 Типы typelisp и стандартные трейты, которые реализует каждый тип. Как записывать типы, описано в
@@ -73,6 +73,7 @@
 | `broadcast-stream` `two-way-stream` `echo-stream` `concatenated-stream` `peek-stream` | Составные потоки | [Составные потоки](functions/streams-files.md#4-составные-потоки) |
 | `socket-stream` `socket-byte-stream` `socket-listener` `udp-socket` `datagram` | Сеть | [Сеть](functions/network.md#1-типы) |
 | `Regex` `RegexMatch` `Captures` | Регулярные выражения | [Регулярные выражения](functions/regex.md#1-типы) |
+| `Command` `Child` `Stdio` `ExitStatus` `ProcessOutput` `pipe-stream` `pipe-byte-stream` | Внешние процессы | [Внешние процессы](functions/process.md#1-типы) |
 | `ReadOutcome` | Результат `read-sexpr`. `Datum` / `Eof` | [Потоки](functions/streams-files.md#6-обобщённые-функции-и-операции-с-файлами) |
 | `universal-time` `internal-time` `decoded-time` | Время | [Время](functions/system.md#1-время) |
 | `heap-info` | Текущее состояние кучи | [Инструменты реализации](functions/system.md#51-поля-heap-info) |
@@ -91,6 +92,7 @@
 | `FileError` | Операции с файлами и потоками |
 | `NetError` | Сетевые операции |
 | `RegexError` | `Regex::new` |
+| `ProcessError` | Запуск внешнего процесса |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

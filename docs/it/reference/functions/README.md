@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/README.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
+<!-- translated-from: docs/ja/reference/functions/README.md @ 4da4e11443525b8f311507bd799279a3ef3711c3 -->
 # Funzioni predefinite
 
 L'elenco delle funzioni predefinite, dei metodi e della libreria standard. Per la sintassi (forme
@@ -48,7 +48,7 @@ suo percorso, `std::net::tcp-connect`. La tabella dà questi nomi e il modulo di
 | `std::net` | `NetError`, `byte-stream-of`, `char-stream-of`, `datagram`, `socket-byte-stream`, `socket-listener`, `socket-stream`, `tcp-connect`, `tcp-listen`, `tls-connect`, `tls-listen`, `udp-bind`, `udp-socket`, `unix-connect`, `unix-listen`, `with-connection` |
 | `std::num` | `ParseFloatError`, `ParseIntError`, `atan2`, `parse-float`, `parse-int` |
 | `std::path` | `Pathish`, `pathname-absolute-p` |
-| `std::process` | `exit` |
+| `std::process` | `Child`, `Command`, `ExitStatus`, `ProcessError`, `ProcessOutput`, `Stdio`, `exit`, `pipe-byte-stream`, `pipe-stream` |
 | `std::random` | `seed-random-state` |
 | `std::reader` | `ReadOutcome`, `read-from-string-preserving-whitespace`, `read-sexpr`, `read-sexpr-preserving-whitespace` |
 | `std::regex` | `Captures`, `Regex`, `RegexError`, `RegexMatch` |
@@ -84,4 +84,5 @@ scrive come `(tipo-dell-argomento,...)→tipo-di-ritorno`.
 | [concurrency.md](concurrency.md) | Task, canali, `WaitGroup`, `Mutex`, `Thread`, `Context` |
 | [network.md](network.md) | TCP, TLS, socket di dominio Unix, UDP |
 | [regex.md](regex.md) | Espressioni regolari |
+| [process.md](process.md) | Processi esterni |
 | [system.md](system.md) | Tempo, ambiente di esecuzione, strumenti di implementazione, `read`/`eval`, docstring, funzioni legate alle macro |

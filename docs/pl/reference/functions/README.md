@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/README.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
+<!-- translated-from: docs/ja/reference/functions/README.md @ 4da4e11443525b8f311507bd799279a3ef3711c3 -->
 # Funkcje wbudowane
 
 Lista funkcji wbudowanych, metod i biblioteki standardowej. Składnię (formy specjalne i sposoby
@@ -48,7 +48,7 @@ Każdą inną nazwę wprowadza się przez `use`, jak `(use std::net::tcp-connect
 | `std::net` | `NetError`, `byte-stream-of`, `char-stream-of`, `datagram`, `socket-byte-stream`, `socket-listener`, `socket-stream`, `tcp-connect`, `tcp-listen`, `tls-connect`, `tls-listen`, `udp-bind`, `udp-socket`, `unix-connect`, `unix-listen`, `with-connection` |
 | `std::num` | `ParseFloatError`, `ParseIntError`, `atan2`, `parse-float`, `parse-int` |
 | `std::path` | `Pathish`, `pathname-absolute-p` |
-| `std::process` | `exit` |
+| `std::process` | `Child`, `Command`, `ExitStatus`, `ProcessError`, `ProcessOutput`, `Stdio`, `exit`, `pipe-byte-stream`, `pipe-stream` |
 | `std::random` | `seed-random-state` |
 | `std::reader` | `ReadOutcome`, `read-from-string-preserving-whitespace`, `read-sexpr`, `read-sexpr-preserving-whitespace` |
 | `std::regex` | `Captures`, `Regex`, `RegexError`, `RegexMatch` |
@@ -84,4 +84,5 @@ zapisana jako `(typ-argumentu,...)→typ-zwracany`.
 | [concurrency.md](concurrency.md) | Zadania, kanały, `WaitGroup`, `Mutex`, `Thread`, `Context` |
 | [network.md](network.md) | TCP, TLS, gniazda domeny Unix, UDP |
 | [regex.md](regex.md) | Wyrażenia regularne |
+| [process.md](process.md) | Procesy zewnętrzne |
 | [system.md](system.md) | Czas, środowisko uruchomieniowe, narzędzia implementacji, `read`/`eval`, docstringi, funkcje związane z makrami |

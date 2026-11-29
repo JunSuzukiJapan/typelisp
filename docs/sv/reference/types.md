@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
+<!-- translated-from: docs/ja/reference/types.md @ 4da4e11443525b8f311507bd799279a3ef3711c3 -->
 # Typer
 
 De typer typelisp har, och de standardtraits som varje typ implementerar. Hur typer skrivs finns i
@@ -73,6 +73,7 @@ sätt som typer du skriver själv, och allt du kan göra med en `defstruct` kan 
 | `broadcast-stream` `two-way-stream` `echo-stream` `concatenated-stream` `peek-stream` | Sammansatta strömmar | [Sammansatta strömmar](functions/streams-files.md#4-sammansatta-strömmar) |
 | `socket-stream` `socket-byte-stream` `socket-listener` `udp-socket` `datagram` | Nätverk | [Nätverk](functions/network.md#1-typer) |
 | `Regex` `RegexMatch` `Captures` | Reguljära uttryck | [Reguljära uttryck](functions/regex.md#1-typer) |
+| `Command` `Child` `Stdio` `ExitStatus` `ProcessOutput` `pipe-stream` `pipe-byte-stream` | Externa processer | [Externa processer](functions/process.md#1-typer) |
 | `ReadOutcome` | Resultatet av `read-sexpr`. `Datum` / `Eof` | [Strömmar](functions/streams-files.md#6-generiska-funktioner-och-filoperationer) |
 | `universal-time` `internal-time` `decoded-time` | Tid | [Tid](functions/system.md#1-tid) |
 | `heap-info` | Heapens aktuella tillstånd | [Implementationsverktyg](functions/system.md#51-fält-i-heap-info) |
@@ -91,6 +92,7 @@ vilket slag som helst skriver man `:dyn Error`.
 | `FileError` | Fil- och strömoperationer |
 | `NetError` | Nätverksoperationer |
 | `RegexError` | `Regex::new` |
+| `ProcessError` | Start av en extern process |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

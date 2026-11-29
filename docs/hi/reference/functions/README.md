@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/README.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
+<!-- translated-from: docs/ja/reference/functions/README.md @ 4da4e11443525b8f311507bd799279a3ef3711c3 -->
 # बिल्ट-इन फ़ंक्शन
 
 बिल्ट-इन फ़ंक्शन, मेथड और स्टैंडर्ड लाइब्रेरी की सूची। सिंटैक्स (विशेष फ़ॉर्म और चीज़ें कैसे परिभाषित करें) के लिए [सिंटैक्स संदर्भ](../syntax.md) देखें; टाइप की सूची के लिए [टाइप](../types.md) देखें।
@@ -45,7 +45,7 @@
 | `std::net` | `NetError`, `byte-stream-of`, `char-stream-of`, `datagram`, `socket-byte-stream`, `socket-listener`, `socket-stream`, `tcp-connect`, `tcp-listen`, `tls-connect`, `tls-listen`, `udp-bind`, `udp-socket`, `unix-connect`, `unix-listen`, `with-connection` |
 | `std::num` | `ParseFloatError`, `ParseIntError`, `atan2`, `parse-float`, `parse-int` |
 | `std::path` | `Pathish`, `pathname-absolute-p` |
-| `std::process` | `exit` |
+| `std::process` | `Child`, `Command`, `ExitStatus`, `ProcessError`, `ProcessOutput`, `Stdio`, `exit`, `pipe-byte-stream`, `pipe-stream` |
 | `std::random` | `seed-random-state` |
 | `std::reader` | `ReadOutcome`, `read-from-string-preserving-whitespace`, `read-sexpr`, `read-sexpr-preserving-whitespace` |
 | `std::regex` | `Captures`, `Regex`, `RegexError`, `RegexMatch` |
@@ -80,4 +80,5 @@
 | [concurrency.md](concurrency.md) | टास्क, चैनल, `WaitGroup`, `Mutex`, `Thread`, `Context` |
 | [network.md](network.md) | TCP, TLS, Unix डोमेन सॉकेट, UDP |
 | [regex.md](regex.md) | रेगुलर एक्सप्रेशन |
+| [process.md](process.md) | बाहरी प्रोसेस |
 | [system.md](system.md) | समय, रनटाइम पर्यावरण, इम्प्लीमेंटेशन उपकरण, `read`/`eval`, डॉकस्ट्रिंग, macro-संबंधित फ़ंक्शन |

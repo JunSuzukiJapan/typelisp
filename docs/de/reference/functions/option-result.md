@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ 4da4e11443525b8f311507bd799279a3ef3711c3 -->
 # Option, Result und Fehlertypen
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -94,10 +94,11 @@ die Fehler darstellen, sind für jeden Zweck eigene, und jeder implementiert `Er
 | `FileError` | Datei- und Stream-Operationen ([Streams und Dateien](streams-files.md)) |
 | `NetError` | Netzwerkoperationen ([Netzwerk](network.md)) |
 | `RegexError` | `Regex::new` ([Reguläre Ausdrücke](regex.md)) |
+| `ProcessError` | Starten eines externen Prozesses ([Externe Prozesse](process.md)) |
 | `SimpleError` | `(SimpleError::new msg)` / `(simple-error msg)`. CLs `simple-error`: die Standardwahl, wenn man nur sagen will, was passiert ist |
 | `WrappedError` | `(wrap-error msg cause)`. Ein Typ, der sowohl die eigene Meldung als auch die Ursache trägt; deshalb hat der Trait `Error` `source` |
 
-`ParseIntError` bis `RegexError` sind jeweils „ein Enum mit einer einzigen Variante, die eine Meldungszeichenkette
+`ParseIntError` bis `ProcessError` sind jeweils „ein Enum mit einer einzigen Variante, die eine Meldungszeichenkette
 hält“, und Typname und Variantenname sind gleich (`(match e ((ParseIntError m) m))`, erzeugt mit
 `(ParseIntError::ParseIntError "...")`). An ihnen ist nichts Besonderes: Sie werden genauso behandelt wie
 eigene Fehlertypen, die man mit `(defstruct my-err (...))` / `(defenum my-err ...)` schreibt.

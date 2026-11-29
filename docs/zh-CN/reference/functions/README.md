@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/README.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
+<!-- translated-from: docs/ja/reference/functions/README.md @ 4da4e11443525b8f311507bd799279a3ef3711c3 -->
 # 内置函数
 
 内置函数、方法和标准库的一览。语法（特殊形式、定义方法）见[语法参考](../syntax.md)，类型一览见[类型一览](../types.md)。
@@ -43,7 +43,7 @@
 | `std::net` | `NetError`、`byte-stream-of`、`char-stream-of`、`datagram`、`socket-byte-stream`、`socket-listener`、`socket-stream`、`tcp-connect`、`tcp-listen`、`tls-connect`、`tls-listen`、`udp-bind`、`udp-socket`、`unix-connect`、`unix-listen`、`with-connection` |
 | `std::num` | `ParseFloatError`、`ParseIntError`、`atan2`、`parse-float`、`parse-int` |
 | `std::path` | `Pathish`、`pathname-absolute-p` |
-| `std::process` | `exit` |
+| `std::process` | `Child`、`Command`、`ExitStatus`、`ProcessError`、`ProcessOutput`、`Stdio`、`exit`、`pipe-byte-stream`、`pipe-stream` |
 | `std::random` | `seed-random-state` |
 | `std::reader` | `ReadOutcome`、`read-from-string-preserving-whitespace`、`read-sexpr`、`read-sexpr-preserving-whitespace` |
 | `std::regex` | `Captures`、`Regex`、`RegexError`、`RegexMatch` |
@@ -78,4 +78,5 @@
 | [concurrency.md](concurrency.md) | 任务、通道、`WaitGroup`、`Mutex`、`Thread`、`Context` |
 | [network.md](network.md) | TCP、TLS、Unix 域套接字、UDP |
 | [regex.md](regex.md) | 正则表达式 |
+| [process.md](process.md) | 外部进程 |
 | [system.md](system.md) | 时间、运行环境、实现工具、`read`/`eval`、文档字符串、宏相关 |

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
+<!-- translated-from: docs/ja/reference/types.md @ 4da4e11443525b8f311507bd799279a3ef3711c3 -->
 # Types
 
 Les types de typelisp et les traits standard que chaque type implémente. La façon d'écrire les types se trouve au
@@ -73,6 +73,7 @@ types que vous écrivez vous-même, et tout ce qu'on peut faire avec un `defstru
 | `broadcast-stream` `two-way-stream` `echo-stream` `concatenated-stream` `peek-stream` | Flux composites | [Flux composites](functions/streams-files.md#4-flux-composites) |
 | `socket-stream` `socket-byte-stream` `socket-listener` `udp-socket` `datagram` | Réseau | [Réseau](functions/network.md#1-types) |
 | `Regex` `RegexMatch` `Captures` | Expressions régulières | [Expressions régulières](functions/regex.md#1-types) |
+| `Command` `Child` `Stdio` `ExitStatus` `ProcessOutput` `pipe-stream` `pipe-byte-stream` | Processus externes | [Processus externes](functions/process.md#1-types) |
 | `ReadOutcome` | Le résultat de `read-sexpr`. `Datum` / `Eof` | [Flux](functions/streams-files.md#6-fonctions-génériques-et-opérations-sur-les-fichiers) |
 | `universal-time` `internal-time` `decoded-time` | Temps | [Temps](functions/system.md#1-temps) |
 | `heap-info` | L'état actuel du tas | [Outils de l'implémentation](functions/system.md#51-champs-de-heap-info) |
@@ -91,6 +92,7 @@ n'importe quelle sorte, écrivez `:dyn Error`.
 | `FileError` | Opérations sur les fichiers et les flux |
 | `NetError` | Opérations réseau |
 | `RegexError` | `Regex::new` |
+| `ProcessError` | Lancement d'un processus externe |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

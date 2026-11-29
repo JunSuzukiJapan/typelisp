@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
+<!-- translated-from: docs/ja/reference/types.md @ 4da4e11443525b8f311507bd799279a3ef3711c3 -->
 # 类型一览
 
 typelisp 中的类型，以及各类型实现的标准 trait 一览。类型的写法见[语法参考第 2 章](syntax.md#2-类型的写法)，各类型的
@@ -71,6 +71,7 @@ typelisp 中的类型，以及各类型实现的标准 trait 一览。类型的�
 | `broadcast-stream` `two-way-stream` `echo-stream` `concatenated-stream` `peek-stream` | 组合流 | [组合流](functions/streams-files.md#4-组合流) |
 | `socket-stream` `socket-byte-stream` `socket-listener` `udp-socket` `datagram` | 网络 | [网络](functions/network.md#1-类型) |
 | `Regex` `RegexMatch` `Captures` | 正则表达式 | [正则表达式](functions/regex.md#1-类型) |
+| `Command` `Child` `Stdio` `ExitStatus` `ProcessOutput` `pipe-stream` `pipe-byte-stream` | 外部进程 | [外部进程](functions/process.md#1-类型) |
 | `ReadOutcome` | `read-sexpr` 的结果。`Datum` / `Eof` | [流](functions/streams-files.md#6-泛型函数与文件操作) |
 | `universal-time` `internal-time` `decoded-time` | 时间 | [时间](functions/system.md#1-时间) |
 | `heap-info` | 堆的现状 | [实现工具](functions/system.md#51-heap-info-的字段) |
@@ -88,6 +89,7 @@ typelisp 中的类型，以及各类型实现的标准 trait 一览。类型的�
 | `FileError` | 文件、流操作 |
 | `NetError` | 网络操作 |
 | `RegexError` | `Regex::new` |
+| `ProcessError` | 启动外部进程 |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ 4da4e11443525b8f311507bd799279a3ef3711c3 -->
 # Option, Result, 오류 타입
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -85,10 +85,11 @@ Rust의 `std::error::Error`를 따라 **`Error`는 타입이 아니라 트레이
 | `FileError` | 파일과 스트림 조작([스트림과 파일](streams-files.md)) |
 | `NetError` | 네트워크 조작([네트워크](network.md)) |
 | `RegexError` | `Regex::new`([정규 표현식](regex.md)) |
+| `ProcessError` | 외부 프로세스 실행([외부 프로세스](process.md)) |
 | `SimpleError` | `(SimpleError::new msg)` / `(simple-error msg)`. CL의 `simple-error`. 무엇이 일어났는지만 말하고 싶을 때의 기본 선택 |
 | `WrappedError` | `(wrap-error msg cause)`. 자신의 메시지와 원인을 함께 가지는 타입. `Error` 트레이트에 `source`가 있는 이유 |
 
-`ParseIntError`부터 `RegexError`까지는 각각 "메시지 문자열 하나를 가진 변형 하나뿐인 열거형"이며, 타입 이름과 변형 이름이
+`ParseIntError`부터 `ProcessError`까지는 각각 "메시지 문자열 하나를 가진 변형 하나뿐인 열거형"이며, 타입 이름과 변형 이름이
 같다(`(match e ((ParseIntError m) m))`, 만들 때는 `(ParseIntError::ParseIntError "...")`). 특별한 것은 없으며,
 `(defstruct my-err (...))` / `(defenum my-err ...)`로 직접 쓴 오류 타입과 똑같이 다루어진다.
 

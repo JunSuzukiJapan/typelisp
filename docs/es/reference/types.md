@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
+<!-- translated-from: docs/ja/reference/types.md @ 4da4e11443525b8f311507bd799279a3ef3711c3 -->
 # Tipos
 
 Los tipos que tiene typelisp y los traits estándar que implementa cada uno. Cómo escribir tipos está en el
@@ -74,6 +74,7 @@ tipos que escribes tú, y con ellos se puede hacer todo lo que se puede hacer co
 | `broadcast-stream` `two-way-stream` `echo-stream` `concatenated-stream` `peek-stream` | Streams compuestos | [Streams compuestos](functions/streams-files.md#4-streams-compuestos) |
 | `socket-stream` `socket-byte-stream` `socket-listener` `udp-socket` `datagram` | Red | [Red](functions/network.md#1-tipos) |
 | `Regex` `RegexMatch` `Captures` | Expresiones regulares | [Expresiones regulares](functions/regex.md#1-tipos) |
+| `Command` `Child` `Stdio` `ExitStatus` `ProcessOutput` `pipe-stream` `pipe-byte-stream` | Procesos externos | [Procesos externos](functions/process.md#1-tipos) |
 | `ReadOutcome` | El resultado de `read-sexpr`. `Datum` / `Eof` | [Streams](functions/streams-files.md#6-funciones-genéricas-y-operaciones-con-archivos) |
 | `universal-time` `internal-time` `decoded-time` | Tiempo | [Tiempo](functions/system.md#1-tiempo) |
 | `heap-info` | El estado actual del montículo | [Herramientas de la implementación](functions/system.md#51-campos-de-heap-info) |
@@ -92,6 +93,7 @@ cualquier clase, escribe `:dyn Error`.
 | `FileError` | Operaciones con archivos y streams |
 | `NetError` | Operaciones de red |
 | `RegexError` | `Regex::new` |
+| `ProcessError` | Inicio de un proceso externo |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

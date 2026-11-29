@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
+<!-- translated-from: docs/ja/reference/types.md @ 4da4e11443525b8f311507bd799279a3ef3711c3 -->
 # Türler
 
 typelisp'in sahip olduğu türler ve her türün gerçekleştirdiği standart trait'ler. Türlerin nasıl yazılacağı
@@ -73,6 +73,7 @@ aynı şekilde ele alınırlar ve bir `defstruct` ile yapabileceğiniz her şey 
 | `broadcast-stream` `two-way-stream` `echo-stream` `concatenated-stream` `peek-stream` | Bileşik akışlar | [Bileşik akışlar](functions/streams-files.md#4-bileşik-akışlar) |
 | `socket-stream` `socket-byte-stream` `socket-listener` `udp-socket` `datagram` | Ağ | [Ağ](functions/network.md#1-türler) |
 | `Regex` `RegexMatch` `Captures` | Düzenli ifadeler | [Düzenli ifadeler](functions/regex.md#1-türler) |
+| `Command` `Child` `Stdio` `ExitStatus` `ProcessOutput` `pipe-stream` `pipe-byte-stream` | Harici süreçler | [Harici süreçler](functions/process.md#1-türler) |
 | `ReadOutcome` | `read-sexpr`'in sonucu. `Datum` / `Eof` | [Akışlar](functions/streams-files.md#6-jenerik-fonksiyonlar-ve-dosya-işlemleri) |
 | `universal-time` `internal-time` `decoded-time` | Zaman | [Zaman](functions/system.md#1-zaman) |
 | `heap-info` | Heap'in geçerli durumu | [Gerçekleştirim araçları](functions/system.md#51-heap-info-alanları) |
@@ -91,6 +92,7 @@ için `:dyn Error` yazın.
 | `FileError` | Dosya ve akış işlemleri |
 | `NetError` | Ağ işlemleri |
 | `RegexError` | `Regex::new` |
+| `ProcessError` | Harici bir süreç başlatma |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
+<!-- translated-from: docs/ja/reference/types.md @ 4da4e11443525b8f311507bd799279a3ef3711c3 -->
 # Types
 
 De types die typelisp heeft en de standaardtraits die elk type implementeert. Hoe je types schrijft
@@ -75,6 +75,7 @@ hen.
 | `broadcast-stream` `two-way-stream` `echo-stream` `concatenated-stream` `peek-stream` | Samengestelde streams | [Samengestelde streams](functions/streams-files.md#4-samengestelde-streams) |
 | `socket-stream` `socket-byte-stream` `socket-listener` `udp-socket` `datagram` | Netwerk | [Netwerk](functions/network.md#1-types) |
 | `Regex` `RegexMatch` `Captures` | Reguliere expressies | [Reguliere expressies](functions/regex.md#1-types) |
+| `Command` `Child` `Stdio` `ExitStatus` `ProcessOutput` `pipe-stream` `pipe-byte-stream` | Externe processen | [Externe processen](functions/process.md#1-types) |
 | `ReadOutcome` | Het resultaat van `read-sexpr`. `Datum` / `Eof` | [Streams](functions/streams-files.md#6-generieke-functies-en-bestandsbewerkingen) |
 | `universal-time` `internal-time` `decoded-time` | Tijd | [Tijd](functions/system.md#1-tijd) |
 | `heap-info` | De huidige toestand van de heap | [Implementatiehulpmiddelen](functions/system.md#51-velden-van-heap-info) |
@@ -93,6 +94,7 @@ om fouten van elke soort af te handelen.
 | `FileError` | Bestands- en streambewerkingen |
 | `NetError` | Netwerkbewerkingen |
 | `RegexError` | `Regex::new` |
+| `ProcessError` | Starten van een extern proces |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

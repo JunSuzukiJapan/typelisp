@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ 4da4e11443525b8f311507bd799279a3ef3711c3 -->
 # Option、Result 与错误类型
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -82,10 +82,11 @@
 | `FileError` | 文件／流操作（[流与文件](streams-files.md)） |
 | `NetError` | 网络操作（[网络](network.md)） |
 | `RegexError` | `Regex::new`（[正则表达式](regex.md)） |
+| `ProcessError` | 启动外部进程（[外部进程](process.md)） |
 | `SimpleError` | `(SimpleError::new msg)` / `(simple-error msg)`。CL 的 `simple-error`——"只想说明发生了什么"时的默认选择 |
 | `WrappedError` | `(wrap-error msg cause)`。同时携带自己的消息和原因的类型，也是 `Error` trait 有 `source` 的原因 |
 
-从 `ParseIntError` 到 `RegexError` 都是"持有一个消息字符串的单变体枚举"，类型名与变体名相同
+从 `ParseIntError` 到 `ProcessError` 都是"持有一个消息字符串的单变体枚举"，类型名与变体名相同
 （`(match e ((ParseIntError m) m))`，构造为 `(ParseIntError::ParseIntError "...")`）。没有任何特殊处理，与用
 `(defstruct my-err (...))` / `(defenum my-err ...)` 编写自己的错误类型时完全一样。
 
