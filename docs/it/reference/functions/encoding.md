@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/encoding.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
+<!-- translated-from: docs/ja/reference/functions/encoding.md @ d14ef14ea9ea348b705e9107e36374b0c2c8fc56 -->
 # Base64
 
 Funzioni di `std::encoding`. Convertono tra byte e testo Base64 (RFC 4648). I byte sono un `Vector<int>` (ogni
@@ -20,6 +20,7 @@ elemento da 0 a 255), la stessa forma che restituisce `string->utf8`.
 | `base64-encode` | `(base64-encode bytes &key url pad)` | `(Vector<int> &key bool bool)→string` | `bytes` come testo Base64. Un elemento fuori da 0 a 255 causa un panic |
 | `base64-decode` | `(base64-decode s &key url pad)` | `(string &key bool bool)→Result<Vector<int>,Base64Error>` | I byte rappresentati dal testo Base64 `s` |
 | `Base64Error` | — | `defenum` | L'`Err` di `base64-decode`. Implementa `Error` |
+| `hex-encode` | `(hex-encode bytes)` | `(Vector<int>)→string` | `bytes` come stringa esadecimale, ogni byte con due cifre minuscole (`#(1 171)` è `"01ab"`). Un elemento fuori da 0 a 255 causa un panic |
 
 Ci sono due argomenti con parola chiave, con lo stesso significato per `base64-encode` e `base64-decode`.
 

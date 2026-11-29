@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/encoding.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
+<!-- translated-from: docs/ja/reference/functions/encoding.md @ d14ef14ea9ea348b705e9107e36374b0c2c8fc56 -->
 # Base64
 
 Các hàm của `std::encoding`. Chúng chuyển đổi giữa byte và văn bản Base64 (RFC 4648). Byte là một `Vector<int>` (mỗi
@@ -20,6 +20,7 @@ phần tử từ 0 đến 255), cùng dạng mà `string->utf8` trả về.
 | `base64-encode` | `(base64-encode bytes &key url pad)` | `(Vector<int> &key bool bool)→string` | `bytes` dưới dạng văn bản Base64. Phần tử ngoài 0 đến 255 gây panic |
 | `base64-decode` | `(base64-decode s &key url pad)` | `(string &key bool bool)→Result<Vector<int>,Base64Error>` | Các byte mà văn bản Base64 `s` biểu diễn |
 | `Base64Error` | — | `defenum` | `Err` của `base64-decode`. Hiện thực `Error` |
+| `hex-encode` | `(hex-encode bytes)` | `(Vector<int>)→string` | `bytes` dưới dạng chuỗi thập lục phân, mỗi byte hai chữ số thường (`#(1 171)` là `"01ab"`). Phần tử ngoài 0 đến 255 gây panic |
 
 Có hai đối số từ khóa, cùng ý nghĩa với `base64-encode` và `base64-decode`.
 

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/encoding.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
+<!-- translated-from: docs/ja/reference/functions/encoding.md @ d14ef14ea9ea348b705e9107e36374b0c2c8fc56 -->
 # Base64
 
 `std::encoding` fonksiyonları. Baytlar ile Base64 (RFC 4648) metni arasında dönüştürür. Baytlar bir `Vector<int>`'tir
@@ -20,6 +20,7 @@
 | `base64-encode` | `(base64-encode bytes &key url pad)` | `(Vector<int> &key bool bool)→string` | `bytes`'ın Base64 metni. 0-255 dışındaki bir öğe paniğe yol açar |
 | `base64-decode` | `(base64-decode s &key url pad)` | `(string &key bool bool)→Result<Vector<int>,Base64Error>` | Base64 metni `s`'nin temsil ettiği baytlar |
 | `Base64Error` | — | `defenum` | `base64-decode`'un `Err`'i. `Error`'u gerçekler |
+| `hex-encode` | `(hex-encode bytes)` | `(Vector<int>)→string` | `bytes`'ın onaltılık dizesi; her bayt iki küçük basamakla (`#(1 171)`, `"01ab"` olur). 0-255 dışındaki bir öğe paniğe yol açar |
 
 İki anahtar sözcük argümanı vardır; `base64-encode` ve `base64-decode` için anlamları aynıdır.
 

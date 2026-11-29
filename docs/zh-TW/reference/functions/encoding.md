@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/encoding.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
+<!-- translated-from: docs/ja/reference/functions/encoding.md @ d14ef14ea9ea348b705e9107e36374b0c2c8fc56 -->
 # Base64
 
 `std::encoding` 的函式。在位元組序列與 Base64（RFC 4648）字串之間轉換。位元組序列是 `Vector<int>`（各元素 0〜255），
@@ -20,6 +20,7 @@
 | `base64-encode` | `(base64-encode bytes &key url pad)` | `(Vector<int> &key bool bool)→string` | 把 `bytes` 轉為 Base64 字串。0〜255 之外的元素會 panic |
 | `base64-decode` | `(base64-decode s &key url pad)` | `(string &key bool bool)→Result<Vector<int>,Base64Error>` | Base64 字串 `s` 所表示的位元組序列 |
 | `Base64Error` | — | `defenum` | `base64-decode` 的 `Err`。實作 `Error` |
+| `hex-encode` | `(hex-encode bytes)` | `(Vector<int>)→string` | 把 `bytes` 轉為十六進位字串。每個位元組寫成 2 位小寫數字（`#(1 171)` 為 `"01ab"`）。0〜255 之外的元素會 panic |
 
 關鍵字引數有 2 個，在 `base64-encode` 和 `base64-decode` 中意義相同。
 

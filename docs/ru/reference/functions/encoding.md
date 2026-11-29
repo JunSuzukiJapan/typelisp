@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/encoding.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
+<!-- translated-from: docs/ja/reference/functions/encoding.md @ d14ef14ea9ea348b705e9107e36374b0c2c8fc56 -->
 # Base64
 
 Функции `std::encoding`. Они преобразуют байты в текст Base64 (RFC 4648) и обратно. Байты — это `Vector<int>`
@@ -20,6 +20,7 @@
 | `base64-encode` | `(base64-encode bytes &key url pad)` | `(Vector<int> &key bool bool)→string` | `bytes` в виде текста Base64. Элемент вне 0–255 вызывает панику |
 | `base64-decode` | `(base64-decode s &key url pad)` | `(string &key bool bool)→Result<Vector<int>,Base64Error>` | Байты, которые обозначает текст Base64 `s` |
 | `Base64Error` | — | `defenum` | `Err` функции `base64-decode`. Реализует `Error` |
+| `hex-encode` | `(hex-encode bytes)` | `(Vector<int>)→string` | `bytes` в виде шестнадцатеричной строки, каждый байт — двумя строчными цифрами (`#(1 171)` — это `"01ab"`). Элемент вне 0–255 вызывает панику |
 
 Есть два ключевых аргумента, с одинаковым смыслом для `base64-encode` и `base64-decode`.
 

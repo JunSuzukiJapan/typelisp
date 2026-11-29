@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/encoding.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
+<!-- translated-from: docs/ja/reference/functions/encoding.md @ d14ef14ea9ea348b705e9107e36374b0c2c8fc56 -->
 # Base64
 
 ฟังก์ชันของ `std::encoding` ใช้แปลงระหว่างไบต์กับข้อความ Base64 (RFC 4648) ไบต์คือ `Vector<int>` (แต่ละสมาชิก 0 ถึง
@@ -20,6 +20,7 @@
 | `base64-encode` | `(base64-encode bytes &key url pad)` | `(Vector<int> &key bool bool)→string` | `bytes` ในรูปข้อความ Base64 สมาชิกที่อยู่นอก 0 ถึง 255 จะ panic |
 | `base64-decode` | `(base64-decode s &key url pad)` | `(string &key bool bool)→Result<Vector<int>,Base64Error>` | ไบต์ที่ข้อความ Base64 `s` แทน |
 | `Base64Error` | — | `defenum` | `Err` ของ `base64-decode` อิมพลีเมนต์ `Error` |
+| `hex-encode` | `(hex-encode bytes)` | `(Vector<int>)→string` | `bytes` ในรูปสตริงฐานสิบหก ไบต์ละสองหลักตัวพิมพ์เล็ก (`#(1 171)` คือ `"01ab"`) สมาชิกที่อยู่นอก 0 ถึง 255 จะ panic |
 
 มีอาร์กิวเมนต์คีย์เวิร์ดสองตัว ความหมายเหมือนกันทั้งใน `base64-encode` และ `base64-decode`
 

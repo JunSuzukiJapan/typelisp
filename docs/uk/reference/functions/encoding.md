@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/encoding.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
+<!-- translated-from: docs/ja/reference/functions/encoding.md @ d14ef14ea9ea348b705e9107e36374b0c2c8fc56 -->
 # Base64
 
 Функції `std::encoding`. Вони перетворюють байти на текст Base64 (RFC 4648) і назад. Байти — це `Vector<int>`
@@ -20,6 +20,7 @@
 | `base64-encode` | `(base64-encode bytes &key url pad)` | `(Vector<int> &key bool bool)→string` | `bytes` у вигляді тексту Base64. Елемент поза 0–255 спричиняє паніку |
 | `base64-decode` | `(base64-decode s &key url pad)` | `(string &key bool bool)→Result<Vector<int>,Base64Error>` | Байти, які позначає текст Base64 `s` |
 | `Base64Error` | — | `defenum` | `Err` функції `base64-decode`. Реалізує `Error` |
+| `hex-encode` | `(hex-encode bytes)` | `(Vector<int>)→string` | `bytes` у вигляді шістнадцяткового рядка, кожен байт — двома малими цифрами (`#(1 171)` — це `"01ab"`). Елемент поза 0–255 спричиняє паніку |
 
 Є два ключові аргументи, з однаковим змістом для `base64-encode` і `base64-decode`.
 

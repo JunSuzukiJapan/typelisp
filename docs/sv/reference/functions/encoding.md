@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/encoding.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
+<!-- translated-from: docs/ja/reference/functions/encoding.md @ d14ef14ea9ea348b705e9107e36374b0c2c8fc56 -->
 # Base64
 
 Funktioner i `std::encoding`. De omvandlar mellan byte och Base64-text (RFC 4648). Byte är en `Vector<int>` (varje
@@ -20,6 +20,7 @@ element 0 till 255), samma form som `string->utf8` returnerar.
 | `base64-encode` | `(base64-encode bytes &key url pad)` | `(Vector<int> &key bool bool)→string` | `bytes` som Base64-text. Ett element utanför 0 till 255 ger en panic |
 | `base64-decode` | `(base64-decode s &key url pad)` | `(string &key bool bool)→Result<Vector<int>,Base64Error>` | De byte som Base64-texten `s` står för |
 | `Base64Error` | — | `defenum` | `Err` från `base64-decode`. Implementerar `Error` |
+| `hex-encode` | `(hex-encode bytes)` | `(Vector<int>)→string` | `bytes` som hexadecimal sträng, varje byte som två små siffror (`#(1 171)` är `"01ab"`). Ett element utanför 0 till 255 ger en panic |
 
 Det finns två nyckelordsargument, med samma betydelse för `base64-encode` och `base64-decode`.
 

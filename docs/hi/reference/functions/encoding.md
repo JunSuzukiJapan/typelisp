@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/encoding.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
+<!-- translated-from: docs/ja/reference/functions/encoding.md @ d14ef14ea9ea348b705e9107e36374b0c2c8fc56 -->
 # Base64
 
 `std::encoding` के फ़ंक्शन। ये बाइट और Base64 (RFC 4648) पाठ के बीच बदलते हैं। बाइट एक `Vector<int>` हैं (हर तत्व
@@ -20,6 +20,7 @@
 | `base64-encode` | `(base64-encode bytes &key url pad)` | `(Vector<int> &key bool bool)→string` | `bytes` को Base64 पाठ के रूप में। 0 से 255 के बाहर का तत्व panic करता है |
 | `base64-decode` | `(base64-decode s &key url pad)` | `(string &key bool bool)→Result<Vector<int>,Base64Error>` | वे बाइट जिन्हें Base64 पाठ `s` दर्शाता है |
 | `Base64Error` | — | `defenum` | `base64-decode` का `Err`। `Error` लागू करता है |
+| `hex-encode` | `(hex-encode bytes)` | `(Vector<int>)→string` | `bytes` को हेक्साडेसिमल स्ट्रिंग के रूप में, हर बाइट दो छोटे अंकों में (`#(1 171)` है `"01ab"`)। 0 से 255 के बाहर का तत्व panic करता है |
 
 दो कीवर्ड आर्ग्युमेंट हैं, `base64-encode` और `base64-decode` दोनों में एक ही अर्थ के साथ।
 

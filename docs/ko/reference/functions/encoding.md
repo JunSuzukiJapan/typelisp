@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/encoding.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
+<!-- translated-from: docs/ja/reference/functions/encoding.md @ d14ef14ea9ea348b705e9107e36374b0c2c8fc56 -->
 # Base64
 
 `std::encoding`의 함수. 바이트열과 Base64(RFC 4648) 문자열을 변환합니다. 바이트열은 `Vector<int>`(각 요소 0~255)로,
@@ -20,6 +20,7 @@
 | `base64-encode` | `(base64-encode bytes &key url pad)` | `(Vector<int> &key bool bool)→string` | `bytes`를 Base64 문자열로 만듭니다. 0~255 밖의 요소는 panic |
 | `base64-decode` | `(base64-decode s &key url pad)` | `(string &key bool bool)→Result<Vector<int>,Base64Error>` | Base64 문자열 `s`가 나타내는 바이트열 |
 | `Base64Error` | — | `defenum` | `base64-decode`의 `Err`. `Error`를 구현합니다 |
+| `hex-encode` | `(hex-encode bytes)` | `(Vector<int>)→string` | `bytes`를 16진 문자열로 만듭니다. 1바이트를 소문자 2자리로 씁니다(`#(1 171)`은 `"01ab"`). 0~255 밖의 요소는 panic |
 
 키워드 인수는 2개입니다. 둘 다 `base64-encode`와 `base64-decode`에서 같은 뜻입니다.
 

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/encoding.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
+<!-- translated-from: docs/ja/reference/functions/encoding.md @ d14ef14ea9ea348b705e9107e36374b0c2c8fc56 -->
 # Base64
 
 دوال من `std::encoding`. تحوّل بين البايتات ونص Base64 (RFC 4648). البايتات قيمة `Vector<int>` (كل عنصر من 0 إلى
@@ -20,6 +20,7 @@
 | `base64-encode` | `(base64-encode bytes &key url pad)` | `(Vector<int> &key bool bool)→string` | `bytes` نصَّ Base64. العنصر الخارج عن 0 إلى 255 يسبب ذعرًا (panic) |
 | `base64-decode` | `(base64-decode s &key url pad)` | `(string &key bool bool)→Result<Vector<int>,Base64Error>` | البايتات التي يمثّلها نص Base64 `s` |
 | `Base64Error` | — | `defenum` | قيمة `Err` لـ `base64-decode`. يطبّق `Error` |
+| `hex-encode` | `(hex-encode bytes)` | `(Vector<int>)→string` | `bytes` سلسلةً ست عشرية، كل بايت برقمين صغيرين (`#(1 171)` هو `"01ab"`). العنصر الخارج عن 0 إلى 255 يسبب ذعرًا |
 
 هناك وسيطان بكلمة مفتاحية، ولهما المعنى نفسه في `base64-encode` و`base64-decode`.
 

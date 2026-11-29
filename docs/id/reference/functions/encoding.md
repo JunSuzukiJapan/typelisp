@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/encoding.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
+<!-- translated-from: docs/ja/reference/functions/encoding.md @ d14ef14ea9ea348b705e9107e36374b0c2c8fc56 -->
 # Base64
 
 Fungsi `std::encoding`. Fungsi ini mengubah antara byte dan teks Base64 (RFC 4648). Byte berupa `Vector<int>` (setiap
@@ -20,6 +20,7 @@ elemen 0 sampai 255), bentuk yang sama dengan yang dikembalikan `string->utf8`.
 | `base64-encode` | `(base64-encode bytes &key url pad)` | `(Vector<int> &key bool bool)→string` | `bytes` sebagai teks Base64. Elemen di luar 0 sampai 255 menyebabkan panic |
 | `base64-decode` | `(base64-decode s &key url pad)` | `(string &key bool bool)→Result<Vector<int>,Base64Error>` | Byte yang dinyatakan teks Base64 `s` |
 | `Base64Error` | — | `defenum` | `Err` dari `base64-decode`. Mengimplementasikan `Error` |
+| `hex-encode` | `(hex-encode bytes)` | `(Vector<int>)→string` | `bytes` sebagai string heksadesimal, tiap byte dua digit huruf kecil (`#(1 171)` adalah `"01ab"`). Elemen di luar 0 sampai 255 menyebabkan panic |
 
 Ada dua argumen kata kunci, dengan arti yang sama untuk `base64-encode` dan `base64-decode`.
 
