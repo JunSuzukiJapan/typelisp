@@ -12602,3 +12602,28 @@ Rust の `regex` クレートを新しいクレート `crates/typelisp-rt-regex`
 - 正規表現を使わないプログラムの実行ファイルには `regex` のシンボルが入らない（`nm` で 0）。
 
 テストは `tests/regex_test.rs`（インタプリタと compile の両方、AOT の実行ファイル 1 本）。
+
+## ダンプが組み込みの定義の要約を持つ（2026-11-29）
+
+正規表現の作業で `library.rs` の `PRELUDE_MODULES` に `regex` を足したとき、prelude のダンプを
+作り直さなくても `typl` は古いダンプを黙って読んだ。鮮度の判定（`source_digest`）が prelude の
+SOURCE しか見ていないため。ダンプの検査済みの状態は、組み込みの登録表とライブラリの表の上の差分
+なので、Rust 側のそれらが変わっただけでも古くなる。全体テストのバイト比較
+（`the_committed_prelude_matches_a_fresh_build`）では見つかるが、走らせるまで分からなかった。
+ユーザーの指示で塞いだ。
+
+- `UnitState::builtins_digest`: 組み込みの登録表（`typeck::builtins::define` の結果を、ダンプと同じ
+  直列化で書いたもの）と、`library.rs` の 3 つの表のハッシュ。プロセスに 1 回だけ、自前の登録表から
+  計算する（`typeck::library::builtins_digest`）。
+- 書くのは `capture_types_with_abi`、比べるのは `read_state`。どちらもユニットの唯一の入口なので、
+  prelude・島・`(dump ...)` のイメージの全部に効く。`FORMAT_VERSION` は 41。
+- チェッカーのロジック（Rust のコード）の変更はこの要約に入らない。それは今までどおり
+  バイト比較のテストが受け持つ。
+- 番人は `prelude_artifacts_test` の `a_unit_made_against_other_builtins_is_refused`
+  （コミット済みのバイト列の要約だけを変えて、読み込みが断ることを確かめる）。
+- `PRELUDE_MODULES` から `regex` を外して作り直さずに `typl` を走らせ、断られることを確かめた。
+- 最初は `Vec<u8>` と表を `Hash` で混ぜていて、wasm32 の実行ファイルの `eval` が自分の
+  スナップショットを断った（`aot_wasm_test`）。スナップショットはホストで作られ、slice の `Hash` は長さを
+  ターゲットのポインタ幅の `usize` で混ぜるので、32bit では値が変わる。全部を `bincode` で 1 本の
+  バイト列にして `Hasher::write` に渡す形に直した。ターゲットをまたいで比べるハッシュは、`Hash` の
+  実装に長さを任せない。
