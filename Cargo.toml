@@ -18,7 +18,7 @@ include = ["/src/**", "/build.rs", "/Cargo.toml", "/Cargo.lock", "/README_JP.md"
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [workspace]
-members = ["crates/typelisp-abi", "crates/typelisp-front", "crates/typelisp-mem", "crates/typelisp-print", "crates/typelisp-read", "crates/typelisp-rt", "crates/typelisp-rt-sys", "crates/typelisp-rt-posix", "crates/typelisp-rt-embedded", "crates/typelisp-rt-semihosting"]
+members = ["crates/typelisp-abi", "crates/typelisp-front", "crates/typelisp-mem", "crates/typelisp-print", "crates/typelisp-read", "crates/typelisp-rt", "crates/typelisp-rt-sys", "crates/typelisp-rt-regex", "crates/typelisp-rt-posix", "crates/typelisp-rt-embedded", "crates/typelisp-rt-semihosting"]
 # Plain `cargo build`/`cargo test` (no `-p`) only builds the root package by
 # default in a non-virtual workspace like this one — that's not enough to
 # produce `typelisp-rt`'s `staticlib` artifact, since the root package only
@@ -26,7 +26,7 @@ members = ["crates/typelisp-abi", "crates/typelisp-front", "crates/typelisp-mem"
 # explicit build targets too, the same as passing `-p typelisp-rt` — see
 # `aot.rs`'s `link_archive` doc comment for why that artifact has to exist
 # before any AOT test runs.
-default-members = [".", "crates/typelisp-abi", "crates/typelisp-front", "crates/typelisp-mem", "crates/typelisp-print", "crates/typelisp-read", "crates/typelisp-rt", "crates/typelisp-rt-sys", "crates/typelisp-rt-posix"]
+default-members = [".", "crates/typelisp-abi", "crates/typelisp-front", "crates/typelisp-mem", "crates/typelisp-print", "crates/typelisp-read", "crates/typelisp-rt", "crates/typelisp-rt-sys", "crates/typelisp-rt-regex", "crates/typelisp-rt-posix"]
 
 # One version for every crate here: they are built and released together, and
 # `typl --version` and `(lisp-implementation-version)` report it.
@@ -47,6 +47,7 @@ typelisp-print = { path = "crates/typelisp-print", version = "0.3.8", default-fe
 typelisp-read = { path = "crates/typelisp-read", version = "0.3.8", default-features = false }
 typelisp-rt = { path = "crates/typelisp-rt", version = "0.3.8", default-features = false }
 typelisp-rt-sys = { path = "crates/typelisp-rt-sys", version = "0.3.8" }
+typelisp-rt-regex = { path = "crates/typelisp-rt-regex", version = "0.3.8" }
 typelisp-rt-posix = { path = "crates/typelisp-rt-posix", version = "0.3.8" }
 typelisp-rt-embedded = { path = "crates/typelisp-rt-embedded", version = "0.3.8" }
 typelisp-rt-semihosting = { path = "crates/typelisp-rt-semihosting", version = "0.3.8" }
@@ -68,6 +69,7 @@ typelisp-print = { workspace = true, features = ["std"] }
 typelisp-read = { workspace = true, features = ["std"] }
 typelisp-rt = { workspace = true, features = ["std"] }
 typelisp-rt-sys.workspace = true
+typelisp-rt-regex.workspace = true
 typelisp-rt-posix.workspace = true
 lsp-server = "0.8"
 lsp-types = "0.97"

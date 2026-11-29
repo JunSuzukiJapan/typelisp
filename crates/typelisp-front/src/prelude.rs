@@ -7623,6 +7623,125 @@ user-visible capacity."
   (defmethod print-object (self (escape bool)) string
     (if (is-cancelled self) "#<context cancelled>" "#<context>"))))
 
+;; ---------------------------------------------------------------------------
+;; Regular expressions, over the `regex` crate (`typelisp-rt-regex`): its
+;; syntax, and its guarantee that matching takes time linear in the text --
+;; which is why there are no backreferences and no look-around. A `Regex`
+;; holds the handle of its compiled expression; compiling the same pattern
+;; again finds the one compiled before. Every position is a character index,
+;; the unit `length` and `substring` count in.
+(module regex
+(pub defstruct Regex (h i32) (groups int) (pattern string))
+(pub defstruct RegexMatch (text string) (from int) (to int))
+(pub defstruct Captures (h i32) (text string) (pos Vector<int>))
+(pub defenum RegexError
+  "Why a pattern is not a regular expression."
+  (RegexError string))
+
+(impl Error RegexError
+  (defmethod message (self) string (match self ((RegexError m) m))))
+(impl print-object RegexError
+  (defmethod print-object (self (escape bool)) string (std::%internal::error-print-object self escape "regexerror")))
+
+(impl RegexMatch
+  (pub defmethod start (self) int
+    "Where the match starts in the text searched."
+    self::from)
+  (pub defmethod end (self) int
+    "Where the match ends in the text searched: just after its last character."
+    self::to)
+  (pub defmethod as-str (self) string
+    "The text matched."
+    (substring self::text self::from self::to)))
+(impl print-object RegexMatch
+  (defmethod print-object (self (escape bool)) string
+    (if escape (format false "#<regex-match ~a..~a ~s>" self::from self::to (as-str self)) (as-str self))))
+
+(impl Captures
+  (pub defmethod len (self) int
+    "How many groups the expression has, the whole match (group 0) included."
+    (truncate (len self::pos) 2))
+  (pub defmethod get (self (i int)) Option<RegexMatch>
+    "What group `i` matched: group 0 is the whole match. `None` for a group
+   that took no part in the match, and for a number no group has."
+    (if (or (< i 0) (>= i (len self)))
+        (Option::None)
+        (let ((from (get self::pos (* 2 i))))
+          (if (< from 0)
+              (Option::None)
+              (Option::Some (make-instance 'RegexMatch :text self::text :from from :to (get self::pos (+ (* 2 i) 1))))))))
+  (pub defmethod name (self (group string)) Option<RegexMatch>
+    "What the group `(?<group>...)` matched, as `get` answers for its number."
+    (match (std::%internal::regex-group-index self::h group)
+      ((Some i) (get self i))
+      ((None) (Option::None)))))
+(impl print-object Captures
+  (defmethod print-object (self (escape bool)) string
+    (if escape (format false "#<captures ~a>" (len self)) (format false "~a" (get self 0)))))
+
+(impl Regex
+  (pub defmethod new ((pattern string)) Result<Regex, RegexError>
+    "Compile `pattern`; `Err` says why it is not a regular expression."
+    (match (std::%internal::regex-compile pattern)
+      ((Ok h) (Result::Ok (make-instance 'Regex :h h :groups (int->int (std::%internal::regex-group-count h)) :pattern pattern)))
+      ((Err m) (Result::Err (RegexError::RegexError m)))))
+  (pub defmethod as-str (self) string
+    "The pattern the expression was compiled from."
+    self::pattern)
+  (pub defmethod is-match (self (s string)) bool
+    "Whether the expression matches anywhere in `s`."
+    (std::%internal::regex-is-match self::h s))
+  (pub defmethod find (self (s string)) Option<RegexMatch>
+    "The leftmost match in `s`."
+    (match (std::%internal::regex-match-first self::h s false)
+      ((Some p) (Option::Some (make-instance 'RegexMatch :text s :from (get p 0) :to (get p 1))))
+      ((None) (Option::None))))
+  (pub defmethod find-all (self (s string)) Vector<RegexMatch>
+    "Every match in `s`, left to right, none overlapping the one before."
+    (let ((p (std::%internal::regex-match-all self::h s false)) (out (the Vector<RegexMatch> (Vector::new))) (i 0))
+      (while (< i (len p))
+        (push out (make-instance 'RegexMatch :text s :from (get p i) :to (get p (+ i 1))))
+        (setf i (+ i 2)))
+      out))
+  (pub defmethod captures (self (s string)) Option<Captures>
+    "The leftmost match in `s`, with what each group matched."
+    (match (std::%internal::regex-match-first self::h s true)
+      ((Some p) (Option::Some (make-instance 'Captures :h self::h :text s :pos p)))
+      ((None) (Option::None))))
+  (pub defmethod captures-all (self (s string)) Vector<Captures>
+    "Every match in `s`, as `find-all` finds them, with what each group matched."
+    (let ((p (std::%internal::regex-match-all self::h s true))
+          (stride (* 2 self::groups))
+          (out (the Vector<Captures> (Vector::new)))
+          (i 0))
+      (while (< i (len p))
+        (let ((one (the Vector<int> (Vector::new))) (k 0))
+          (while (< k stride)
+            (push one (get p (+ i k)))
+            (setf k (+ k 1)))
+          (push out (make-instance 'Captures :h self::h :text s :pos one)))
+        (setf i (+ i stride)))
+      out))
+  (pub defmethod replace (self (s string) (replacement string)) string
+    "`s` with its leftmost match replaced by `replacement`, in which `$1` is
+   what group 1 matched, `${name}` what a named group matched, and `$$` a `$`."
+    (std::%internal::regex-replace self::h s replacement 1))
+  (pub defmethod replace-all (self (s string) (replacement string)) string
+    "`replace`, for every match `find-all` finds."
+    (std::%internal::regex-replace self::h s replacement 0))
+  (pub defmethod split (self (s string)) Vector<string>
+    "The pieces of `s` between the matches. Adjacent matches leave an empty
+   piece between them, as `string`'s `split` does for adjacent separators."
+    (let ((out (the Vector<string> (Vector::new))) (last 0))
+      (doiter (m (iter (find-all self s)))
+        (push out (substring s last (start m)))
+        (setf last (end m)))
+      (push out (substring s last (length s)))
+      out)))
+(impl print-object Regex
+  (defmethod print-object (self (escape bool)) string
+    (if escape (format false "#<regex ~s>" self::pattern) self::pattern))))
+
 
 "##;
 

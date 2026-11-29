@@ -70,6 +70,7 @@ typelisp にある型と、各型が実装している標準トレイトの一�
 | `file-stream` `binary-file-stream` `string-input-stream` `string-output-stream` `standard-stream` | ストリーム | [ストリーム](functions/streams-files.md#3-具象ストリーム型) |
 | `broadcast-stream` `two-way-stream` `echo-stream` `concatenated-stream` `peek-stream` | 合成ストリーム | [合成ストリーム](functions/streams-files.md#4-合成ストリーム) |
 | `socket-stream` `socket-byte-stream` `socket-listener` `udp-socket` `datagram` | ネットワーク | [ネットワーク](functions/network.md#1-型) |
+| `Regex` `RegexMatch` `Captures` | 正規表現 | [正規表現](functions/regex.md#1-型) |
 | `ReadOutcome` | `read-sexpr` の結果。`Datum` / `Eof` | [ストリーム](functions/streams-files.md#6-ジェネリック関数とファイル操作) |
 | `universal-time` `internal-time` `decoded-time` | 時刻 | [時間](functions/system.md#1-時間) |
 | `heap-info` | ヒープの現況 | [処理系の道具](functions/system.md#51-heap-info-の欄) |
@@ -86,6 +87,7 @@ typelisp にある型と、各型が実装している標準トレイトの一�
 | `EvalError` | `eval` / `macroexpand` |
 | `FileError` | ファイル・ストリーム操作 |
 | `NetError` | ネットワーク操作 |
+| `RegexError` | `Regex::new` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

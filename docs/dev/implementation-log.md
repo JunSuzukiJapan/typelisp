@@ -12579,3 +12579,26 @@ prelude と島の機械語は、`Interp` のセッションごとに同じビッ
 
 テストは `tests/push_trait_test.rs`（Push と Pop、インタプリタと compile の両方）、
 `tests/impl_renamed_type_vars_test.rs`、`compile_file_test` の AOT 2 本。
+
+## 正規表現 std::regex（2026-11-29）
+
+Rust の `regex` クレートを新しいクレート `crates/typelisp-rt-regex` で包んだ。ユーザーが
+「Rust のクレートを使って」と決めた（typelisp で書くか Rust のクレートを包むかを尋ねた）。
+
+- 組み込みは `std::%internal` の 7 つだけ: `regex-compile`（`Result<i32, string>`）、
+  `regex-is-match`、`regex-match-first`/`regex-match-all`（位置の列 `Vector<int>`、グループごとに
+  始まりと終わり、加わらなかったグループは `-1 -1`）、`regex-group-count`、`regex-group-index`、
+  `regex-replace`（置換文字列の `$1`/`${name}`/`$$` はクレートのものをそのまま使う）。`Regex`・
+  `RegexMatch`・`Captures`・`RegexError` と `find`/`split` などのメソッドは prelude の
+  `(module regex ...)` に typelisp で書いた。
+- 位置は文字の位置で渡す。クレートはバイトで数えるので `CharIndex` で直す（ASCII だけの文字列は
+  そのまま）。
+- 式はプロセスに 1 つの表（`Mutex`）に置き、ハンドルは `i32`。同じパターンには同じハンドルを返すので、
+  ループの中の `Regex::new` で表は伸びない。ハンドルは解放しない。
+- `RegexError` は prelude の `defenum`。組み込みのエラー型（`NetError` など）にすると `TypeId` の
+  番号表を動かすことになるので、組み込みは `string` を返し prelude が包む。
+- ターゲット: `RuntimeCrate::Regex` を足し、ボードでは無いものとして断る。wasm（wasip1 と
+  unknown-unknown）は std があるので使える。wasip1 で動くことを wasmtime で確かめた。
+- 正規表現を使わないプログラムの実行ファイルには `regex` のシンボルが入らない（`nm` で 0）。
+
+テストは `tests/regex_test.rs`（インタプリタと compile の両方、AOT の実行ファイル 1 本）。

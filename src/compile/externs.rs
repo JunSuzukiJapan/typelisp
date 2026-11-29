@@ -261,6 +261,13 @@ pub(crate) fn rt_builtin_symbol(name: SymRef) -> Option<&'static str> {
         wk::F_FILE_LIST_DIRECTORY => "rt_file_list_directory",
         wk::F_FILE_CREATE_DIRECTORIES => "rt_file_create_directories",
         wk::F_FILE_RENAME => "rt_file_rename",
+        wk::F_REGEX_COMPILE => "rt_regex_compile",
+        wk::F_REGEX_IS_MATCH => "rt_regex_is_match",
+        wk::F_REGEX_MATCH_FIRST => "rt_regex_match_first",
+        wk::F_REGEX_MATCH_ALL => "rt_regex_match_all",
+        wk::F_REGEX_GROUP_COUNT => "rt_regex_group_count",
+        wk::F_REGEX_GROUP_INDEX => "rt_regex_group_index",
+        wk::F_REGEX_REPLACE => "rt_regex_replace",
         wk::F_NET_RESOLVE_BEGIN => "rt_net_resolve_begin",
         wk::F_NET_RESOLVE_FINISH => "rt_net_resolve_finish",
         wk::F_NET_TLS_START => "rt_net_tls_start",
@@ -437,7 +444,7 @@ pub struct BuiltinTypeTable {
 /// what is checked against the registry (`type_identity_guard_test`), what
 /// says which types the runtime makes (`aot::made`), and what the ABI
 /// describes (`abi_signature`).
-pub const BUILTIN_TYPE_TABLES: [BuiltinTypeTable; 11] = [
+pub const BUILTIN_TYPE_TABLES: [BuiltinTypeTable; 13] = [
     BuiltinTypeTable { name: "typelisp_rt::sys_builtin::RESULT_TYPES", row: BuiltinTypeRow::Result, rows: typelisp_rt::sys_builtin::RESULT_TYPES },
     BuiltinTypeTable { name: "typelisp_rt::stream_builtin::RESULT_TYPES", row: BuiltinTypeRow::Result, rows: typelisp_rt::stream_builtin::RESULT_TYPES },
     BuiltinTypeTable { name: "typelisp_rt::stream_builtin::INNER_TYPES", row: BuiltinTypeRow::Inner, rows: typelisp_rt::stream_builtin::INNER_TYPES },
@@ -449,6 +456,8 @@ pub const BUILTIN_TYPE_TABLES: [BuiltinTypeTable; 11] = [
     BuiltinTypeTable { name: "typelisp_rt_sys::fs_builtin::INNER_TYPES", row: BuiltinTypeRow::Inner, rows: typelisp_rt_sys::fs_builtin::INNER_TYPES },
     BuiltinTypeTable { name: "typelisp_rt_sys::env::RESULT_TYPES", row: BuiltinTypeRow::Result, rows: typelisp_rt_sys::env::RESULT_TYPES },
     BuiltinTypeTable { name: "typelisp_rt_sys::dribble::RESULT_TYPES", row: BuiltinTypeRow::Result, rows: typelisp_rt_sys::dribble::RESULT_TYPES },
+    BuiltinTypeTable { name: "typelisp_rt_regex::regex_builtin::RESULT_TYPES", row: BuiltinTypeRow::Result, rows: typelisp_rt_regex::regex_builtin::RESULT_TYPES },
+    BuiltinTypeTable { name: "typelisp_rt_regex::regex_builtin::INNER_TYPES", row: BuiltinTypeRow::Inner, rows: typelisp_rt_regex::regex_builtin::INNER_TYPES },
 ];
 
 /// A runtime crate that some targets have not got, so that a program reaching
@@ -459,6 +468,9 @@ pub(crate) enum RuntimeCrate {
     /// `typelisp-rt-sys`: files, the environment, the command line and
     /// `dribble`, which WASI has and `wasm32-unknown-unknown` has not.
     Sys,
+    /// `typelisp-rt-regex`: regular expressions, which every target with std
+    /// has and a board has not.
+    Regex,
     /// `typelisp-rt-posix`: sockets, OS threads and what else only an
     /// operating system answers, which WASI has not.
     Posix,
@@ -475,6 +487,10 @@ impl RuntimeCrate {
             RuntimeCrate::Sys => {
                 static SHIMS: std::sync::OnceLock<[(&str, Shim, &str); 14]> = std::sync::OnceLock::new();
                 SHIMS.get_or_init(sys_shims)
+            }
+            RuntimeCrate::Regex => {
+                static SHIMS: std::sync::OnceLock<[(&str, Shim, &str); 7]> = std::sync::OnceLock::new();
+                SHIMS.get_or_init(regex_shims)
             }
             RuntimeCrate::Posix => {
                 static SHIMS: std::sync::OnceLock<[(&str, Shim, &str); 40]> = std::sync::OnceLock::new();
@@ -533,6 +549,20 @@ fn sys_shims() -> [(&'static str, Shim, &'static str); 14] {
         ("rt_home_directory", shim(rt_home_directory as unsafe extern "C" fn() -> Word), "the home directory"),
         ("rt_dribble_start", shim(rt_dribble_start as unsafe extern "C" fn(Word) -> Word), "`dribble`"),
         ("rt_dribble_stop", shim(rt_dribble_stop as unsafe extern "C" fn() -> Word), "`dribble`"),
+    ]
+}
+
+/// `typelisp-rt-regex`'s shims.
+fn regex_shims() -> [(&'static str, Shim, &'static str); 7] {
+    use typelisp_rt_regex::{rt_regex_compile, rt_regex_group_count, rt_regex_group_index, rt_regex_is_match, rt_regex_match_all, rt_regex_match_first, rt_regex_replace};
+    [
+        ("rt_regex_compile", shim(rt_regex_compile as unsafe extern "C" fn(Word) -> Word), "a regular expression"),
+        ("rt_regex_is_match", shim(rt_regex_is_match as unsafe extern "C" fn(i32, Word) -> bool), "a regular expression"),
+        ("rt_regex_match_first", shim(rt_regex_match_first as unsafe extern "C" fn(i32, Word, bool) -> Word), "a regular expression"),
+        ("rt_regex_match_all", shim(rt_regex_match_all as unsafe extern "C" fn(i32, Word, bool) -> Word), "a regular expression"),
+        ("rt_regex_group_count", shim(rt_regex_group_count as unsafe extern "C" fn(i32) -> i32), "a regular expression"),
+        ("rt_regex_group_index", shim(rt_regex_group_index as unsafe extern "C" fn(i32, Word) -> Word), "a regular expression"),
+        ("rt_regex_replace", shim(rt_regex_replace as unsafe extern "C" fn(i32, Word, Word, Word) -> Word), "a regular expression"),
     ]
 }
 
@@ -874,7 +904,7 @@ pub(crate) fn rt_extern_functions() -> &'static [(&'static str, Shim)] {
     static ALL: std::sync::OnceLock<Vec<(&'static str, Shim)>> = std::sync::OnceLock::new();
     ALL.get_or_init(|| {
         let mut shims = rt_shims().to_vec();
-        for runtime in [RuntimeCrate::Sys, RuntimeCrate::Posix, RuntimeCrate::Front] {
+        for runtime in [RuntimeCrate::Sys, RuntimeCrate::Regex, RuntimeCrate::Posix, RuntimeCrate::Front] {
             shims.extend(runtime.shims().iter().map(|(name, shim, _)| (*name, shim.clone())));
         }
         shims

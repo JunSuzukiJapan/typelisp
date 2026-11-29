@@ -94,7 +94,7 @@ description: typelisp の新しい版(例 0.2.0)をリリースする。版上�
     - リリースノートは `--generate-notes` のコミット一覧。書き直すなら `gh release edit v<ver> --notes-file ...`。
 
 11. **crates.io の案内**: 公開は依存される側から順に、ユーザーが流す。
-    typelisp-mem → typelisp-abi → typelisp-print → typelisp-read → typelisp-rt → typelisp-rt-sys
+    typelisp-mem → typelisp-abi → typelisp-print → typelisp-read → typelisp-rt → typelisp-rt-sys → typelisp-rt-regex
     → typelisp-rt-posix → typelisp-rt-embedded → typelisp-rt-semihosting → typelisp-front
     → typelisp。`scripts/publish-crates.sh` がこの順に流す(`--dry-run` は typelisp-mem だけ
     確かめて止まる。公開済みの版は飛ばすので、途中で止まっても同じコマンドで続けられる)。

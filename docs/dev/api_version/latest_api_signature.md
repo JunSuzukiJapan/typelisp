@@ -1,11 +1,11 @@
-# ABI バージョン 0.3.91
+# ABI バージョン 0.3.93
 
 `scripts/regen-abi-version.sh` が生成した文書。手で編集しない。
 
-コンパイラが生成するコードが、ABI バージョン 0.3.91 のランタイムライブラリについて仮定していることの一覧。
+コンパイラが生成するコードが、ABI バージョン 0.3.93 のランタイムライブラリについて仮定していることの一覧。
 ここに書かれていない前提(シムが引数をどう扱うか、生成コードがヒープを直接読む箇所など)は含まない。
 
-内容ハッシュ (FNV-1a 64): `243458a601b32fdc`
+内容ハッシュ (FNV-1a 64): `26e3ce2accc97a23`
 
 ## 呼び出し規約 (typelisp_abi)
 
@@ -833,6 +833,13 @@
 | 709 | `llvm-size-of` |
 | 710 | `llvm-size-of-value` |
 | 711 | `build-size-of` |
+| 712 | `regex-compile` |
+| 713 | `regex-is-match` |
+| 714 | `regex-match-first` |
+| 715 | `regex-match-all` |
+| 716 | `regex-group-index` |
+| 717 | `regex-group-count` |
+| 718 | `regex-replace` |
 
 ## 組み込み型 (typelisp_mem::BUILTIN_TYPES)
 
@@ -943,6 +950,11 @@
 | typelisp_rt_sys::env::RESULT_TYPES | `home-directory` | `std::option::Option<std::primitive::string>` |
 | typelisp_rt_sys::dribble::RESULT_TYPES | `dribble-start` | `std::result::Result<(),std::fs::FileError>` |
 | typelisp_rt_sys::dribble::RESULT_TYPES | `dribble-stop` | `std::result::Result<(),std::fs::FileError>` |
+| typelisp_rt_regex::regex_builtin::RESULT_TYPES | `regex-compile` | `std::result::Result<std::primitive::i32,std::primitive::string>` |
+| typelisp_rt_regex::regex_builtin::RESULT_TYPES | `regex-match-first` | `std::option::Option<std::vec::Vector<std::primitive::int>>` |
+| typelisp_rt_regex::regex_builtin::RESULT_TYPES | `regex-match-all` | `std::vec::Vector<std::primitive::int>` |
+| typelisp_rt_regex::regex_builtin::RESULT_TYPES | `regex-group-index` | `std::option::Option<std::primitive::int>` |
+| typelisp_rt_regex::regex_builtin::INNER_TYPES | `regex-match-first` | `std::vec::Vector<std::primitive::int>` |
 | readtable::READER_MACRO_OPTION_TYPE | | `std::option::Option<(fn (std::io::string-input-stream,std::primitive::char) std::option::Option<std::sexpr::Sexpr>)>` |
 
 ## 型ごとの表現 (Repr)
@@ -993,6 +1005,7 @@
 | `std::option::Option<i8>` | `std::option::Option<std::primitive::i8>` | niche | 101 | 0 |
 | `std::option::Option<int>` | `std::option::Option<std::primitive::int>` | niche | 101 | 2 |
 | `std::option::Option<std::sexpr::Sexpr>` | `std::option::Option<std::sexpr::Sexpr>` | niche | 101 | 2 |
+| `std::option::Option<std::vec::Vector<int>>` | `std::option::Option<std::vec::Vector<std::primitive::int>>` | niche | 101 | 2 |
 | `std::option::Option<string>` | `std::option::Option<std::primitive::string>` | niche | 101 | 2 |
 | `std::option::Option<u16>` | `std::option::Option<std::primitive::u16>` | niche | 101 | 0 |
 | `std::option::Option<u32>` | `std::option::Option<std::primitive::u32>` | niche | 101 | 0 |
@@ -1006,6 +1019,7 @@
 | `std::result::Result<f64,std::num::ParseFloatError>` | `std::result::Result<std::primitive::f64,std::num::ParseFloatError>` | enum | 6 | 2 |
 | `std::result::Result<i32,std::fs::FileError>` | `std::result::Result<std::primitive::i32,std::fs::FileError>` | enum | 6 | 2 |
 | `std::result::Result<i32,std::net::NetError>` | `std::result::Result<std::primitive::i32,std::net::NetError>` | enum | 6 | 2 |
+| `std::result::Result<i32,string>` | `std::result::Result<std::primitive::i32,std::primitive::string>` | enum | 6 | 2 |
 | `std::result::Result<int,std::fs::FileError>` | `std::result::Result<std::primitive::int,std::fs::FileError>` | enum | 6 | 2 |
 | `std::result::Result<std::option::Option<char>,std::fs::FileError>` | `std::result::Result<std::option::Option<std::primitive::char>,std::fs::FileError>` | enum | 6 | 2 |
 | `std::result::Result<std::option::Option<char>,std::net::NetError>` | `std::result::Result<std::option::Option<std::primitive::char>,std::net::NetError>` | enum | 6 | 2 |
@@ -1359,6 +1373,13 @@
 | `rt_rational_to_ratio` | `word (word)` |
 | `rt_read` | `word (word)` |
 | `rt_read_datum_at` | `word (word, word, bool)` |
+| `rt_regex_compile` | `word (word)` |
+| `rt_regex_group_count` | `i32 (i32)` |
+| `rt_regex_group_index` | `word (i32, word)` |
+| `rt_regex_is_match` | `bool (i32, word)` |
+| `rt_regex_match_all` | `word (i32, word, bool)` |
+| `rt_regex_match_first` | `word (i32, word, bool)` |
+| `rt_regex_replace` | `word (i32, word, word, word)` |
 | `rt_root_count` | `word ()` |
 | `rt_run_entry` | `word (word)` |
 | `rt_run_program` | `word (word, word, word)` |
@@ -2326,6 +2347,13 @@
 | `std::%internal::random-state-copy` | `rt_random_state_copy` | `(random-state) -> random-state` |
 | `std::%internal::random-state-next` | `rt_random_state_next` | `(random-state, int) -> int` |
 | `std::%internal::read-datum-at` | `rt_read_datum_at` | `(string, int, bool) -> std::result::Result<(std::option::Option<std::sexpr::Sexpr> . int),std::reader::ReadError>` |
+| `std::%internal::regex-compile` | `rt_regex_compile` | `(string) -> std::result::Result<i32,string>` |
+| `std::%internal::regex-group-count` | `rt_regex_group_count` | `(i32) -> i32` |
+| `std::%internal::regex-group-index` | `rt_regex_group_index` | `(i32, string) -> std::option::Option<int>` |
+| `std::%internal::regex-is-match` | `rt_regex_is_match` | `(i32, string) -> bool` |
+| `std::%internal::regex-match-all` | `rt_regex_match_all` | `(i32, string, bool) -> std::vec::Vector<int>` |
+| `std::%internal::regex-match-first` | `rt_regex_match_first` | `(i32, string, bool) -> std::option::Option<std::vec::Vector<int>>` |
+| `std::%internal::regex-replace` | `rt_regex_replace` | `(i32, string, string, int) -> string` |
 | `std::%internal::stream-at-line-start` | `rt_stream_at_line_start` | `(i32) -> std::result::Result<bool,std::fs::FileError>` |
 | `std::%internal::stream-close` | `rt_stream_close` | `(i32) -> std::result::Result<(),std::fs::FileError>` |
 | `std::%internal::stream-describe` | `rt_stream_describe` | `(i32) -> string` |

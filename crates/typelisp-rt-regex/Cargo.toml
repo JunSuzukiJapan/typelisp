@@ -1,0 +1,22 @@
+[package]
+name = "typelisp-rt-regex"
+description = "The regular expressions of typelisp's runtime. Internal crate of typelisp; not meant to be used directly."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["lisp", "typelisp"]
+categories = ["compilers"]
+
+# Regular expressions need std and nothing of an operating system, so every
+# target with std links this crate: a native executable and both WebAssembly
+# targets. A board has not got it.
+[lib]
+name = "typelisp_rt_regex"
+crate-type = ["rlib"]
+
+[dependencies]
+typelisp-mem = { workspace = true, features = ["std"] }
+typelisp-rt = { workspace = true, features = ["std"] }
+regex = "1.13"

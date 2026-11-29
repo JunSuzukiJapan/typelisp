@@ -142,6 +142,16 @@ pub(crate) fn define(reg: &mut Registry) {
     // before this code ever runs).
     function(reg, num, "parse-float", vec![Type::Str], result_of(Type::F64, error_ty(wk::PARSE_FLOAT_ERROR)));
     system::define(reg, env, thread, time, internal, reader);
+    // The regular expressions (`typelisp_rt_regex`): a compiled expression is
+    // an `i32` handle, and the prelude's `std::regex` is written on top of
+    // these. Every position is a character index.
+    function(reg, internal, "regex-compile", vec![Type::Str], result_of(Type::I32, Type::Str));
+    function(reg, internal, "regex-is-match", vec![Type::I32, Type::Str], Type::Bool);
+    function(reg, internal, "regex-match-first", vec![Type::I32, Type::Str, Type::Bool], option_of(vector_of(Type::Int)));
+    function(reg, internal, "regex-match-all", vec![Type::I32, Type::Str, Type::Bool], vector_of(Type::Int));
+    function(reg, internal, "regex-group-count", vec![Type::I32], Type::I32);
+    function(reg, internal, "regex-group-index", vec![Type::I32, Type::Str], option_of(Type::Int));
+    function(reg, internal, "regex-replace", vec![Type::I32, Type::Str, Type::Str, Type::Int], Type::Str);
     // A board's interrupts, by number: whether each comes. The runtime masks
     // one while its handler waits to run, and unmasks it after only if the
     // program had enabled it, which is why these are not register writes the

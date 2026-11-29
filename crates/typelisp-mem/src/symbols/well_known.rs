@@ -1047,4 +1047,13 @@ well_known_symbols! {
     F_LLVM_SIZE_OF => "llvm-size-of"
     LLVM_SIZE_OF_VALUE => "llvm-size-of-value"
     M_BUILD_SIZE_OF => "build-size-of"
+    "Appended 2026-11-29. The regular expressions under `std::regex`
+     (`typelisp-rt-regex`)."
+    F_REGEX_COMPILE => "regex-compile"
+    F_REGEX_IS_MATCH => "regex-is-match"
+    F_REGEX_MATCH_FIRST => "regex-match-first"
+    F_REGEX_MATCH_ALL => "regex-match-all"
+    F_REGEX_GROUP_INDEX => "regex-group-index"
+    F_REGEX_GROUP_COUNT => "regex-group-count"
+    F_REGEX_REPLACE => "regex-replace"
 }
