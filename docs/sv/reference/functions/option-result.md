@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
 # Option, Result och feltyper
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -95,10 +95,11 @@ representerar fel är separata för varje syfte, och var och en implementerar `E
 | `ProcessError` | Start av en extern process ([Externa processer](process.md)) |
 | `JsonError` | `Json::parse` / `read-json` / `from-json` ([JSON](json.md)) |
 | `TimeParseError` | `parse-rfc3339` ([Datum och tider som text](system.md#21-datum-och-tider-som-text)) |
+| `Base64Error` | `base64-decode` ([Base64](encoding.md)) |
 | `SimpleError` | `(SimpleError::new msg)` / `(simple-error msg)`. CL:s `simple-error`: standardvalet när du bara vill säga vad som hände |
 | `WrappedError` | `(wrap-error msg cause)`. En typ som bär både ditt eget meddelande och orsaken; det är därför traitet `Error` har `source` |
 
-`ParseIntError` till `TimeParseError` är var och en "en enum med en enda variant som håller en
+`ParseIntError` till `Base64Error` är var och en "en enum med en enda variant som håller en
 meddelandesträng", och typnamnet och variantnamnet är desamma (`(match e ((ParseIntError m) m))`, byggs
 med `(ParseIntError::ParseIntError "...")`). Det är inget speciellt med dem: de behandlas precis som
 dina egna feltyper skrivna med `(defstruct my-err (...))` / `(defenum my-err ...)`.

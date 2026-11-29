@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
 # Option وResult وأنواع الأخطاء
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -93,10 +93,11 @@
 | `ProcessError` | بدء عملية خارجية ([العمليات الخارجية](process.md)) |
 | `JsonError` | `Json::parse` / `read-json` / `from-json` ([JSON](json.md)) |
 | `TimeParseError` | `parse-rfc3339` ([التواريخ والأوقات نصًّا](system.md#21-التواريخ-والأوقات-نصًّا)) |
+| `Base64Error` | `base64-decode` ([Base64](encoding.md)) |
 | `SimpleError` | `(SimpleError::new msg)` / `(simple-error msg)`. وهو `simple-error` في CL: الخيار الافتراضي عندما تريد فقط أن تقول ما حدث |
 | `WrappedError` | `(wrap-error msg cause)`. نوع يحمل رسالتك الخاصة والسبب معًا؛ وهو سبب وجود `source` في السمة `Error` |
 
-كل من `ParseIntError` إلى `TimeParseError` هو "تعداد بمتغاير واحد يحمل سلسلة رسالة واحدة"، واسم النوع واسم
+كل من `ParseIntError` إلى `Base64Error` هو "تعداد بمتغاير واحد يحمل سلسلة رسالة واحدة"، واسم النوع واسم
 المتغاير واحد (`(match e ((ParseIntError m) m))`، ويُبنى بـ `(ParseIntError::ParseIntError "...")`). وليس
 فيها ما هو خاص: فهي تُعامَل تمامًا كأنواع الأخطاء الخاصة بك المكتوبة بـ `(defstruct my-err (...))` /
 `(defenum my-err ...)`.

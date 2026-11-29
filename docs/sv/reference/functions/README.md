@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/README.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
+<!-- translated-from: docs/ja/reference/functions/README.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
 # Inbyggda funktioner
 
 Listan över inbyggda funktioner, metoder och standardbiblioteket. För syntax (specialformer och hur man
@@ -38,6 +38,7 @@ Alla andra namn tas in med en `use`, som `(use std::net::tcp-connect)`, eller sk
 | `std::char` | `digit->char`, `digit-weight`, `name->char` |
 | `std::collections` | `Deque`, `HashSet`, `Scope`, `SortedTable`, `hashtable-iter` |
 | `std::dbg` | `llvm-size-of` |
+| `std::encoding` | `Base64Error`, `base64-decode`, `base64-encode` |
 | `std::env` | `command-line-args`, `getenv`, `home-directory` |
 | `std::error` | `WrappedError`, `as-dyn-error`, `assert-equal`, `describe-error`, `wrap-error` |
 | `std::eval` | `Environment` |
@@ -87,4 +88,5 @@ Tabellerna i varje kapitel har kolumnerna "namn, form, typ, beskrivning". Typkol
 | [regex.md](regex.md) | Reguljära uttryck |
 | [process.md](process.md) | Externa processer |
 | [json.md](json.md) | JSON |
+| [encoding.md](encoding.md) | Base64 |
 | [system.md](system.md) | Tid, körmiljön, implementationsverktyg, `read`/`eval`, dokumentationssträngar, makrorelaterade funktioner |

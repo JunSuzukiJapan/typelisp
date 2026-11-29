@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
+<!-- translated-from: docs/ja/reference/types.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
 # Types
 
 The types typelisp has, and the standard traits each type implements. How to write types is in
@@ -96,6 +96,7 @@ kind, write `:dyn Error`.
 | `ProcessError` | Starting an external process |
 | `JsonError` | `Json::parse` / `read-json` / `from-json` |
 | `TimeParseError` | `parse-rfc3339` |
+| `Base64Error` | `base64-decode` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

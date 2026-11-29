@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/README.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
+<!-- translated-from: docs/ja/reference/functions/README.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
 # Funções embutidas
 
 A lista de funções embutidas, métodos e da biblioteca padrão. Para a sintaxe (formas especiais e como
@@ -38,6 +38,7 @@ caminho, `std::net::tcp-connect`. A tabela dá esses nomes e o módulo de cada u
 | `std::char` | `digit->char`, `digit-weight`, `name->char` |
 | `std::collections` | `Deque`, `HashSet`, `Scope`, `SortedTable`, `hashtable-iter` |
 | `std::dbg` | `llvm-size-of` |
+| `std::encoding` | `Base64Error`, `base64-decode`, `base64-encode` |
 | `std::env` | `command-line-args`, `getenv`, `home-directory` |
 | `std::error` | `WrappedError`, `as-dyn-error`, `assert-equal`, `describe-error`, `wrap-error` |
 | `std::eval` | `Environment` |
@@ -87,4 +88,5 @@ As tabelas de cada capítulo têm as colunas "nome, forma, tipo, descrição". A
 | [regex.md](regex.md) | Expressões regulares |
 | [process.md](process.md) | Processos externos |
 | [json.md](json.md) | JSON |
+| [encoding.md](encoding.md) | Base64 |
 | [system.md](system.md) | Tempo, o ambiente de execução, ferramentas da implementação, `read`/`eval`, docstrings, funções relacionadas a macros |

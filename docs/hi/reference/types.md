@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
+<!-- translated-from: docs/ja/reference/types.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
 # टाइप
 
 typelisp में मौजूद टाइप, और हर टाइप द्वारा लागू किए गए स्टैंडर्ड trait। टाइप कैसे लिखें यह [सिंटैक्स संदर्भ अध्याय 2](syntax.md#2-टाइप-लिखना) में है; हर टाइप के फ़ंक्शन और मेथड [बिल्ट-इन फ़ंक्शन](functions/README.md) में हैं।
@@ -92,6 +92,7 @@ typelisp में मौजूद टाइप, और हर टाइप द�
 | `ProcessError` | बाहरी प्रोसेस शुरू करना |
 | `JsonError` | `Json::parse` / `read-json` / `from-json` |
 | `TimeParseError` | `parse-rfc3339` |
+| `Base64Error` | `base64-decode` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/README.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
+<!-- translated-from: docs/ja/reference/functions/README.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
 # Fungsi Bawaan
 
 Daftar fungsi bawaan, metode, dan pustaka standar. Untuk sintaks (bentuk khusus dan cara
@@ -39,6 +39,7 @@ path-nya, `std::net::tcp-connect`. Tabel berikut memuat nama-nama itu dan modul 
 | `std::char` | `digit->char`, `digit-weight`, `name->char` |
 | `std::collections` | `Deque`, `HashSet`, `Scope`, `SortedTable`, `hashtable-iter` |
 | `std::dbg` | `llvm-size-of` |
+| `std::encoding` | `Base64Error`, `base64-decode`, `base64-encode` |
 | `std::env` | `command-line-args`, `getenv`, `home-directory` |
 | `std::error` | `WrappedError`, `as-dyn-error`, `assert-equal`, `describe-error`, `wrap-error` |
 | `std::eval` | `Environment` |
@@ -88,4 +89,5 @@ Tabel di setiap bab memiliki kolom "nama, bentuk, tipe, deskripsi". Kolom tipe d
 | [regex.md](regex.md) | Ekspresi reguler |
 | [process.md](process.md) | Proses eksternal |
 | [json.md](json.md) | JSON |
+| [encoding.md](encoding.md) | Base64 |
 | [system.md](system.md) | Waktu, lingkungan runtime, alat implementasi, `read`/`eval`, docstring, fungsi terkait makro |
