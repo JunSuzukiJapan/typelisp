@@ -1597,7 +1597,7 @@ fn an_evaluated_form_resolves_a_used_module() {
 }
 
 /// `examples/projects/http`, AOT-compiled — the example limitation #4 named
-/// directly: two files (`main.typl` `use`s `http.typl`), judged from the
+/// directly: two files (`main.typl` `use`s `routes.typl`), judged from the
 /// outside with a real HTTP client, the same shape
 /// `an_echo_server_runs_in_a_standalone_executable` uses for the socket
 /// layer.

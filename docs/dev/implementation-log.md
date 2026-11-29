@@ -12630,7 +12630,7 @@ SOURCE しか見ていないため。ダンプの検査済みの状態は、組�
 
 ## 外部プロセス std::process（2026-11-29）
 
-[stdlib-additions-plan.md](stdlib-additions-plan.md) の段階 1。API は Rust の `Command` と Go の
+標準ライブラリの追加の計画の段階 1。API は Rust の `Command` と Go の
 `os/exec` の形（`Command::new`/`arg`/`args`/`env`/`current-dir`/`stdin`/`stdout`/`stderr`、
 `spawn`/`status`/`output`、`Child` の `wait`/`kill`/`id`、`ExitStatus`、`ProcessOutput`）。
 
@@ -12656,7 +12656,7 @@ SOURCE しか見ていないため。ダンプの検査済みの状態は、組�
 
 ## JSON std::json とトレイトの静的メソッドの呼び出し（2026-11-29）
 
-[stdlib-additions-plan.md](stdlib-additions-plan.md) の段階 2。Rust の組み込みは足さず、prelude に
+標準ライブラリの追加の計画の段階 2。Rust の組み込みは足さず、prelude に
 typelisp で書いた。
 
 - `Json` は `Null`/`Bool`/`Int`/`Float`/`Str`/`Array`/`Object` の `defenum`。計画の `Number` は
@@ -12686,7 +12686,7 @@ typelisp で書いた。
 
 ## 日時の文字列 format-time / RFC 3339（2026-11-29）
 
-[stdlib-additions-plan.md](stdlib-additions-plan.md) の段階 3。prelude の `std::time` に typelisp で
+標準ライブラリの追加の計画の段階 3。prelude の `std::time` に typelisp で
 書いた（Rust の組み込みは足していない）。
 
 - 書き出しは `decoded-time` を受け取る（`format-time`、`format-rfc3339`）。どの時差で書くかは
@@ -12701,7 +12701,7 @@ typelisp で書いた。
 
 ## Base64 std::encoding（2026-11-29）
 
-[stdlib-additions-plan.md](stdlib-additions-plan.md) の段階 4。prelude に typelisp で書いた
+標準ライブラリの追加の計画の段階 4。prelude に typelisp で書いた
 （`base64-encode`、`base64-decode`、`Base64Error`）。
 
 - 標準と URL 安全、パディングの有無はキーワード引数 `:url`/`:pad` で選ぶ。字母ごとに関数を
@@ -12714,7 +12714,7 @@ typelisp で書いた。
 
 ## ダイジェスト sha256 / sha1 / md5（2026-11-29）
 
-[stdlib-additions-plan.md](stdlib-additions-plan.md) の段階 5。決定 E のとおり、先に `u32` の演算を
+標準ライブラリの追加の計画の段階 5。決定 E のとおり、先に `u32` の演算を
 確かめた。加算・乗算・減算は 32 ビットで折り返し、左シフトは幅で切れ、右シフトは論理シフトだった
 （インタプリタと compile の両方）。なので prelude に typelisp で書いた（`std::hash` の `sha256`、`sha1`、
 `md5`、`std::encoding` の `hex-encode`）。
@@ -12726,3 +12726,34 @@ typelisp で書いた。
 
 テストは `tests/digest_test.rs`（公開の試験値と、ブロックの境目の長さ 55・56・63・64・65・1000）。
 
+## HTTP std::http、標準ライブラリの追加の計画の完了（2026-11-29）
+
+標準ライブラリの追加の計画の段階 6。prelude に typelisp で書いた（`http-request`、`http-get`、
+`http-post`、`http-serve`、`http-serve-on`、`Request`、`Response`、`HttpError`）。
+
+- 本文はバイト列（`Vector<int>`）で持つ。下敷きにした `examples/projects/http` は本文を文字で読み、
+  `Content-Length`（バイト数）を文字数として数えていたので、ASCII の外の本文で食い違っていた。
+  読み書きはソケットのバイト版（`byte-stream-of`）だけを通す。
+- 頭部の行は 1 バイトを 1 文字として読む（Latin-1）。HTTP の文法が許す読み方で、読めない行が無い。
+- 1 つの接続で 1 回のやり取り。両側が `Connection: close` を送る。keep-alive は扱わない。
+- リダイレクトは 301/302/303/307/308。303 と、`POST` への 301/302 は本文の無い `GET` にする。
+- `https` の相手を自前の CA で確かめられるよう、`http-request` に `:ca-file` を足した（テストは
+  `rcgen` の証明書で `tls-listen` に話す）。
+- `examples/projects/http` は `std::http` の上に書き直した。2 つのファイルの AOT のテスト
+  （`compile_file_test` の `the_http_example_project_compiles_and_serves_requests`）のために、経路を
+  `routes.typl` に分けた形を保った。
+
+テストは `tests/http_test.rs`。
+
+これで計画（外部プロセス、JSON、日時、Base64、ハッシュ、HTTP の 6 段階）を終えたので、計画の文書
+（`docs/dev/stdlib-additions-plan.md`）は消した。2026-11-29 にユーザーが決めた 7 点は次のとおり。
+
+| # | 問い | 決定 |
+|---|---|---|
+| A | 外部プロセスの API | Go/Rust 風の `Command`。引数の組み立てとシェルを通さないことが型で分かる |
+| B | 子の終了の待ち方 | 決定は `SIGCHLD` の自己パイプだったが、実装で名前解決と同じ形（子ごとのスレッドが `waitid(WNOWAIT)` で待ち、パイプに 1 バイト書く）に変えた。シグナルの処理を足さずに済み、刈り取らずに待つので `kill` が別のプロセスに当たらない。出力を閉じた後も走り続ける子を取りこぼさない点は同じ |
+| C | JSON の数 | 整数は `int`（多倍長）、それ以外は `f64`。大きな整数が丸まらない |
+| D | JSON のオブジェクトのキーの順番 | 保つ（`Vector` の組で持つ）。書き出しが入力と同じ順になる |
+| E | ハッシュの実装場所 | typelisp で書く。ただし `u32` の演算が桁あふれで折り返すことを先に確かめ、折り返さないなら Rust のクレートを包む |
+| F | SHA-1 と MD5 | 入れる。安全でないことを文書に書く（Git や古い API との互換に要る） |
+| G | HTTP の範囲 | クライアントとサーバの両方 |

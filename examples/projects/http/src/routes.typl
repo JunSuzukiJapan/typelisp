@@ -1,0 +1,11 @@
+;; What the example server answers: `/` a greeting, `/time` the clock, and
+;; anything else 404. Each request is logged as it comes in.
+
+(use std::http::Request std::http::Response)
+
+(pub defun route ((r Request)) Response
+  (println "~a ~a" r::method r::target)
+  (cond
+    ((equal r::target "/") (Response::new 200 "hello from typelisp\n"))
+    ((equal r::target "/time") (Response::new 200 (format false "~a\n" (get-universal-time))))
+    (:else (Response::new 404 (format false "no route for ~a\n" r::target)))))

@@ -41,6 +41,7 @@
 | `std::fmt` | `pprint-list-exhausted` |
 | `std::fs` | `direction-append`、`direction-input`、`direction-output`、`directory-p`、`open-binary`、`open-binary-input`、`open-binary-output`、`open-file`、`open-input`、`open-output`、`read-file-lines`、`read-file-string`、`write-file-string` |
 | `std::hash` | `*sxhash-mask*`、`md5`、`sha1`、`sha256`、`sxhash-string` |
+| `std::http` | `HttpError`、`Request`、`Response`、`http-get`、`http-post`、`http-request`、`http-serve`、`http-serve-on` |
 | `std::io` | `ByteInput`、`ByteOutput`、`PeekInput`、`binary-file-stream`、`copy-stream`、`make-peek-stream`、`peek-stream`、`read-lines`、`write-lines` |
 | `std::json` | `FromJson`、`Json`、`JsonError`、`ToJson`、`read-json` |
 | `std::net` | `NetError`、`byte-stream-of`、`char-stream-of`、`datagram`、`socket-byte-stream`、`socket-listener`、`socket-stream`、`tcp-connect`、`tcp-listen`、`tls-connect`、`tls-listen`、`udp-bind`、`udp-socket`、`unix-connect`、`unix-listen`、`with-connection` |
@@ -85,4 +86,5 @@
 | [json.md](json.md) | JSON |
 | [encoding.md](encoding.md) | Base64 |
 | [digest.md](digest.md) | ダイジェスト |
+| [http.md](http.md) | HTTP |
 | [system.md](system.md) | 時間、実行環境、処理系の道具、`read`/`eval`、docstring、マクロまわり |

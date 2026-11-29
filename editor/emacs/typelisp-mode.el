@@ -204,6 +204,9 @@ function types; `&optional' and `&key' are `defmacro'-only.")
     "base64-encode" "base64-decode" "hex-encode"
     ;; digests (`std::hash')
     "sha256" "sha1" "md5"
+    ;; HTTP (`std::http'): the client, the server and the messages
+    "http-request" "http-get" "http-post" "http-serve" "http-serve-on"
+    "header" "add-header" "body-json"
     ;; numeric helpers (§4)
     "abs" "gcd" "lcm" "signum" "random" "expt" "sqrt" "floor" "ceiling"
     "round" "truncate" "floor-div" "ceiling-div" "round-div" "truncate-div"
@@ -418,6 +421,8 @@ PRNG stream (CLHS 12.1.6).
     "TimeParseError"
     ;; the error of decoding Base64
     "Base64Error"
+    ;; HTTP: a request, a response and the error of an exchange
+    "Request" "Response" "HttpError"
     ;; builtin generic/abstract types
     "Option" "Result" "Sexpr" "HashTable" "Vector" "Scope" "Self"
     ;; collections the prelude builds on `HashTable' and `Vector'
