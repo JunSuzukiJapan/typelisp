@@ -46,12 +46,7 @@
 
 ### 段階 3: 日時（`std::time`）
 
-`decode-universal-time`/`encode-universal-time` の上に書く。
-
-- RFC 3339 / ISO 8601 の書き出しと解析（`2026-11-29T10:00:00Z`、`+09:00` のような時差つき）
-- `strftime` 風の書式（`%Y-%m-%d %H:%M:%S`）。書式の指示子は最小限に絞り、一覧を文書に載せる
-- 時差は既存のタイムゾーンの組み込み（`timezone-offset-seconds`）に従う。タイムゾーン名の
-  データベース（`Asia/Tokyo`）は持たない
+2026-11-29 に完了（[implementation-log.md](implementation-log.md) の同日の節）。
 
 ### 段階 4: Base64（`std::encoding`）
 

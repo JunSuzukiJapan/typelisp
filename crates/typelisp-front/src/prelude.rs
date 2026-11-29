@@ -6704,6 +6704,175 @@ user-visible capacity."
   (decode-universal-time (get-universal-time))))
 
 ;; ---------------------------------------------------------------------------
+;; Dates and times as text: `strftime`-style formatting of a `decoded-time`,
+;; and RFC 3339 (the profile of ISO 8601 that the internet uses) both ways.
+;; Written over the calendar arithmetic above; there is no time zone
+;; database, so an offset is a number, as `decode-universal-time`'s is.
+
+(module time
+(pub defenum TimeParseError
+  "Why a text is not an RFC 3339 date and time."
+  (TimeParseError string))
+(impl Error TimeParseError
+  (defmethod message (self) string (match self ((TimeParseError m) m))))
+(impl print-object TimeParseError
+  (defmethod print-object (self (escape bool)) string (std::%internal::error-print-object self escape "timeparseerror"))))
+
+;; The offset east of Greenwich, in minutes, that the clock of `dt` shows:
+;; CL's `zone` is hours west and leaves daylight saving out.
+(module %internal (pub defun time-offset-minutes ((dt std::time::decoded-time)) int
+  (+ (as int (* dt::zone -60.0)) (if dt::daylight-p 60 0))))
+
+(module %internal (pub defun time-offset-text ((minutes int) (colon bool)) string
+  (let ((sign (if (< minutes 0) "-" "+")) (mag (abs minutes)))
+    (if colon
+        (format false "~a~2,'0d:~2,'0d" sign (truncate mag 60) (mod mag 60))
+        (format false "~a~2,'0d~2,'0d" sign (truncate mag 60) (mod mag 60))))))
+
+(module %internal (pub defun time-weekday-name ((d int)) string
+  (ecase d (0 "Mon") (1 "Tue") (2 "Wed") (3 "Thu") (4 "Fri") (5 "Sat") (6 "Sun"))))
+
+(module %internal (pub defun time-month-name ((m int)) string
+  (ecase m (1 "Jan") (2 "Feb") (3 "Mar") (4 "Apr") (5 "May") (6 "Jun")
+           (7 "Jul") (8 "Aug") (9 "Sep") (10 "Oct") (11 "Nov") (12 "Dec"))))
+
+(module %internal (pub defun time-days-in-month ((year int) (month int)) int
+  (if (= month 12)
+      31
+      (- (%internal::days-from-civil year (+ month 1) 1) (%internal::days-from-civil year month 1)))))
+
+(module time
+(pub defun format-time ((dt decoded-time) (fmt string)) string
+  "`fmt` with each directive replaced by a part of `dt`: `%Y` the year,
+   `%m` the month, `%d` the day, `%H` the hour, `%M` the minute, `%S` the
+   second (two digits each, the year four), `%j` the day of the year (three
+   digits), `%a` the weekday (`Mon`), `%b` the month (`Jan`), `%z` the
+   offset (`+0900`), `%:z` the offset with a colon (`+09:00`), `%%` a `%`.
+   Any other directive panics."
+  (let ((in (make-string-input-stream fmt)) (out (make-string-output-stream)))
+    (loop
+      (match (read-char in)
+        ((None) (return))
+        ((Some #\%)
+         (match (read-char in)
+           ((Some #\Y) (write-string out (format false "~4,'0d" dt::year)))
+           ((Some #\m) (write-string out (format false "~2,'0d" dt::month)))
+           ((Some #\d) (write-string out (format false "~2,'0d" dt::date)))
+           ((Some #\H) (write-string out (format false "~2,'0d" dt::hour)))
+           ((Some #\M) (write-string out (format false "~2,'0d" dt::minute)))
+           ((Some #\S) (write-string out (format false "~2,'0d" dt::second)))
+           ((Some #\j) (write-string out (format false "~3,'0d" (+ 1 (- (std::%internal::days-from-civil dt::year dt::month dt::date)
+                                                                         (std::%internal::days-from-civil dt::year 1 1))))))
+           ((Some #\a) (write-string out (std::%internal::time-weekday-name dt::day-of-week)))
+           ((Some #\b) (write-string out (std::%internal::time-month-name dt::month)))
+           ((Some #\z) (write-string out (std::%internal::time-offset-text (std::%internal::time-offset-minutes dt) false)))
+           ((Some #\:)
+            (if (equal (read-char in) (Option::Some #\z))
+                (write-string out (std::%internal::time-offset-text (std::%internal::time-offset-minutes dt) true))
+                (panic "format-time: `%:` is followed by `z` alone")))
+           ((Some #\%) (write-char out #\%))
+           ((Some c) (panic (format false "format-time: unknown directive `%~a`" c)))
+           ((None) (panic "format-time: the format ends with a lone `%`"))))
+        ((Some c) (write-char out c))))
+    (close in)
+    (get-output-stream-string out)))
+
+(pub defun format-rfc3339 ((dt decoded-time)) string
+  "`dt` as RFC 3339: `2026-11-29T10:00:00Z` at offset 0, and with the offset
+   (`2026-11-29T19:00:00+09:00`) at any other."
+  (let ((offset (std::%internal::time-offset-minutes dt)))
+    (append (format-time dt "%Y-%m-%dT%H:%M:%S")
+            (if (= offset 0) "Z" (std::%internal::time-offset-text offset true))))))
+
+(module %internal (pub defun time-fail<T> ((at int) (what string)) Result<T, std::time::TimeParseError>
+  (Result::Err (std::time::TimeParseError::TimeParseError (format false "~a at column ~a" what (+ at 1))))))
+
+;; The `n` digits at `at`, as a number.
+(module %internal (pub defun time-digits ((s string) (at int) (n int)) Option<int>
+  (if (> (+ at n) (length s))
+      (Option::None)
+      (let ((v 0) (i 0))
+        (while (< i n)
+          (let ((c (char->int (ref s (+ at i)))))
+            (unless (and (>= c 48) (<= c 57)) (return-from time-digits (Option::None)))
+            (setf v (+ (* v 10) (- c 48))))
+          (setf i (+ i 1)))
+        (Option::Some v)))))
+
+(module %internal (pub defun time-char-at ((s string) (at int)) Option<char>
+  (if (< at (length s)) (Option::Some (ref s at)) (Option::None))))
+
+(module time
+(pub defun parse-rfc3339 ((s string)) Result<universal-time, TimeParseError>
+  "The instant `s` names, in RFC 3339's form: `2026-11-29T10:00:00Z`, or with
+   an offset (`+09:00`) in place of `Z`. `T` may be `t` or a space, `Z` may
+   be `z`. A fraction of a second (`10:00:00.25Z`) is read and dropped, as a
+   universal time counts whole seconds."
+  (let ((parts (the Vector<int> (Vector::new))) (fields (the Vector<#{int int string}> (Vector::new))))
+    ;; The fixed fields: where each starts, its digits, the separator after it.
+    (push fields (tuple 0 4 "-")) (push fields (tuple 5 2 "-")) (push fields (tuple 8 2 "T"))
+    (push fields (tuple 11 2 ":")) (push fields (tuple 14 2 ":")) (push fields (tuple 17 2 ""))
+    (doiter (f (iter fields))
+      (match (std::%internal::time-digits s f::0 f::1)
+        ((Some v) (push parts v))
+        ((None) (return-from parse-rfc3339 (std::%internal::time-fail f::0 (format false "expected ~a digits" f::1)))))
+      (let ((at (+ f::0 f::1)) (sep f::2))
+        (cond
+          ((equal sep "") ())
+          ((equal sep "T")
+           (match (std::%internal::time-char-at s at)
+             ((Some c) (unless (or (equal c #\T) (equal c #\t) (equal c #\space))
+                         (return-from parse-rfc3339 (std::%internal::time-fail at "expected `T` between the date and the time"))))
+             ((None) (return-from parse-rfc3339 (std::%internal::time-fail at "expected `T` between the date and the time")))))
+          (:else
+           (unless (equal (std::%internal::time-char-at s at) (Option::Some (ref sep 0)))
+             (return-from parse-rfc3339 (std::%internal::time-fail at (format false "expected `~a`" sep))))))))
+    (let ((year (get parts 0)) (month (get parts 1)) (day (get parts 2))
+          (hour (get parts 3)) (minute (get parts 4)) (second (get parts 5))
+          (at 19) (offset 0))
+      ;; A fraction of a second.
+      (when (equal (std::%internal::time-char-at s at) (Option::Some #\.))
+        (setf at (+ at 1))
+        (let ((from at))
+          (while (match (std::%internal::time-char-at s at) ((Some c) (digitp c)) ((None) false))
+            (setf at (+ at 1)))
+          (when (= at from) (return-from parse-rfc3339 (std::%internal::time-fail at "expected a digit of the fraction")))))
+      ;; The offset.
+      (match (std::%internal::time-char-at s at)
+        ((Some #\Z) (setf at (+ at 1)))
+        ((Some #\z) (setf at (+ at 1)))
+        ((Some c)
+         (if (or (equal c #\+) (equal c #\-))
+             (match (std::%internal::time-digits s (+ at 1) 2)
+               ((Some oh)
+                (unless (equal (std::%internal::time-char-at s (+ at 3)) (Option::Some #\:))
+                  (return-from parse-rfc3339 (std::%internal::time-fail (+ at 3) "expected `:`")))
+                (match (std::%internal::time-digits s (+ at 4) 2)
+                  ((Some om)
+                   (when (or (> oh 23) (> om 59)) (return-from parse-rfc3339 (std::%internal::time-fail at "an offset out of range")))
+                   (setf offset (* (if (equal c #\-) -1 1) (+ (* oh 3600) (* om 60))))
+                   (setf at (+ at 6)))
+                  ((None) (return-from parse-rfc3339 (std::%internal::time-fail (+ at 4) "expected 2 digits")))))
+               ((None) (return-from parse-rfc3339 (std::%internal::time-fail (+ at 1) "expected 2 digits"))))
+             (return-from parse-rfc3339 (std::%internal::time-fail at "expected `Z` or an offset"))))
+        ((None) (return-from parse-rfc3339 (std::%internal::time-fail at "expected `Z` or an offset"))))
+      (when (< at (length s)) (return-from parse-rfc3339 (std::%internal::time-fail at "unexpected text after the time")))
+      (cond
+        ((or (< month 1) (> month 12)) (std::%internal::time-fail 5 "a month out of range"))
+        ((or (< day 1) (> day (std::%internal::time-days-in-month year month))) (std::%internal::time-fail 8 "a day out of range for its month"))
+        ((> hour 23) (std::%internal::time-fail 11 "an hour out of range"))
+        ((> minute 59) (std::%internal::time-fail 14 "a minute out of range"))
+        ((= second 60) (std::%internal::time-fail 17 "a leap second, which no universal time names"))
+        ((> second 59) (std::%internal::time-fail 17 "a second out of range"))
+        (:else
+         (let ((ut (std::%internal::ut-shift (std::%internal::days-from-civil year month day)
+                                              (+ (* hour 3600) (* minute 60) second)
+                                              (- offset))))
+           (if (< ut::day 0)
+               (std::%internal::time-fail 0 "a time before 1900-01-01T00:00:00Z, which no universal time names")
+               (Result::Ok ut)))))))))
+
+;; ---------------------------------------------------------------------------
 ;; Asking the user a question (CLHS 25.2). Both read from
 ;; `*standard-input*` and re-ask until the answer is one they accept, which
 ;; is what CL specifies; end of input is the one thing that can stop them,

@@ -92,6 +92,7 @@ typelisp にある型と、各型が実装している標準トレイトの一�
 | `RegexError` | `Regex::new` |
 | `ProcessError` | 外部プロセスの起動 |
 | `JsonError` | `Json::parse` / `read-json` / `from-json` |
+| `TimeParseError` | `parse-rfc3339` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

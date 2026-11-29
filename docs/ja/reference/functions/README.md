@@ -54,7 +54,7 @@
 | `std::symbol` | `symbol->string` |
 | `std::sync` | `Chan`、`Context`、`Mutex`、`WaitGroup`、`after`、`with-lock` |
 | `std::thread` | `Task`、`Thread`、`yield` |
-| `std::time` | `internal-time-seconds`、`timezone-daylight-p`、`timezone-offset-seconds` |
+| `std::time` | `TimeParseError`、`format-rfc3339`、`format-time`、`internal-time-seconds`、`parse-rfc3339`、`timezone-daylight-p`、`timezone-offset-seconds` |
 
 ## 表の読み方
 

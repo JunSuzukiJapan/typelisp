@@ -12683,3 +12683,19 @@ typelisp で書いた。
   - ダンプの形が変わったので `FORMAT_VERSION` 42、ABI 0.3.96。
 
 テストは `tests/json_test.rs` と `tests/static_trait_method_test.rs`。
+
+## 日時の文字列 format-time / RFC 3339（2026-11-29）
+
+[stdlib-additions-plan.md](stdlib-additions-plan.md) の段階 3。prelude の `std::time` に typelisp で
+書いた（Rust の組み込みは足していない）。
+
+- 書き出しは `decoded-time` を受け取る（`format-time`、`format-rfc3339`）。どの時差で書くかは
+  `decode-universal-time` の `zone` で決まるので、書き出し側に時差の引数を持たせなかった。
+- 読み取り `parse-rfc3339` は `universal-time` を返す。時差は取り込んで絶対時刻にする。
+  `decode-universal-time` の `zone` は整数の時間なので、`+05:30` で読んだ時刻を同じ時差で書き戻す
+  手段は地方時のときしかない（既存の制約のまま）。
+- 小数の秒は読んで捨てる（`universal-time` は秒の整数）。うるう秒と 1900 年より前は `Err`。
+- `format-time` の知らない指示子は panic。書式は書いた人の誤りで、実行時の入力ではない。
+
+テストは `tests/time_text_test.rs`。
+

@@ -198,6 +198,8 @@ function types; `&optional' and `&key' are `defmacro'-only.")
     ;; JSON (`std::json'): reading, writing and looking into a value
     "parse" "read-json" "to-string-pretty" "to-json" "from-json" "field"
     "is-null" "as-bool" "as-int" "as-f64" "as-array" "as-object"
+    ;; dates and times as text (`std::time')
+    "format-time" "format-rfc3339" "parse-rfc3339"
     ;; numeric helpers (§4)
     "abs" "gcd" "lcm" "signum" "random" "expt" "sqrt" "floor" "ceiling"
     "round" "truncate" "floor-div" "ceiling-div" "round-div" "truncate-div"
@@ -408,6 +410,8 @@ PRNG stream (CLHS 12.1.6).
     "pipe-stream" "pipe-byte-stream"
     ;; JSON: the value, its error and the two conversions
     "Json" "JsonError" "ToJson" "FromJson"
+    ;; the error of reading an RFC 3339 date and time
+    "TimeParseError"
     ;; builtin generic/abstract types
     "Option" "Result" "Sexpr" "HashTable" "Vector" "Scope" "Self"
     ;; collections the prelude builds on `HashTable' and `Vector'
