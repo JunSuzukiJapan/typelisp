@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/syntax.md @ 8c1712373ea704e08417e1fe1eafb4ea4a7f41a2 -->
+<!-- translated-from: docs/ja/reference/syntax.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
 # typelisp 语法参考
 
 typelisp 是一种静态类型的 Lisp，语法采用 S 表达式。内置函数和方法的一览见[内置函数](functions/README.md)，类型一览见
@@ -825,6 +825,26 @@ trait 的 `impl` 的方法即使不写 `pub` 也总是公开的。trait 在泛�
 `impl` 时，那个优先。函数体的类型检查与生成是分开的，在声明时**保持对象为类型变量**进行一次（与 Rust 相同）——即使是一次也没被
 使用的实现，在声明的约束下对任何对象都通不过的错误也会在那里被排除。约束所允许的调用（`(:where (Ord T))` 下的
 `(< self other)` 等）与泛型 `defun` 的函数体同样对待，可以通过。
+
+**静态方法**：trait 中也可以写不接受 `self` 的方法（Rust 的关联函数）。在具体类型上用 `(Type::name args...)`
+调用，在以该 trait 为约束的类型变量上用 `(T::name args...)` 调用。是哪个 `impl` 的方法，在单态化确定 `T` 时决定。
+在默认实现中写 `(Self::name args...)`。
+
+```lisp
+(deftrait Zero ()
+  (defmethod zero () Self))
+(impl Zero int (defmethod zero () int 0))
+(impl<T> Zero Vector<T> (defmethod zero () Vector<T> (Vector::new)))
+
+(defun zeros<T> ((n int)) Vector<T> (:where (Zero T))
+  (let ((v (the Vector<T> (Vector::new))))
+    (dotimes (i n) (push v (T::zero)))
+    v))
+
+(the Vector<int> (zeros 3))   ; => #(0 0 0)
+```
+
+静态方法不会根据值来选择（不能写 `(zero x)`）。有静态方法的 trait 不能做成 `:dyn`。
 
 **文档字符串**：`deftrait` 在继承列表之后、项目列表之前放置字符串字面量，整个 trait 就能有一个文档字符串
 （`(deftrait Name () "doc" (:type ...) (method ...)...)`）。没有函数体的签名不能写文档字符串——末尾的字符串本身会成为默认实现的

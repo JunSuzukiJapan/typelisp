@@ -1,11 +1,11 @@
-# ABI バージョン 0.3.94
+# ABI バージョン 0.3.96
 
 `scripts/regen-abi-version.sh` が生成した文書。手で編集しない。
 
-コンパイラが生成するコードが、ABI バージョン 0.3.94 のランタイムライブラリについて仮定していることの一覧。
+コンパイラが生成するコードが、ABI バージョン 0.3.96 のランタイムライブラリについて仮定していることの一覧。
 ここに書かれていない前提(シムが引数をどう扱うか、生成コードがヒープを直接読む箇所など)は含まない。
 
-内容ハッシュ (FNV-1a 64): `85cadf38a102935c`
+内容ハッシュ (FNV-1a 64): `5221d99eb05609e4`
 
 ## 呼び出し規約 (typelisp_abi)
 
@@ -114,7 +114,7 @@
 
 | 名前 | 値 |
 |---|---|
-| FORMAT_VERSION | 41 |
+| FORMAT_VERSION | 42 |
 | CONTAINER_VERSION | 1 |
 
 ## well-known シンボル (typelisp_mem::BUILTIN_SYMBOLS)
@@ -840,6 +840,10 @@
 | 716 | `regex-group-index` |
 | 717 | `regex-group-count` |
 | 718 | `regex-replace` |
+| 719 | `process-spawn` |
+| 720 | `process-wait-finish` |
+| 721 | `process-kill` |
+| 722 | `process-id` |
 
 ## 組み込み型 (typelisp_mem::BUILTIN_TYPES)
 
@@ -932,6 +936,12 @@
 | typelisp_rt_posix::net_builtin::INNER_TYPES | `net-server-name` | `std::option::Option<std::primitive::string>` |
 | typelisp_rt_posix::net_builtin::INNER_TYPES | `net-pop-byte` | `std::option::Option<std::primitive::int>` |
 | typelisp_rt_posix::net_builtin::INNER_TYPES | `net-pop-char` | `std::option::Option<std::primitive::char>` |
+| typelisp_rt_posix::process_builtin::RESULT_TYPES | `process-spawn` | `std::result::Result<std::vec::Vector<std::primitive::int>,std::primitive::string>` |
+| typelisp_rt_posix::process_builtin::RESULT_TYPES | `process-wait-finish` | `std::result::Result<std::option::Option<std::primitive::int>,std::primitive::string>` |
+| typelisp_rt_posix::process_builtin::RESULT_TYPES | `process-kill` | `std::result::Result<(),std::primitive::string>` |
+| typelisp_rt_posix::process_builtin::RESULT_TYPES | `process-id` | `std::result::Result<std::primitive::int,std::primitive::string>` |
+| typelisp_rt_posix::process_builtin::INNER_TYPES | `process-spawn` | `std::vec::Vector<std::primitive::int>` |
+| typelisp_rt_posix::process_builtin::INNER_TYPES | `process-wait-finish` | `std::option::Option<std::primitive::int>` |
 | typelisp_rt_posix::sys::RESULT_TYPES | `machine-instance` | `std::option::Option<std::primitive::string>` |
 | typelisp_rt_posix::sys::RESULT_TYPES | `software-version` | `std::option::Option<std::primitive::string>` |
 | typelisp_rt_posix::sys::RESULT_TYPES | `ed-open` | `std::result::Result<(),std::fs::FileError>` |
@@ -1013,6 +1023,7 @@
 | `std::repl::heap-info` | `std::repl::heap-info` | none | 0 | 0 |
 | `std::result::Result<(),std::fs::FileError>` | `std::result::Result<(),std::fs::FileError>` | enum | 6 | 2 |
 | `std::result::Result<(),std::net::NetError>` | `std::result::Result<(),std::net::NetError>` | enum | 6 | 2 |
+| `std::result::Result<(),string>` | `std::result::Result<(),std::primitive::string>` | enum | 6 | 2 |
 | `std::result::Result<(std::option::Option<std::sexpr::Sexpr> . int),std::reader::ReadError>` | `std::result::Result<std::sexpr::cons-cell<std::option::Option<std::sexpr::Sexpr>,std::primitive::int>,std::reader::ReadError>` | enum | 6 | 2 |
 | `std::result::Result<bool,std::fs::FileError>` | `std::result::Result<std::primitive::bool,std::fs::FileError>` | enum | 6 | 2 |
 | `std::result::Result<bool,std::net::NetError>` | `std::result::Result<std::primitive::bool,std::net::NetError>` | enum | 6 | 2 |
@@ -1021,11 +1032,13 @@
 | `std::result::Result<i32,std::net::NetError>` | `std::result::Result<std::primitive::i32,std::net::NetError>` | enum | 6 | 2 |
 | `std::result::Result<i32,string>` | `std::result::Result<std::primitive::i32,std::primitive::string>` | enum | 6 | 2 |
 | `std::result::Result<int,std::fs::FileError>` | `std::result::Result<std::primitive::int,std::fs::FileError>` | enum | 6 | 2 |
+| `std::result::Result<int,string>` | `std::result::Result<std::primitive::int,std::primitive::string>` | enum | 6 | 2 |
 | `std::result::Result<std::option::Option<char>,std::fs::FileError>` | `std::result::Result<std::option::Option<std::primitive::char>,std::fs::FileError>` | enum | 6 | 2 |
 | `std::result::Result<std::option::Option<char>,std::net::NetError>` | `std::result::Result<std::option::Option<std::primitive::char>,std::net::NetError>` | enum | 6 | 2 |
 | `std::result::Result<std::option::Option<i32>,std::net::NetError>` | `std::result::Result<std::option::Option<std::primitive::i32>,std::net::NetError>` | enum | 6 | 2 |
 | `std::result::Result<std::option::Option<int>,std::fs::FileError>` | `std::result::Result<std::option::Option<std::primitive::int>,std::fs::FileError>` | enum | 6 | 2 |
 | `std::result::Result<std::option::Option<int>,std::net::NetError>` | `std::result::Result<std::option::Option<std::primitive::int>,std::net::NetError>` | enum | 6 | 2 |
+| `std::result::Result<std::option::Option<int>,string>` | `std::result::Result<std::option::Option<std::primitive::int>,std::primitive::string>` | enum | 6 | 2 |
 | `std::result::Result<std::option::Option<std::sexpr::Sexpr>,std::eval::EvalError>` | `std::result::Result<std::option::Option<std::sexpr::Sexpr>,std::eval::EvalError>` | enum | 6 | 2 |
 | `std::result::Result<std::option::Option<std::sexpr::Sexpr>,std::reader::ReadError>` | `std::result::Result<std::option::Option<std::sexpr::Sexpr>,std::reader::ReadError>` | enum | 6 | 2 |
 | `std::result::Result<std::option::Option<std::vec::Vector<int>>,std::net::NetError>` | `std::result::Result<std::option::Option<std::vec::Vector<std::primitive::int>>,std::net::NetError>` | enum | 6 | 2 |
@@ -1033,6 +1046,7 @@
 | `std::result::Result<std::option::Option<string>,std::fs::FileError>` | `std::result::Result<std::option::Option<std::primitive::string>,std::fs::FileError>` | enum | 6 | 2 |
 | `std::result::Result<std::option::Option<string>,std::net::NetError>` | `std::result::Result<std::option::Option<std::primitive::string>,std::net::NetError>` | enum | 6 | 2 |
 | `std::result::Result<std::time::universal-time,std::fs::FileError>` | `std::result::Result<std::time::universal-time,std::fs::FileError>` | enum | 6 | 2 |
+| `std::result::Result<std::vec::Vector<int>,string>` | `std::result::Result<std::vec::Vector<std::primitive::int>,std::primitive::string>` | enum | 6 | 2 |
 | `std::result::Result<std::vec::Vector<string>,std::fs::FileError>` | `std::result::Result<std::vec::Vector<std::primitive::string>,std::fs::FileError>` | enum | 6 | 2 |
 | `std::result::Result<string,std::fs::FileError>` | `std::result::Result<std::primitive::string,std::fs::FileError>` | enum | 6 | 2 |
 | `std::result::Result<string,std::net::NetError>` | `std::result::Result<std::primitive::string,std::net::NetError>` | enum | 6 | 2 |
@@ -1346,6 +1360,10 @@
 | `rt_print_global` | `word (word, word, word)` |
 | `rt_print_names` | `word (word)` |
 | `rt_print_object_method` | `word (word, word)` |
+| `rt_process_id` | `word (i32)` |
+| `rt_process_kill` | `word (i32)` |
+| `rt_process_spawn` | `word (word, word, word, word, word)` |
+| `rt_process_wait_finish` | `word (i32)` |
 | `rt_push_sexpr_root` | `word (word)` |
 | `rt_random_state_copy` | `word (word)` |
 | `rt_random_state_next` | `word (word, word)` |
@@ -2344,6 +2362,10 @@
 | `std::%internal::net-unix-listen` | `rt_net_unix_listen` | `(string) -> std::result::Result<i32,std::net::NetError>` |
 | `std::%internal::net-wait` | `rt_suspend_io` | `(i32, int) -> ()` |
 | `std::%internal::net-wait-for` | `rt_suspend_io_for` | `(i32, int, f64) -> bool` |
+| `std::%internal::process-id` | `rt_process_id` | `(i32) -> std::result::Result<int,string>` |
+| `std::%internal::process-kill` | `rt_process_kill` | `(i32) -> std::result::Result<(),string>` |
+| `std::%internal::process-spawn` | `rt_process_spawn` | `(string, std::vec::Vector<string>, std::vec::Vector<string>, std::option::Option<string>, std::vec::Vector<int>) -> std::result::Result<std::vec::Vector<int>,string>` |
+| `std::%internal::process-wait-finish` | `rt_process_wait_finish` | `(i32) -> std::result::Result<std::option::Option<int>,string>` |
 | `std::%internal::random-state-copy` | `rt_random_state_copy` | `(random-state) -> random-state` |
 | `std::%internal::random-state-next` | `rt_random_state_next` | `(random-state, int) -> int` |
 | `std::%internal::read-datum-at` | `rt_read_datum_at` | `(string, int, bool) -> std::result::Result<(std::option::Option<std::sexpr::Sexpr> . int),std::reader::ReadError>` |

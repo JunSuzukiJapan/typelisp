@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/syntax.md @ 8c1712373ea704e08417e1fe1eafb4ea4a7f41a2 -->
+<!-- translated-from: docs/ja/reference/syntax.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
 # مرجع صياغة typelisp
 
 typelisp لغة Lisp ذات أنواع ساكنة، تُكتب بتعبيرات رمزية (S-expressions). ولقائمة الدوال والتوابع المضمنة
@@ -952,6 +952,26 @@ NULL، استخدم `ptr` غير المنمّط (الذي لا يمكن قراء
 منفصل عن التوليد: يُجرى مرة واحدة عند موضع الإعلان، **مع ترك الهدف متغير نوع** (كما في Rust)، فحتى تنفيذ لا
 يُستخدم أبدًا تُلتقط أخطاؤه هناك إذا كانت ستفشل لكل هدف ضمن القيود المعلَنة. والاستدعاءات التي تبررها القيود
 (`(< self other)` تحت `(:where (Ord T))` وهكذا) تمر، كما في جسم `defun` عامة.
+
+**الدوال الساكنة**: يمكن أن تكون للسمة دوال لا تأخذ `self` (الدوال المقترنة في Rust). تُستدعى على نوع ملموس بـ
+`(Type::name args...)`، وعلى متغير نوع تقيّده السمة بـ `(T::name args...)`. ويتقرر أيّ `impl` تكون دالته حين
+يحدد التمثيل الأحادي (monomorphization) النوع `T`. وداخل تطبيق افتراضي اكتب `(Self::name args...)`.
+
+```lisp
+(deftrait Zero ()
+  (defmethod zero () Self))
+(impl Zero int (defmethod zero () int 0))
+(impl<T> Zero Vector<T> (defmethod zero () Vector<T> (Vector::new)))
+
+(defun zeros<T> ((n int)) Vector<T> (:where (Zero T))
+  (let ((v (the Vector<T> (Vector::new))))
+    (dotimes (i n) (push v (T::zero)))
+    v))
+
+(the Vector<int> (zeros 3))   ; => #(0 0 0)
+```
+
+لا تُختار الدالة الساكنة من قيمة (لا يمكن كتابة `(zero x)`). والسمة التي لها دالة ساكنة لا يمكن أن تكون `:dyn`.
 
 **السلاسل التوثيقية**: يمكن أن تكون لـ `deftrait` سلسلة توثيقية واحدة للسمة كلها، سلسلة نصية حرفية مباشرة
 بعد قائمة السمات الأعلى، قبل البنود (`(deftrait Name () "doc" (:type ...) (method ...)...)`). والتوقيع بلا

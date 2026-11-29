@@ -89,7 +89,7 @@ fn object_safe<'r>(reg: &'r Registry, path: &Path) -> Result<(&'r TraitDef, Vec<
         let sig = ddef.method(*m).expect("the declaring trait has the method");
         let whose = if decl == path { String::new() } else { format!(" (inherited from `{}`)", decl) };
         let this = Type::Param(ddef.params[0]);
-        if sig.params.first() != Some(&this) {
+        if ddef.is_static(*m) {
             return Err(Error::TypeError(format!(
                 "dyn {}: method `{}`{} has no `self` receiver — a static associated function has no value to dispatch on",
                 path, m, whose

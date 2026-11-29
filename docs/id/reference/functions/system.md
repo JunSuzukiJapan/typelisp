@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/system.md @ b01477a6134617bbcef066ff2065d17245132754 -->
+<!-- translated-from: docs/ja/reference/functions/system.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
 # Waktu, Lingkungan, dan Implementasi
 
 Fungsi untuk waktu, pertanyaan tentang lingkungan runtime, alat implementasi, penguraian dan
@@ -53,6 +53,56 @@ Membaca waktu di dalam waktu musim panas dengan `zone` dihilangkan memberi `dayl
 Waktu lokal yang jatuh di dalam transisi waktu musim panas sejak awal tidak unik, dan CL tidak
 menyatakan mana yang diambil. `encode-universal-time` mengembalikan salah satu dari dua jawaban untuk
 waktu seperti itu.
+
+### 2.1 Tanggal dan waktu sebagai teks
+
+Fungsi `std::time`. Fungsi ini menulis tanggal dan waktu sebagai teks dan membaca teks RFC 3339 (`2026-11-29T10:00:00Z`).
+
+```lisp
+(use std::time::format-time std::time::format-rfc3339 std::time::parse-rfc3339)
+
+(let ((dt (decode-universal-time (encode-universal-time 0 30 10 29 11 2026 0) -9)))
+  (println "~a" (format-rfc3339 dt))                  ; 2026-11-29T19:30:00+09:00
+  (println "~a" (format-time dt "%Y/%m/%d %H:%M")))   ; 2026/11/29 19:30
+
+(match (parse-rfc3339 "2026-11-29T19:30:00+09:00")
+  ((Ok ut) (println "~a" (format-rfc3339 (decode-universal-time ut 0))))   ; 2026-11-29T10:30:00Z
+  ((Err e) (println "~a" (message e))))
+```
+
+| Nama | Bentuk | Tipe | Deskripsi |
+|---|---|---|---|
+| `format-time` | `(format-time dt fmt)` | `(decoded-time,string)→string` | `fmt` dengan setiap direktif diganti bagian dari `dt`. Direktif ada di tabel di bawah |
+| `format-rfc3339` | `(format-rfc3339 dt)` | `(decoded-time)→string` | Bentuk RFC 3339. Diakhiri `Z` bila selisihnya 0, dan selisih seperti `+09:00` bila tidak |
+| `parse-rfc3339` | `(parse-rfc3339 s)` | `(string)→Result<universal-time,TimeParseError>` | Saat yang dinamai teks RFC 3339. Selisihnya diperhitungkan sehingga hasilnya waktu universal |
+| `TimeParseError` | — | `defenum` | `Err` dari `parse-rfc3339`. Mengimplementasikan `Error` |
+
+Direktif `format-time`:
+
+| Direktif | Arti | Contoh |
+|---|---|---|
+| `%Y` | Tahun (4 digit) | `2026` |
+| `%m` | Bulan (2 digit) | `11` |
+| `%d` | Hari (2 digit) | `29` |
+| `%H` | Jam (2 digit, 0 sampai 23) | `19` |
+| `%M` | Menit (2 digit) | `30` |
+| `%S` | Detik (2 digit) | `00` |
+| `%j` | Hari dalam tahun (3 digit; 1 Januari adalah `001`) | `333` |
+| `%a` | Singkatan hari | `Sun` |
+| `%b` | Singkatan bulan | `Nov` |
+| `%z` | Selisih | `+0900` |
+| `%:z` | Selisih dengan titik dua | `+09:00` |
+| `%%` | `%` itu sendiri | `%` |
+
+Direktif lain menyebabkan panic (format adalah kesalahan penulisnya, bukan masukan saat program berjalan). Nama
+hari dan bulan hanya singkatan bahasa Inggris, sama di semua bahasa.
+
+Selisihnya adalah yang dimiliki `dt` (`zone` yang diberikan ke `decode-universal-time`; waktu lokal bila tidak diberikan).
+
+`parse-rfc3339` menerima `tahun-bulan-hariTjam:menit:detik` diikuti `Z` atau selisih `+jam:menit`/`-jam:menit`.
+`T` boleh juga `t` atau spasi, dan `Z` boleh `z`. Pecahan setelah detik (`.25`) dibaca lalu dibuang (waktu universal
+menghitung detik utuh). Tanggal yang tidak ada (`2023-02-29`), jam, menit, atau detik di luar rentang, detik kabisat
+(`60`), dan saat sebelum 1900-01-01T00:00:00Z adalah `Err`. Pesan galat memuat kolom (dihitung dari 1).
 
 ## 3. Lingkungan runtime
 

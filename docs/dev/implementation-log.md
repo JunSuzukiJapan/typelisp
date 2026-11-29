@@ -12627,3 +12627,133 @@ SOURCE しか見ていないため。ダンプの検査済みの状態は、組�
   ターゲットのポインタ幅の `usize` で混ぜるので、32bit では値が変わる。全部を `bincode` で 1 本の
   バイト列にして `Hasher::write` に渡す形に直した。ターゲットをまたいで比べるハッシュは、`Hash` の
   実装に長さを任せない。
+
+## 外部プロセス std::process（2026-11-29）
+
+標準ライブラリの追加の計画の段階 1。API は Rust の `Command` と Go の
+`os/exec` の形（`Command::new`/`arg`/`args`/`env`/`current-dir`/`stdin`/`stdout`/`stderr`、
+`spawn`/`status`/`output`、`Child` の `wait`/`kill`/`id`、`ExitStatus`、`ProcessOutput`）。
+
+- 組み込みは `typelisp-rt-posix` の `process_builtin` の 4 つ（`process-spawn`、
+  `process-wait-finish`、`process-kill`、`process-id`）。どれも `Result<_, string>` を返し、prelude が
+  起動の失敗を `ProcessError`（`defenum`）に、それ以外の失敗を panic にする。
+- **子の標準入出力のパイプはソケットと同じ項目にした。** `Sock::Pipe(Option<File>)` を足し、
+  `NetBackend::Tcp` の項目として表に入れる。読み書き・バッファ・UTF-8 の切れ目・タスクの待ちが
+  ソケットのもの（`tcp-read-char`、`tcp-drain`、`net-wait`）のまま効く。`close` は記述子を捨てる
+  （それが子に入力の終わりを伝える）ので `Option`。prelude の型は `pipe-stream`/`pipe-byte-stream`。
+- **子の終了は名前解決と同じ形で待つ。** 計画では `SIGCHLD` の自己パイプと決めていたが、子ごとの
+  スレッドが `waitid(WNOWAIT)` で終了を待ち、パイプに 1 バイト書く形にした。タスクはそのパイプを
+  `net-wait` で待ち、起きたら `try_wait` で刈り取る。刈り取りが本体側にあるので、`wait` より前の
+  `kill` が再利用された pid に当たらない。シグナルの処理を足さずに済む。
+- `output` は標準エラーをタスクで読み、標準出力を本体で読む。片方が詰まっても止まらない。
+- 途中で既存の不具合を見つけて別のコミットで直した: `typl -c` の実行ファイルは `SIGPIPE` を無視に
+  していないので、相手が閉じたソケットへの書き込みでプロセスごと終わっていた（終了コード 141）。
+  `typl` は Rust の起動処理が無視にするので気づかなかった。ソケットとパイプを表に登録するときに
+  1 度だけ無視にする（`os::ignore_sigpipe`）。
+
+テストは `tests/process_test.rs`（インタプリタと compile の両方、AOT の実行ファイル 1 本）と、
+`compile_file_test` の `a_write_to_a_closed_peer_does_not_end_the_executable`。
+
+## JSON std::json とトレイトの静的メソッドの呼び出し（2026-11-29）
+
+標準ライブラリの追加の計画の段階 2。Rust の組み込みは足さず、prelude に
+typelisp で書いた。
+
+- `Json` は `Null`/`Bool`/`Int`/`Float`/`Str`/`Array`/`Object` の `defenum`。計画の `Number` は
+  決定 C（整数は `int`、それ以外は `f64`）を型で分けるために `Int` と `Float` の 2 つにした。
+  `Object` は `Vector<#{string Json}>`（決定 D、読んだ順を保つ）。
+- **読み取りは開いている入れ物のスタックを持つループ 1 本。** 再帰下降にしなかったのは、
+  ストリームについて総称の関数どうしの相互再帰が書けないから（`defsignature` は総称の関数を
+  宣言できない）。結果として深い入れ子でもスタックを使わない。書き出しは `Json` だけを取る
+  総称でない関数なので再帰で書いた。
+- 1 文字ずつ読むのは `string-input-stream` の `read-char`/`peek-char`。`string` の `ref` は
+  先頭から数えるので、添字で読むと全体が文字数の 2 乗になる。読み取りの本体は `PeekInput` の
+  総称なので、ファイルやソケットから読む `read-json` も同じ関数になる。
+- **`FromJson` のために、型引数ごしにトレイトの静的メソッドを呼べるようにした。** それまでは
+  `self` の無いトレイトのメソッドを書けても、総称の本体から呼ぶ手段が無く、`Vector<T>` の
+  `from-json` が書けなかった。ユーザーが「言語に足す」を選んだ。
+  - `TraitDef` に `statics`（受け手の無いメソッド）を持たせた。`:dyn` にできるかの判定
+    （`object_safe`）も「最初の引数が `Self` か」でなくこれを見る。`((x Self))` を取る静的
+    メソッドは前の判定では受け手ありに見えていた。
+  - `T::name` は読み込みで `(%value-member T name)` になる。呼び出しの頭がこの形で、`T` が
+    変数でなく範囲内の型引数なら、境界のトレイトの静的メソッドを探す（`check_static_trait_call`）。
+  - 木は `TraitCall` に `static_self`（呼んだ型引数）を足した。lowering は受け手の型の代わりに
+    これを単型化した型から `impl` を選び、静的な呼び出しの形にする。
+  - 静的メソッドは値の型からは選ばない（`bound_method` の結果に `is_static`）。
+  - ダンプの形が変わったので `FORMAT_VERSION` 42、ABI 0.3.96。
+
+テストは `tests/json_test.rs` と `tests/static_trait_method_test.rs`。
+
+## 日時の文字列 format-time / RFC 3339（2026-11-29）
+
+標準ライブラリの追加の計画の段階 3。prelude の `std::time` に typelisp で
+書いた（Rust の組み込みは足していない）。
+
+- 書き出しは `decoded-time` を受け取る（`format-time`、`format-rfc3339`）。どの時差で書くかは
+  `decode-universal-time` の `zone` で決まるので、書き出し側に時差の引数を持たせなかった。
+- 読み取り `parse-rfc3339` は `universal-time` を返す。時差は取り込んで絶対時刻にする。
+  `decode-universal-time` の `zone` は整数の時間なので、`+05:30` で読んだ時刻を同じ時差で書き戻す
+  手段は地方時のときしかない（既存の制約のまま）。
+- 小数の秒は読んで捨てる（`universal-time` は秒の整数）。うるう秒と 1900 年より前は `Err`。
+- `format-time` の知らない指示子は panic。書式は書いた人の誤りで、実行時の入力ではない。
+
+テストは `tests/time_text_test.rs`。
+
+## Base64 std::encoding（2026-11-29）
+
+標準ライブラリの追加の計画の段階 4。prelude に typelisp で書いた
+（`base64-encode`、`base64-decode`、`Base64Error`）。
+
+- 標準と URL 安全、パディングの有無はキーワード引数 `:url`/`:pad` で選ぶ。字母ごとに関数を
+  分けると 4 通りの名前が要り、解読側も同じ数だけ要るため。
+- 解読は厳密にした。違う字母の文字、パディングの過不足、最後の桁の使われないビットが 0 でないものを
+  断る。1 つのバイト列に 1 つの文字列だけが対応するので、署名や比較に使える。
+- 新しい std の子 `encoding` を `PRELUDE_MODULES` に足したので、島も作り直した（`builtins_digest`）。
+
+テストは `tests/base64_test.rs`。
+
+## ダイジェスト sha256 / sha1 / md5（2026-11-29）
+
+標準ライブラリの追加の計画の段階 5。決定 E のとおり、先に `u32` の演算を
+確かめた。加算・乗算・減算は 32 ビットで折り返し、左シフトは幅で切れ、右シフトは論理シフトだった
+（インタプリタと compile の両方）。なので prelude に typelisp で書いた（`std::hash` の `sha256`、`sha1`、
+`md5`、`std::encoding` の `hex-encode`）。
+
+- 試作は普通のファイルに書き、`shasum`/`md5` と突き合わせてから prelude に移した。最初から一致した。
+- 定数の表は `#(...)` のリテラルを返す関数にした。`defvar` の大域にすると、prelude に書き換えられる
+  大域が増える。
+- SHA-1 と MD5 は安全でないことを章に書いた（決定 F）。
+
+テストは `tests/digest_test.rs`（公開の試験値と、ブロックの境目の長さ 55・56・63・64・65・1000）。
+
+## HTTP std::http、標準ライブラリの追加の計画の完了（2026-11-29）
+
+標準ライブラリの追加の計画の段階 6。prelude に typelisp で書いた（`http-request`、`http-get`、
+`http-post`、`http-serve`、`http-serve-on`、`Request`、`Response`、`HttpError`）。
+
+- 本文はバイト列（`Vector<int>`）で持つ。下敷きにした `examples/projects/http` は本文を文字で読み、
+  `Content-Length`（バイト数）を文字数として数えていたので、ASCII の外の本文で食い違っていた。
+  読み書きはソケットのバイト版（`byte-stream-of`）だけを通す。
+- 頭部の行は 1 バイトを 1 文字として読む（Latin-1）。HTTP の文法が許す読み方で、読めない行が無い。
+- 1 つの接続で 1 回のやり取り。両側が `Connection: close` を送る。keep-alive は扱わない。
+- リダイレクトは 301/302/303/307/308。303 と、`POST` への 301/302 は本文の無い `GET` にする。
+- `https` の相手を自前の CA で確かめられるよう、`http-request` に `:ca-file` を足した（テストは
+  `rcgen` の証明書で `tls-listen` に話す）。
+- `examples/projects/http` は `std::http` の上に書き直した。2 つのファイルの AOT のテスト
+  （`compile_file_test` の `the_http_example_project_compiles_and_serves_requests`）のために、経路を
+  `routes.typl` に分けた形を保った。
+
+テストは `tests/http_test.rs`。
+
+これで計画（外部プロセス、JSON、日時、Base64、ハッシュ、HTTP の 6 段階）を終えたので、計画の文書
+（`docs/dev/stdlib-additions-plan.md`）は消した。2026-11-29 にユーザーが決めた 7 点は次のとおり。
+
+| # | 問い | 決定 |
+|---|---|---|
+| A | 外部プロセスの API | Go/Rust 風の `Command`。引数の組み立てとシェルを通さないことが型で分かる |
+| B | 子の終了の待ち方 | 決定は `SIGCHLD` の自己パイプだったが、実装で名前解決と同じ形（子ごとのスレッドが `waitid(WNOWAIT)` で待ち、パイプに 1 バイト書く）に変えた。シグナルの処理を足さずに済み、刈り取らずに待つので `kill` が別のプロセスに当たらない。出力を閉じた後も走り続ける子を取りこぼさない点は同じ |
+| C | JSON の数 | 整数は `int`（多倍長）、それ以外は `f64`。大きな整数が丸まらない |
+| D | JSON のオブジェクトのキーの順番 | 保つ（`Vector` の組で持つ）。書き出しが入力と同じ順になる |
+| E | ハッシュの実装場所 | typelisp で書く。ただし `u32` の演算が桁あふれで折り返すことを先に確かめ、折り返さないなら Rust のクレートを包む |
+| F | SHA-1 と MD5 | 入れる。安全でないことを文書に書く（Git や古い API との互換に要る） |
+| G | HTTP の範囲 | クライアントとサーバの両方 |

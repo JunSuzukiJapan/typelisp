@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
+<!-- translated-from: docs/ja/reference/types.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
 # Типи
 
 Типи, які є в typelisp, і стандартні трейти, що їх реалізує кожен тип. Як записувати типи, описано в
@@ -73,6 +73,9 @@
 | `broadcast-stream` `two-way-stream` `echo-stream` `concatenated-stream` `peek-stream` | Складені потоки | [Складені потоки](functions/streams-files.md#4-складені-потоки) |
 | `socket-stream` `socket-byte-stream` `socket-listener` `udp-socket` `datagram` | Мережа | [Мережа](functions/network.md#1-типи) |
 | `Regex` `RegexMatch` `Captures` | Регулярні вирази | [Регулярні вирази](functions/regex.md#1-типи) |
+| `Command` `Child` `Stdio` `ExitStatus` `ProcessOutput` `pipe-stream` `pipe-byte-stream` | Зовнішні процеси | [Зовнішні процеси](functions/process.md#1-типи) |
+| `Json` | Значення JSON | [JSON](functions/json.md#1-типи) |
+| `Request` `Response` | Запит і відповідь HTTP | [HTTP](functions/http.md#1-типи) |
 | `ReadOutcome` | Результат `read-sexpr`. `Datum` / `Eof` | [Потоки](functions/streams-files.md#6-узагальнені-функції-та-файлові-операції) |
 | `universal-time` `internal-time` `decoded-time` | Час | [Час](functions/system.md#1-час) |
 | `heap-info` | Поточний стан купи | [Засоби реалізації](functions/system.md#51-поля-heap-info) |
@@ -91,6 +94,11 @@
 | `FileError` | Операції з файлами та потоками |
 | `NetError` | Мережеві операції |
 | `RegexError` | `Regex::new` |
+| `ProcessError` | Запуск зовнішнього процесу |
+| `JsonError` | `Json::parse` / `read-json` / `from-json` |
+| `TimeParseError` | `parse-rfc3339` |
+| `Base64Error` | `base64-decode` |
+| `HttpError` | `http-request` / `http-get` / `http-post` / `http-serve` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

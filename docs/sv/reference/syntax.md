@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/syntax.md @ 8c1712373ea704e08417e1fe1eafb4ea4a7f41a2 -->
+<!-- translated-from: docs/ja/reference/syntax.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
 # Syntaxreferens för typelisp
 
 typelisp är ett statiskt typat Lisp, skrivet med S-uttryck. För listan över inbyggda funktioner och
@@ -1021,6 +1021,28 @@ deklarationsstället, **med målet kvar som en typvariabel** (som i Rust), så �
 aldrig används får sina fel fångade där om de skulle misslyckas för varje mål under de deklarerade
 gränserna. Anrop som motiveras av gränserna (`(< self other)` under `(:where (Ord T))` och så vidare)
 passerar, som i kroppen av en generisk `defun`.
+
+**Statiska metoder**: en trait kan ha metoder som inte tar `self` (Rusts associerade funktioner). På en konkret
+typ anropas de med `(Type::name args...)`; på en typvariabel som traiten begränsar, med `(T::name args...)`. Vilken
+`impl`:s metod det är avgörs när monomorfiseringen bestämmer `T`. I en standardimplementation skriver man
+`(Self::name args...)`.
+
+```lisp
+(deftrait Zero ()
+  (defmethod zero () Self))
+(impl Zero int (defmethod zero () int 0))
+(impl<T> Zero Vector<T> (defmethod zero () Vector<T> (Vector::new)))
+
+(defun zeros<T> ((n int)) Vector<T> (:where (Zero T))
+  (let ((v (the Vector<T> (Vector::new))))
+    (dotimes (i n) (push v (T::zero)))
+    v))
+
+(the Vector<int> (zeros 3))   ; => #(0 0 0)
+```
+
+En statisk metod väljs inte utifrån ett värde (`(zero x)` går inte att skriva). En trait som har en statisk metod
+kan inte vara en `:dyn`.
 
 **Dokumentationssträngar**: ett `deftrait` kan ha en dokumentationssträng för hela traitet, som en
 strängliteral direkt efter listan över supertraits, före posterna

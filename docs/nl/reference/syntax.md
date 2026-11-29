@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/syntax.md @ 8c1712373ea704e08417e1fe1eafb4ea4a7f41a2 -->
+<!-- translated-from: docs/ja/reference/syntax.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
 # typelisp-syntaxisreferentie
 
 typelisp is een statisch getypeerde Lisp, geschreven in S-expressies. Voor de lijst met ingebouwde
@@ -1063,6 +1063,28 @@ in Rust), dus zelfs een implementatie die nooit wordt gebruikt heeft haar fouten
 elke target onder de gedeclareerde bounds zouden mislukken. Aanroepen die door de bounds worden
 gerechtvaardigd (`(< self other)` onder `(:where (Ord T))` enzovoort) slagen, zoals in de body van een
 generieke `defun`.
+
+**Statische methoden**: een trait kan methoden hebben die geen `self` nemen (de geassocieerde functies van Rust).
+Op een concreet type roep je ze aan met `(Type::name args...)`; op een typevariabele die de trait begrenst, met
+`(T::name args...)`. Van welke `impl` de methode is, wordt bepaald wanneer monomorfisatie `T` vastlegt. Binnen een
+standaardimplementatie schrijf je `(Self::name args...)`.
+
+```lisp
+(deftrait Zero ()
+  (defmethod zero () Self))
+(impl Zero int (defmethod zero () int 0))
+(impl<T> Zero Vector<T> (defmethod zero () Vector<T> (Vector::new)))
+
+(defun zeros<T> ((n int)) Vector<T> (:where (Zero T))
+  (let ((v (the Vector<T> (Vector::new))))
+    (dotimes (i n) (push v (T::zero)))
+    v))
+
+(the Vector<int> (zeros 3))   ; => #(0 0 0)
+```
+
+Een statische methode wordt niet gekozen op grond van een waarde (`(zero x)` kun je niet schrijven). Een trait met
+een statische methode kan geen `:dyn` zijn.
 
 **Docstrings**: een `deftrait` kan één docstring voor de hele trait hebben, als stringliteral direct na de
 supertraitlijst, vóór de onderdelen (`(deftrait Name () "doc" (:type ...) (method ...)...)`). Een signatuur

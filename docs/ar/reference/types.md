@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
+<!-- translated-from: docs/ja/reference/types.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
 # الأنواع
 
 الأنواع الموجودة في typelisp، والسمات القياسية التي ينفّذها كل نوع. وطريقة كتابة الأنواع في
@@ -73,6 +73,9 @@
 | `broadcast-stream` `two-way-stream` `echo-stream` `concatenated-stream` `peek-stream` | تدفقات مركّبة | [التدفقات المركّبة](functions/streams-files.md#4-التدفقات-المركبة) |
 | `socket-stream` `socket-byte-stream` `socket-listener` `udp-socket` `datagram` | الشبكات | [الشبكات](functions/network.md#1-الأنواع) |
 | `Regex` `RegexMatch` `Captures` | التعابير النمطية | [التعابير النمطية](functions/regex.md#1-الأنواع) |
+| `Command` `Child` `Stdio` `ExitStatus` `ProcessOutput` `pipe-stream` `pipe-byte-stream` | العمليات الخارجية | [العمليات الخارجية](functions/process.md#1-الأنواع) |
+| `Json` | قيمة JSON | [JSON](functions/json.md#1-الأنواع) |
+| `Request` `Response` | طلب HTTP واستجابته | [HTTP](functions/http.md#1-الأنواع) |
 | `ReadOutcome` | نتيجة `read-sexpr`. `Datum` / `Eof` | [التدفقات](functions/streams-files.md#6-الدوال-العامة-وعمليات-الملفات) |
 | `universal-time` `internal-time` `decoded-time` | الزمن | [الزمن](functions/system.md#1-الزمن) |
 | `heap-info` | الحالة الراهنة للـ heap | [أدوات التنفيذ](functions/system.md#51-حقول-heap-info) |
@@ -90,6 +93,11 @@
 | `FileError` | عمليات الملفات والتدفقات |
 | `NetError` | عمليات الشبكة |
 | `RegexError` | `Regex::new` |
+| `ProcessError` | بدء عملية خارجية |
+| `JsonError` | `Json::parse` / `read-json` / `from-json` |
+| `TimeParseError` | `parse-rfc3339` |
+| `Base64Error` | `base64-decode` |
+| `HttpError` | `http-request` / `http-get` / `http-post` / `http-serve` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

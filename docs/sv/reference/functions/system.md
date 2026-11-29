@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/system.md @ b01477a6134617bbcef066ff2065d17245132754 -->
+<!-- translated-from: docs/ja/reference/functions/system.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
 # Tid, miljö och implementation
 
 Funktioner för tid, frågor om körmiljön, implementationsverktyg, tolkning och utvärdering av text,
@@ -49,6 +49,57 @@ Läser man en tid inom sommartid utan `zone` blir `daylight-p` `true` och `zone`
 
 En lokal tid som faller inom en övergång till eller från sommartid är från början inte unik, och CL säger
 inte vilken som ska tas. `encode-universal-time` returnerar ett av de två svaren för en sådan tid.
+
+### 2.1 Datum och tider som text
+
+Funktioner i `std::time`. De skriver ett datum och en tid som text och läser RFC 3339-text (`2026-11-29T10:00:00Z`).
+
+```lisp
+(use std::time::format-time std::time::format-rfc3339 std::time::parse-rfc3339)
+
+(let ((dt (decode-universal-time (encode-universal-time 0 30 10 29 11 2026 0) -9)))
+  (println "~a" (format-rfc3339 dt))                  ; 2026-11-29T19:30:00+09:00
+  (println "~a" (format-time dt "%Y/%m/%d %H:%M")))   ; 2026/11/29 19:30
+
+(match (parse-rfc3339 "2026-11-29T19:30:00+09:00")
+  ((Ok ut) (println "~a" (format-rfc3339 (decode-universal-time ut 0))))   ; 2026-11-29T10:30:00Z
+  ((Err e) (println "~a" (message e))))
+```
+
+| Namn | Form | Typ | Beskrivning |
+|---|---|---|---|
+| `format-time` | `(format-time dt fmt)` | `(decoded-time,string)→string` | `fmt` där varje direktiv ersatts med en del av `dt`. Direktiven finns i tabellen nedan |
+| `format-rfc3339` | `(format-rfc3339 dt)` | `(decoded-time)→string` | Formen enligt RFC 3339. Den slutar på `Z` när förskjutningen är 0 och annars på en förskjutning som `+09:00` |
+| `parse-rfc3339` | `(parse-rfc3339 s)` | `(string)→Result<universal-time,TimeParseError>` | Den tidpunkt som en RFC 3339-text anger. Förskjutningen räknas in, vilket ger en universell tid |
+| `TimeParseError` | — | `defenum` | `Err` från `parse-rfc3339`. Implementerar `Error` |
+
+Direktiven i `format-time`:
+
+| Direktiv | Betydelse | Exempel |
+|---|---|---|
+| `%Y` | År (4 siffror) | `2026` |
+| `%m` | Månad (2 siffror) | `11` |
+| `%d` | Dag (2 siffror) | `29` |
+| `%H` | Timme (2 siffror, 0 till 23) | `19` |
+| `%M` | Minut (2 siffror) | `30` |
+| `%S` | Sekund (2 siffror) | `00` |
+| `%j` | Dag på året (3 siffror; 1 januari är `001`) | `333` |
+| `%a` | Förkortad veckodag | `Sun` |
+| `%b` | Förkortad månad | `Nov` |
+| `%z` | Förskjutning | `+0900` |
+| `%:z` | Förskjutning med kolon | `+09:00` |
+| `%%` | Ett `%` självt | `%` |
+
+Alla andra direktiv ger en panic (ett format är ett fel hos den som skrev det, inte indata vid körning). Namnen
+på veckodagar och månader är bara engelska förkortningar, desamma på alla språk.
+
+Förskjutningen är den som `dt` har (den `zone` som gavs till `decode-universal-time`; lokal tid om den utelämnas).
+
+`parse-rfc3339` tar emot `år-månad-dagTtimme:minut:sekund` följt av `Z` eller en förskjutning `+timmar:minuter`/
+`-timmar:minuter`. `T` får också vara `t` eller ett mellanslag, och `Z` får vara `z`. En bråkdel efter sekunderna
+(`.25`) läses och kastas (en universell tid räknar hela sekunder). Ett datum som inte finns (`2023-02-29`), en timme,
+minut eller sekund utanför intervallet, en skottsekund (`60`) och en tidpunkt före 1900-01-01T00:00:00Z är ett
+`Err`. Ett fels meddelande innehåller kolumnen (räknad från 1).
 
 ## 3. Körmiljön
 

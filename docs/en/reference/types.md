@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
+<!-- translated-from: docs/ja/reference/types.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
 # Types
 
 The types typelisp has, and the standard traits each type implements. How to write types is in
@@ -73,6 +73,9 @@ same as types you write yourself, and everything you can do with a `defstruct` c
 | `broadcast-stream` `two-way-stream` `echo-stream` `concatenated-stream` `peek-stream` | Composite streams | [Composite streams](functions/streams-files.md#4-composite-streams) |
 | `socket-stream` `socket-byte-stream` `socket-listener` `udp-socket` `datagram` | Networking | [Networking](functions/network.md#1-types) |
 | `Regex` `RegexMatch` `Captures` | Regular expressions | [Regular expressions](functions/regex.md#1-types) |
+| `Command` `Child` `Stdio` `ExitStatus` `ProcessOutput` `pipe-stream` `pipe-byte-stream` | External processes | [External processes](functions/process.md#1-types) |
+| `Json` | A JSON value | [JSON](functions/json.md#1-types) |
+| `Request` `Response` | An HTTP request and response | [HTTP](functions/http.md#1-types) |
 | `ReadOutcome` | The result of `read-sexpr`. `Datum` / `Eof` | [Streams](functions/streams-files.md#6-generic-functions-and-file-operations) |
 | `universal-time` `internal-time` `decoded-time` | Time | [Time](functions/system.md#1-time) |
 | `heap-info` | The current state of the heap | [Implementation tools](functions/system.md#51-fields-of-heap-info) |
@@ -91,6 +94,11 @@ kind, write `:dyn Error`.
 | `FileError` | File and stream operations |
 | `NetError` | Network operations |
 | `RegexError` | `Regex::new` |
+| `ProcessError` | Starting an external process |
+| `JsonError` | `Json::parse` / `read-json` / `from-json` |
+| `TimeParseError` | `parse-rfc3339` |
+| `Base64Error` | `base64-decode` |
+| `HttpError` | `http-request` / `http-get` / `http-post` / `http-serve` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
+<!-- translated-from: docs/ja/reference/types.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
 # Typen
 
 Die Typen, die typelisp hat, und die Standard-Traits, die jeder Typ implementiert. Wie man Typen schreibt,
@@ -73,6 +73,9 @@ behandelt wie selbst geschriebene Typen, und alles, was mit einem `defstruct` ge
 | `broadcast-stream` `two-way-stream` `echo-stream` `concatenated-stream` `peek-stream` | Zusammengesetzte Streams | [Zusammengesetzte Streams](functions/streams-files.md#4-zusammengesetzte-streams) |
 | `socket-stream` `socket-byte-stream` `socket-listener` `udp-socket` `datagram` | Netzwerk | [Netzwerk](functions/network.md#1-typen) |
 | `Regex` `RegexMatch` `Captures` | Reguläre Ausdrücke | [Reguläre Ausdrücke](functions/regex.md#1-typen) |
+| `Command` `Child` `Stdio` `ExitStatus` `ProcessOutput` `pipe-stream` `pipe-byte-stream` | Externe Prozesse | [Externe Prozesse](functions/process.md#1-typen) |
+| `Json` | Ein JSON-Wert | [JSON](functions/json.md#1-typen) |
+| `Request` `Response` | Eine HTTP-Anfrage und -Antwort | [HTTP](functions/http.md#1-typen) |
 | `ReadOutcome` | Das Ergebnis von `read-sexpr`. `Datum` / `Eof` | [Streams](functions/streams-files.md#6-generische-funktionen-und-dateioperationen) |
 | `universal-time` `internal-time` `decoded-time` | Zeit | [Zeit](functions/system.md#1-zeit) |
 | `heap-info` | Der aktuelle Zustand des Heaps | [Werkzeuge der Implementierung](functions/system.md#51-felder-von-heap-info) |
@@ -91,6 +94,11 @@ zu behandeln, schreibt man `:dyn Error`.
 | `FileError` | Datei- und Stream-Operationen |
 | `NetError` | Netzwerkoperationen |
 | `RegexError` | `Regex::new` |
+| `ProcessError` | Starten eines externen Prozesses |
+| `JsonError` | `Json::parse` / `read-json` / `from-json` |
+| `TimeParseError` | `parse-rfc3339` |
+| `Base64Error` | `base64-decode` |
+| `HttpError` | `http-request` / `http-get` / `http-post` / `http-serve` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

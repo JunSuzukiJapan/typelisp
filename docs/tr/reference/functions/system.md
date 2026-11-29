@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/system.md @ b01477a6134617bbcef066ff2065d17245132754 -->
+<!-- translated-from: docs/ja/reference/functions/system.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
 # Zaman, Ortam ve Gerçekleştirim
 
 Zaman, çalışma zamanı ortamı hakkındaki sorgular, gerçekleştirim araçları, metin ayrıştırma ve
@@ -51,6 +51,56 @@ değerdir (*Bir time-zone verilirse yaz saati bilgisi yok sayılır*).
 
 Bir yaz saati geçişinin içine düşen yerel zaman, baştan beri benzersiz değildir ve CL hangisinin
 alınacağını söylemez. `encode-universal-time`, böyle bir zaman için iki yanıttan birini döndürür.
+
+### 2.1 Metin olarak tarih ve saat
+
+`std::time` fonksiyonları. Bir tarih ve saati metin olarak yazar, RFC 3339 metnini (`2026-11-29T10:00:00Z`) okur.
+
+```lisp
+(use std::time::format-time std::time::format-rfc3339 std::time::parse-rfc3339)
+
+(let ((dt (decode-universal-time (encode-universal-time 0 30 10 29 11 2026 0) -9)))
+  (println "~a" (format-rfc3339 dt))                  ; 2026-11-29T19:30:00+09:00
+  (println "~a" (format-time dt "%Y/%m/%d %H:%M")))   ; 2026/11/29 19:30
+
+(match (parse-rfc3339 "2026-11-29T19:30:00+09:00")
+  ((Ok ut) (println "~a" (format-rfc3339 (decode-universal-time ut 0))))   ; 2026-11-29T10:30:00Z
+  ((Err e) (println "~a" (message e))))
+```
+
+| Ad | Biçim | Tür | Açıklama |
+|---|---|---|---|
+| `format-time` | `(format-time dt fmt)` | `(decoded-time,string)→string` | Her yönergesi `dt`'nin bir parçasıyla değiştirilmiş `fmt`. Yönergeler aşağıdaki tablodadır |
+| `format-rfc3339` | `(format-rfc3339 dt)` | `(decoded-time)→string` | RFC 3339 biçimi. Fark 0 ise `Z` ile, değilse `+09:00` gibi bir farkla biter |
+| `parse-rfc3339` | `(parse-rfc3339 s)` | `(string)→Result<universal-time,TimeParseError>` | Bir RFC 3339 metninin adlandırdığı an. Fark hesaba katılır ve evrensel zaman elde edilir |
+| `TimeParseError` | — | `defenum` | `parse-rfc3339`'un `Err`'i. `Error`'u gerçekler |
+
+`format-time` yönergeleri:
+
+| Yönerge | Anlam | Örnek |
+|---|---|---|
+| `%Y` | Yıl (4 basamak) | `2026` |
+| `%m` | Ay (2 basamak) | `11` |
+| `%d` | Gün (2 basamak) | `29` |
+| `%H` | Saat (2 basamak, 0-23) | `19` |
+| `%M` | Dakika (2 basamak) | `30` |
+| `%S` | Saniye (2 basamak) | `00` |
+| `%j` | Yılın günü (3 basamak; 1 Ocak `001`) | `333` |
+| `%a` | Kısaltılmış haftanın günü | `Sun` |
+| `%b` | Kısaltılmış ay | `Nov` |
+| `%z` | Fark | `+0900` |
+| `%:z` | İki noktalı fark | `+09:00` |
+| `%%` | `%`'nin kendisi | `%` |
+
+Başka her yönerge paniğe yol açar (biçim, onu yazanın hatasıdır, çalışma zamanındaki bir girdi değildir). Gün ve
+ay adları yalnızca İngilizce kısaltmalardır, her dilde aynıdır.
+
+Fark, `dt`'nin taşıdığı farktır (`decode-universal-time`'a verilen `zone`; verilmezse yerel saat).
+
+`parse-rfc3339`, `yıl-ay-günTsaat:dakika:saniye` ve ardından `Z` ya da `+saat:dakika`/`-saat:dakika` farkını
+kabul eder. `T` aynı zamanda `t` ya da boşluk, `Z` de `z` olabilir. Saniyeden sonraki kesir (`.25`) okunur ve atılır
+(evrensel zaman tam saniye sayar). Var olmayan bir tarih (`2023-02-29`), aralık dışı saat, dakika ya da saniye,
+artık saniye (`60`) ve 1900-01-01T00:00:00Z'den önceki bir an `Err`'dir. Hata mesajı sütunu içerir (1'den sayılır).
 
 ## 3. Çalışma zamanı ortamı
 

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
+<!-- translated-from: docs/ja/reference/types.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
 # ชนิด
 
 ชนิดที่ typelisp มี และ trait มาตรฐานที่แต่ละชนิด implement วิธีเขียนชนิดอยู่ใน
@@ -73,6 +73,9 @@
 | `broadcast-stream` `two-way-stream` `echo-stream` `concatenated-stream` `peek-stream` | สตรีมแบบประกอบ | [สตรีมแบบประกอบ](functions/streams-files.md#4-สตรีมแบบประกอบ) |
 | `socket-stream` `socket-byte-stream` `socket-listener` `udp-socket` `datagram` | เครือข่าย | [เครือข่าย](functions/network.md#1-ชนิด) |
 | `Regex` `RegexMatch` `Captures` | นิพจน์ปกติ | [นิพจน์ปกติ](functions/regex.md#1-ชนิด) |
+| `Command` `Child` `Stdio` `ExitStatus` `ProcessOutput` `pipe-stream` `pipe-byte-stream` | โปรเซสภายนอก | [โปรเซสภายนอก](functions/process.md#1-ชนิด) |
+| `Json` | ค่า JSON | [JSON](functions/json.md#1-ชนิด) |
+| `Request` `Response` | คำขอและการตอบของ HTTP | [HTTP](functions/http.md#1-ชนิด) |
 | `ReadOutcome` | ผลลัพธ์ของ `read-sexpr` `Datum` / `Eof` | [สตรีม](functions/streams-files.md#6-ฟังก์ชัน-generic-และการดำเนินการกับไฟล์) |
 | `universal-time` `internal-time` `decoded-time` | เวลา | [เวลา](functions/system.md#1-เวลา) |
 | `heap-info` | สถานะปัจจุบันของฮีป | [เครื่องมือของการ implement](functions/system.md#51-ฟิลด์ของ-heap-info) |
@@ -91,6 +94,11 @@
 | `FileError` | การดำเนินการกับไฟล์และสตรีม |
 | `NetError` | การดำเนินการเครือข่าย |
 | `RegexError` | `Regex::new` |
+| `ProcessError` | การเริ่มโปรเซสภายนอก |
+| `JsonError` | `Json::parse` / `read-json` / `from-json` |
+| `TimeParseError` | `parse-rfc3339` |
+| `Base64Error` | `base64-decode` |
+| `HttpError` | `http-request` / `http-get` / `http-post` / `http-serve` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

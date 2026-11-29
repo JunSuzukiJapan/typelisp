@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/system.md @ b01477a6134617bbcef066ff2065d17245132754 -->
+<!-- translated-from: docs/ja/reference/functions/system.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
 # Tijd, omgeving en implementatie
 
 Functies voor tijd, vragen over de runtime-omgeving, implementatiehulpmiddelen, het parsen en
@@ -51,6 +51,57 @@ Wie een tijd binnen de zomertijd leest zonder `zone`, krijgt `daylight-p` `true`
 
 Een lokale tijd die binnen een zomertijdovergang valt is om te beginnen niet uniek, en CL zegt niet welke
 te nemen. `encode-universal-time` geeft voor zo'n tijd een van de twee antwoorden terug.
+
+### 2.1 Datums en tijden als tekst
+
+Functies van `std::time`. Ze schrijven een datum en tijd als tekst en lezen RFC 3339-tekst (`2026-11-29T10:00:00Z`).
+
+```lisp
+(use std::time::format-time std::time::format-rfc3339 std::time::parse-rfc3339)
+
+(let ((dt (decode-universal-time (encode-universal-time 0 30 10 29 11 2026 0) -9)))
+  (println "~a" (format-rfc3339 dt))                  ; 2026-11-29T19:30:00+09:00
+  (println "~a" (format-time dt "%Y/%m/%d %H:%M")))   ; 2026/11/29 19:30
+
+(match (parse-rfc3339 "2026-11-29T19:30:00+09:00")
+  ((Ok ut) (println "~a" (format-rfc3339 (decode-universal-time ut 0))))   ; 2026-11-29T10:30:00Z
+  ((Err e) (println "~a" (message e))))
+```
+
+| Naam | Vorm | Type | Beschrijving |
+|---|---|---|---|
+| `format-time` | `(format-time dt fmt)` | `(decoded-time,string)→string` | `fmt` met elke directive vervangen door een deel van `dt`. De directives staan in de tabel hieronder |
+| `format-rfc3339` | `(format-rfc3339 dt)` | `(decoded-time)→string` | De vorm volgens RFC 3339. Die eindigt op `Z` als de afwijking 0 is, en anders op een afwijking zoals `+09:00` |
+| `parse-rfc3339` | `(parse-rfc3339 s)` | `(string)→Result<universal-time,TimeParseError>` | Het tijdstip dat een RFC 3339-tekst noemt. De afwijking wordt verrekend, wat een universele tijd geeft |
+| `TimeParseError` | — | `defenum` | De `Err` van `parse-rfc3339`. Implementeert `Error` |
+
+De directives van `format-time`:
+
+| Directive | Betekenis | Voorbeeld |
+|---|---|---|
+| `%Y` | Jaar (4 cijfers) | `2026` |
+| `%m` | Maand (2 cijfers) | `11` |
+| `%d` | Dag (2 cijfers) | `29` |
+| `%H` | Uur (2 cijfers, 0 tot 23) | `19` |
+| `%M` | Minuut (2 cijfers) | `30` |
+| `%S` | Seconde (2 cijfers) | `00` |
+| `%j` | Dag van het jaar (3 cijfers; 1 januari is `001`) | `333` |
+| `%a` | Afgekorte weekdag | `Sun` |
+| `%b` | Afgekorte maand | `Nov` |
+| `%z` | Afwijking | `+0900` |
+| `%:z` | Afwijking met dubbele punt | `+09:00` |
+| `%%` | Een `%` zelf | `%` |
+
+Elke andere directive geeft een panic (een formaat is een fout van wie het schreef, geen invoer tijdens het
+uitvoeren). De namen van weekdagen en maanden zijn alleen Engelse afkortingen, in elke taal dezelfde.
+
+De afwijking is die van `dt` (de `zone` die aan `decode-universal-time` is gegeven; lokale tijd als die ontbreekt).
+
+`parse-rfc3339` aanvaardt `jaar-maand-dagTuur:minuut:seconde` gevolgd door `Z` of een afwijking `+uren:minuten`/
+`-uren:minuten`. `T` mag ook `t` of een spatie zijn, en `Z` mag `z` zijn. Een fractie na de seconden (`.25`) wordt
+gelezen en weggegooid (een universele tijd telt hele seconden). Een datum die niet bestaat (`2023-02-29`), een uur,
+minuut of seconde buiten het bereik, een schrikkelseconde (`60`) en een tijdstip vóór 1900-01-01T00:00:00Z zijn een
+`Err`. De melding van een fout bevat de kolom (geteld vanaf 1).
 
 ## 3. De runtime-omgeving
 

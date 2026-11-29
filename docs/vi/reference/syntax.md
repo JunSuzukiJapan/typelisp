@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/syntax.md @ 8c1712373ea704e08417e1fe1eafb4ea4a7f41a2 -->
+<!-- translated-from: docs/ja/reference/syntax.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
 # Tham chiếu cú pháp typelisp
 
 typelisp là một ngôn ngữ Lisp có kiểu tĩnh, được viết bằng S-expression. Về danh sách các hàm và phương thức
@@ -997,6 +997,28 @@ một lần tại điểm khai báo, **với đích để lại là một biến
 không bao giờ được dùng cũng có sai sót bị bắt ở đó nếu chúng sẽ thất bại với mọi đích dưới các ràng buộc đã
 khai báo. Các lời gọi được biện minh bởi các ràng buộc (`(< self other)` dưới `(:where (Ord T))`, v.v.) qua
 được, như trong thân của một `defun` generic.
+
+**Phương thức tĩnh**: một trait có thể có phương thức không nhận `self` (hàm liên kết của Rust). Trên một kiểu cụ
+thể chúng được gọi bằng `(Type::name args...)`; trên một biến kiểu mà trait ràng buộc, bằng `(T::name args...)`.
+Phương thức của `impl` nào được quyết định khi đơn hình hóa xác định `T`. Trong một hiện thực mặc định, viết
+`(Self::name args...)`.
+
+```lisp
+(deftrait Zero ()
+  (defmethod zero () Self))
+(impl Zero int (defmethod zero () int 0))
+(impl<T> Zero Vector<T> (defmethod zero () Vector<T> (Vector::new)))
+
+(defun zeros<T> ((n int)) Vector<T> (:where (Zero T))
+  (let ((v (the Vector<T> (Vector::new))))
+    (dotimes (i n) (push v (T::zero)))
+    v))
+
+(the Vector<int> (zeros 3))   ; => #(0 0 0)
+```
+
+Phương thức tĩnh không được chọn từ một giá trị (không viết được `(zero x)`). Một trait có phương thức tĩnh không
+thể là `:dyn`.
 
 **Docstring**: một `deftrait` có thể có một docstring cho cả trait, dưới dạng một literal chuỗi ngay sau danh
 sách supertrait, trước các mục (`(deftrait Name () "doc" (:type ...) (method ...)...)`). Một chữ ký không có

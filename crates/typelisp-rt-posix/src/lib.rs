@@ -4,6 +4,8 @@
 //! - [`os`]: the C library calls `std` has no wrapper for.
 //! - [`net`], [`net_builtin`], [`x509`]: sockets, TLS and name resolution, as
 //!   backends in `typelisp_rt`'s stream table.
+//! - [`process`], [`process_builtin`]: child processes, their pipes in the
+//!   same table as the sockets.
 //! - [`threads`]: starting the OS threads the scheduler steps tasks from, and
 //!   the program entries of an executable whose tasks run on them.
 //! - [`sys`]: CPU time, the host's name and OS release, a file's owner,
@@ -17,6 +19,8 @@ extern crate alloc;
 pub mod net;
 pub mod net_builtin;
 pub mod os;
+pub mod process;
+pub mod process_builtin;
 mod shims;
 pub mod sys;
 pub mod threads;

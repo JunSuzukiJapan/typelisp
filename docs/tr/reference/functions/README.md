@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/README.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
+<!-- translated-from: docs/ja/reference/functions/README.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
 # Yerleşik Fonksiyonlar
 
 Yerleşik fonksiyonların, metotların ve standart kütüphanenin listesi. Sözdizimi (özel formlar ve
@@ -37,17 +37,20 @@ Başka her ad `(use std::net::tcp-connect)` gibi bir `use` ile içeri alınır y
 | `std::char` | `digit->char`, `digit-weight`, `name->char` |
 | `std::collections` | `Deque`, `HashSet`, `Scope`, `SortedTable`, `hashtable-iter` |
 | `std::dbg` | `llvm-size-of` |
+| `std::encoding` | `Base64Error`, `base64-decode`, `base64-encode`, `hex-encode` |
 | `std::env` | `command-line-args`, `getenv`, `home-directory` |
 | `std::error` | `WrappedError`, `as-dyn-error`, `assert-equal`, `describe-error`, `wrap-error` |
 | `std::eval` | `Environment` |
 | `std::fmt` | `pprint-list-exhausted` |
 | `std::fs` | `direction-append`, `direction-input`, `direction-output`, `directory-p`, `open-binary`, `open-binary-input`, `open-binary-output`, `open-file`, `open-input`, `open-output`, `read-file-lines`, `read-file-string`, `write-file-string` |
-| `std::hash` | `*sxhash-mask*`, `sxhash-string` |
+| `std::hash` | `*sxhash-mask*`, `md5`, `sha1`, `sha256`, `sxhash-string` |
+| `std::http` | `HttpError`, `Request`, `Response`, `http-get`, `http-post`, `http-request`, `http-serve`, `http-serve-on` |
 | `std::io` | `ByteInput`, `ByteOutput`, `PeekInput`, `binary-file-stream`, `copy-stream`, `make-peek-stream`, `peek-stream`, `read-lines`, `write-lines` |
+| `std::json` | `FromJson`, `Json`, `JsonError`, `ToJson`, `read-json` |
 | `std::net` | `NetError`, `byte-stream-of`, `char-stream-of`, `datagram`, `socket-byte-stream`, `socket-listener`, `socket-stream`, `tcp-connect`, `tcp-listen`, `tls-connect`, `tls-listen`, `udp-bind`, `udp-socket`, `unix-connect`, `unix-listen`, `with-connection` |
 | `std::num` | `ParseFloatError`, `ParseIntError`, `atan2`, `parse-float`, `parse-int` |
 | `std::path` | `Pathish`, `pathname-absolute-p` |
-| `std::process` | `exit` |
+| `std::process` | `Child`, `Command`, `ExitStatus`, `ProcessError`, `ProcessOutput`, `Stdio`, `exit`, `pipe-byte-stream`, `pipe-stream` |
 | `std::random` | `seed-random-state` |
 | `std::reader` | `ReadOutcome`, `read-from-string-preserving-whitespace`, `read-sexpr`, `read-sexpr-preserving-whitespace` |
 | `std::regex` | `Captures`, `Regex`, `RegexError`, `RegexMatch` |
@@ -56,7 +59,7 @@ Başka her ad `(use std::net::tcp-connect)` gibi bir `use` ile içeri alınır y
 | `std::symbol` | `symbol->string` |
 | `std::sync` | `Chan`, `Context`, `Mutex`, `WaitGroup`, `after`, `with-lock` |
 | `std::thread` | `Task`, `Thread`, `yield` |
-| `std::time` | `internal-time-seconds`, `timezone-daylight-p`, `timezone-offset-seconds` |
+| `std::time` | `TimeParseError`, `format-rfc3339`, `format-time`, `internal-time-seconds`, `parse-rfc3339`, `timezone-daylight-p`, `timezone-offset-seconds` |
 
 ## Tabloları okuma
 
@@ -83,4 +86,9 @@ Her bölümdeki tabloların "ad, biçim, tür, açıklama" sütunları vardır. 
 | [concurrency.md](concurrency.md) | Task'ler, kanallar, `WaitGroup`, `Mutex`, `Thread`, `Context` |
 | [network.md](network.md) | TCP, TLS, Unix domain soketleri, UDP |
 | [regex.md](regex.md) | Düzenli ifadeler |
+| [process.md](process.md) | Harici süreçler |
+| [json.md](json.md) | JSON |
+| [encoding.md](encoding.md) | Base64 |
+| [digest.md](digest.md) | Özetler |
+| [http.md](http.md) | HTTP |
 | [system.md](system.md) | Zaman, çalışma zamanı ortamı, gerçekleştirim araçları, `read`/`eval`, docstring'ler, makroyla ilgili fonksiyonlar |

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
 # Option, Result и типы ошибок
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -90,10 +90,15 @@ Clojure). `(-> x (f a) (g b))` превращается в `(g (f x a) b)`. Им
 | `FileError` | Операции с файлами и потоками ([Потоки и файлы](streams-files.md)) |
 | `NetError` | Сетевые операции ([Сеть](network.md)) |
 | `RegexError` | `Regex::new` ([Регулярные выражения](regex.md)) |
+| `ProcessError` | Запуск внешнего процесса ([Внешние процессы](process.md)) |
+| `JsonError` | `Json::parse` / `read-json` / `from-json` ([JSON](json.md)) |
+| `TimeParseError` | `parse-rfc3339` ([Дата и время как текст](system.md#21-дата-и-время-как-текст)) |
+| `Base64Error` | `base64-decode` ([Base64](encoding.md)) |
+| `HttpError` | `http-request` / `http-get` / `http-post` / `http-serve` ([HTTP](http.md)) |
 | `SimpleError` | `(SimpleError::new msg)` / `(simple-error msg)`. `simple-error` из CL: выбор по умолчанию, когда нужно просто сказать, что произошло |
 | `WrappedError` | `(wrap-error msg cause)`. Тип, несущий и ваше сообщение, и причину; из-за него у трейта `Error` есть `source` |
 
-`ParseIntError`–`RegexError` — каждый «перечисление с единственным вариантом, содержащим одну строку сообщения», и имя
+`ParseIntError`–`HttpError` — каждый «перечисление с единственным вариантом, содержащим одну строку сообщения», и имя
 типа совпадает с именем варианта (`(match e ((ParseIntError m) m))`, создаётся через
 `(ParseIntError::ParseIntError "...")`). В них нет ничего особенного: они обрабатываются точно так же, как ваши
 собственные типы ошибок, написанные через `(defstruct my-err (...))` / `(defenum my-err ...)`.

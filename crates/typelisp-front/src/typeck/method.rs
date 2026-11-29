@@ -124,8 +124,10 @@ pub(crate) fn check_method_call(
     Ok(Typed { node: Node::MethodCall { owner, method, instance, targs, args }, ty: ret, loc })
 }
 
-/// A call of the method `method` of a trait bounding the type parameter
-/// that is `receiver`'s type, `bound` saying which trait and at what.
+/// A call of the method `method` of a trait bounding a type parameter,
+/// `bound` saying which trait and at what: an instance method's on the
+/// `receiver` whose type is the parameter, a static method's (`(T::name
+/// arg...)`) with none.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn check_trait_call(
     cx: &Cx,
@@ -133,7 +135,7 @@ pub(crate) fn check_trait_call(
     locals: &Locals,
     bound: BoundMethod,
     method: SymRef,
-    receiver: Typed,
+    receiver: Option<Typed>,
     rest: &[(Value, Option<Loc>)],
     expected: Option<&Type>,
     loc: Option<Loc>,
@@ -165,18 +167,22 @@ pub(crate) fn check_trait_call(
         }
     }
     assert!(!super::args::has_tail(sig), "a trait's method declares no &optional, &rest or &key parameter (`impl_block::method_params`)");
-    let given = rest.len() + 1;
+    let given = rest.len() + usize::from(receiver.is_some());
     if given != sig.params.len() {
         return Err(Error::TypeError(format!("{}: expected {} argument(s), got {}", what, sig.params.len(), given)));
     }
-    agree(cx, &receiver.ty, Some(&at(&sig.params[0])))?;
-    let mut args = vec![receiver];
-    for ((arg, arg_loc), param) in rest.iter().zip(&sig.params[1..]) {
+    let mut args = Vec::with_capacity(sig.params.len());
+    if let Some(receiver) = receiver {
+        agree(cx, &receiver.ty, Some(&at(&sig.params[0])))?;
+        args.push(receiver);
+    }
+    for ((arg, arg_loc), param) in rest.iter().zip(&sig.params[args.len()..]) {
         args.push(check_expr(cx, heap, locals, *arg, Some(&at(param)), arg_loc.clone())?);
     }
     let ret = at(&sig.ret);
     expect(cx, &ret, expected)?;
-    Ok(Typed { node: Node::TraitCall { trait_path: bound.trait_path, method, own, args }, ty: ret, loc })
+    let static_self = bound.is_static.then_some(self_ty);
+    Ok(Typed { node: Node::TraitCall { trait_path: bound.trait_path, method, own, static_self, args }, ty: ret, loc })
 }
 
 /// Whether the type `ty` mentions the type parameter `p`.

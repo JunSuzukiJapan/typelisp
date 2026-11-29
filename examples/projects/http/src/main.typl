@@ -1,12 +1,11 @@
-;; An HTTP/1.1 server and client over the `http` module.
+;; An HTTP/1.1 server and client over `std::http`, with the routes in
+;; `routes.typl`.
 ;;
-;;   typl examples/projects/http/src/main.typl serve [port]                 ; default 8080
+;;   typl examples/projects/http/src/main.typl serve [port]                       ; default 8080
 ;;   typl examples/projects/http/src/main.typl serve-tls cert.pem key.pem [port]  ; default 8443
-;;   typl examples/projects/http/src/main.typl get <url>                    ; http:// or https://
+;;   typl examples/projects/http/src/main.typl get <url>                          ; http:// or https://
 ;;
-;; The server answers `/` with a greeting, `/time` with the clock, and
-;; anything else with 404 -- one task per connection, so a slow client never
-;; delays another. Try it:
+;; One task per connection, so a slow client never delays another. Try it:
 ;;
 ;;   curl -i http://127.0.0.1:8080/time
 ;;   typl .../main.typl get http://127.0.0.1:8080/
@@ -19,48 +18,24 @@
 ;;   curl -i --cacert cert.pem https://localhost:8443/
 ;;
 ;; A client that rejects the certificate (`curl` without `--cacert`) ends
-;; the task serving it -- `read-request` sees end of input -- and nothing
-;; else: the server keeps serving. To require client certificates instead,
-;; give `tls-listen` a `:client-ca` (see `serve-tls` below).
+;; the task serving it and nothing else: the server keeps serving.
 
-(use std::env::command-line-args std::net::NetError std::net::socket-listener std::net::socket-stream std::net::tcp-listen std::net::tls-listen std::num::parse-int)
-(use http::read-request)
-(use http::write-response)
-(use http::text-response)
-(use http::http-get)
-(use http::header-value)
-
-(defun route ((r http::request)) http::response
-  (cond
-    ((equal (target r) "/") (text-response 200 "OK" "hello from typelisp\n"))
-    ((equal (target r) "/time")
-     (text-response 200 "OK" (format false "~a\n" (get-universal-time))))
-    (:else (text-response 404 "Not Found" (format false "no route for ~a\n" (target r))))))
-
-(defun serve-connection ((c socket-stream)) ()
-  (match (read-request c)
-    ((Some r)
-     (println "~a ~a ~a" (peer-address c) (method r) (target r))
-     (write-response c (route r)))
-    ((None) ()))
-  (close c))
+(use std::env::command-line-args std::net::NetError std::net::socket-listener std::net::tcp-listen std::net::tls-listen std::num::parse-int)
+(use std::http::http-get std::http::http-serve-on)
+(use routes::route)
 
 (defun serve-on ((listening Result<socket-listener, NetError>) (scheme string)) ()
   (match listening
     ((Err e) (println "cannot listen: ~a" (message e)))
     ((Ok l)
      (println "~a server on ~a" scheme (local-address l))
-     (loop
-       (match (accept l)
-         ((Ok c) (progn (task (serve-connection c)) ()))
-         ((Err e) (println "accept failed: ~a" (message e))))))))
+     (println "stopped: ~a" (message (http-serve-on l route))))))
 
 (defun serve ((port int)) ()
   (serve-on (tcp-listen "0.0.0.0" port) "http"))
 
 ;; The same server over TLS: the listener differs, the connections do not.
-;; Each connection's handshake happens in `read-request`'s first read. For
-;; mutual TLS, add `:client-ca "ca.pem"` to the `tls-listen` here.
+;; For mutual TLS, add `:client-ca "ca.pem"` to the `tls-listen` here.
 (defun serve-tls ((cert string) (key string) (port int)) ()
   (serve-on (tls-listen "0.0.0.0" port cert key) "https"))
 
@@ -68,11 +43,13 @@
   (match (http-get address)
     ((Err e) (println "error: ~a" (message e)))
     ((Ok r)
-     (println "~a ~a" (status r) (reason r))
-     (doiter (h (iter (headers r)))
-       (println "~a: ~a" (name h) (value h)))
+     (println "~a ~a" r::status r::reason)
+     (doiter (h (iter r::headers))
+       (println "~a: ~a" h::0 h::1))
      (println "")
-     (print "~a" (body r)))))
+     (match (text r)
+       ((Some t) (print "~a" t))
+       ((None) (println "(~a bytes that are not UTF-8)" (len r::body)))))))
 
 (defun main () ()
   (let ((args (command-line-args)))

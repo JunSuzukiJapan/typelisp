@@ -69,7 +69,7 @@ pub(crate) fn check_deftrait(reg: &mut Registry, d: &mut Definer, heap: &mut Hea
     let supertraits = supertraits(heap, &TypeCx { reg, ns, scope: &scope, self_type: None, notes: d.notes }, &spelling, *supers)?;
     // Registered before the signatures are read, so a signature can name the
     // trait (`:dyn Name`).
-    let mut def = TraitDef { params: params.clone(), methods: Vec::new(), defaults: Vec::new(), supertraits, public: d.public };
+    let mut def = TraitDef { params: params.clone(), methods: Vec::new(), defaults: Vec::new(), statics: Vec::new(), supertraits, public: d.public };
     reg.define_trait(path, def.clone());
     super::type_syntax::note_definition(d.notes, path, &super::registry::TypeEntry::Trait(def.clone()), name_at.as_ref());
     let self_ty = Type::Param(params[0]);
@@ -85,7 +85,10 @@ pub(crate) fn check_deftrait(reg: &mut Registry, d: &mut Definer, heap: &mut Hea
             return Err(Error::TypeError(format!("deftrait {}: method `{}` declares `{}`, which is already the trait's", spelling, m, clash.name())));
         }
         let tcx = TypeCx { reg, ns, scope: &own, self_type: None, notes: d.notes };
-        let (_, ps) = method_params(heap, &tcx, w.name, w.params, &self_ty)?;
+        let (receiver, ps) = method_params(heap, &tcx, w.name, w.params, &self_ty)?;
+        if !receiver {
+            def.statics.push(m);
+        }
         let ret = parse_type(heap, &tcx, w.ret, w.ret_at.as_ref())?;
         let type_params = params.iter().chain(own.params()).copied().collect();
         let bounds = w.clause.map(|c| super::bounds::parse_where(heap, &tcx, c)).transpose()?.unwrap_or_default();

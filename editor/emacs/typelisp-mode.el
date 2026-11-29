@@ -192,6 +192,21 @@ function types; `&optional' and `&key' are `defmacro'-only.")
     ;; regular expressions (`std::regex')
     "is-match" "find-all" "captures" "captures-all" "replace-all" "as-str"
     "start" "end"
+    ;; child processes (`std::process'): the command's builder and the child
+    "arg" "args" "env" "current-dir" "stdin" "output" "stdin-bytes"
+    "stdout-bytes" "stderr-bytes" "id" "kill" "code" "signal" "success"
+    ;; JSON (`std::json'): reading, writing and looking into a value
+    "parse" "read-json" "to-string-pretty" "to-json" "from-json" "field"
+    "is-null" "as-bool" "as-int" "as-f64" "as-array" "as-object"
+    ;; dates and times as text (`std::time')
+    "format-time" "format-rfc3339" "parse-rfc3339"
+    ;; Base64 (`std::encoding')
+    "base64-encode" "base64-decode" "hex-encode"
+    ;; digests (`std::hash')
+    "sha256" "sha1" "md5"
+    ;; HTTP (`std::http'): the client, the server and the messages
+    "http-request" "http-get" "http-post" "http-serve" "http-serve-on"
+    "header" "add-header" "body-json"
     ;; numeric helpers (§4)
     "abs" "gcd" "lcm" "signum" "random" "expt" "sqrt" "floor" "ceiling"
     "round" "truncate" "floor-div" "ceiling-div" "round-div" "truncate-div"
@@ -397,6 +412,17 @@ PRNG stream (CLHS 12.1.6).
     "datagram" "NetError"
     ;; regular expressions: the compiled expression, a match, its groups
     "Regex" "RegexMatch" "Captures" "RegexError"
+    ;; child processes: the command, the child, its pipes and how it ended
+    "Command" "Child" "Stdio" "ExitStatus" "ProcessOutput" "ProcessError"
+    "pipe-stream" "pipe-byte-stream"
+    ;; JSON: the value, its error and the two conversions
+    "Json" "JsonError" "ToJson" "FromJson"
+    ;; the error of reading an RFC 3339 date and time
+    "TimeParseError"
+    ;; the error of decoding Base64
+    "Base64Error"
+    ;; HTTP: a request, a response and the error of an exchange
+    "Request" "Response" "HttpError"
     ;; builtin generic/abstract types
     "Option" "Result" "Sexpr" "HashTable" "Vector" "Scope" "Self"
     ;; collections the prelude builds on `HashTable' and `Vector'

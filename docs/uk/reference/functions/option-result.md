@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
 # Option, Result і типи помилок
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -93,10 +93,15 @@
 | `FileError` | Операції з файлами та потоками ([Потоки та файли](streams-files.md)) |
 | `NetError` | Мережеві операції ([Мережа](network.md)) |
 | `RegexError` | `Regex::new` ([Регулярні вирази](regex.md)) |
+| `ProcessError` | Запуск зовнішнього процесу ([Зовнішні процеси](process.md)) |
+| `JsonError` | `Json::parse` / `read-json` / `from-json` ([JSON](json.md)) |
+| `TimeParseError` | `parse-rfc3339` ([Дата й час як текст](system.md#21-дата-й-час-як-текст)) |
+| `Base64Error` | `base64-decode` ([Base64](encoding.md)) |
+| `HttpError` | `http-request` / `http-get` / `http-post` / `http-serve` ([HTTP](http.md)) |
 | `SimpleError` | `(SimpleError::new msg)` / `(simple-error msg)`. `simple-error` з CL: типовий вибір, коли просто треба сказати, що сталося |
 | `WrappedError` | `(wrap-error msg cause)`. Тип, що несе і ваше повідомлення, і причину; саме через нього в трейті `Error` є `source` |
 
-Від `ParseIntError` до `RegexError` кожен — це «перелік з одним варіантом, що містить один рядок
+Від `ParseIntError` до `HttpError` кожен — це «перелік з одним варіантом, що містить один рядок
 повідомлення», а назва типу й назва варіанта збігаються (`(match e ((ParseIntError m) m))`, створюється
 через `(ParseIntError::ParseIntError "...")`). Нічого особливого в них немає: вони трактуються точно так
 само, як ваші власні типи помилок, написані через `(defstruct my-err (...))` / `(defenum my-err ...)`.

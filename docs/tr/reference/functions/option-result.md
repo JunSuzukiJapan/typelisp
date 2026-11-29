@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
 # Option, Result ve Hata Türleri
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -92,10 +92,15 @@ eden somut türler her amaç için ayrıdır ve her biri `Error`'ı gerçekleşt
 | `FileError` | Dosya ve akış işlemleri ([Akışlar ve Dosyalar](streams-files.md)) |
 | `NetError` | Ağ işlemleri ([Ağ](network.md)) |
 | `RegexError` | `Regex::new` ([Düzenli ifadeler](regex.md)) |
+| `ProcessError` | Harici bir süreç başlatma ([Harici süreçler](process.md)) |
+| `JsonError` | `Json::parse` / `read-json` / `from-json` ([JSON](json.md)) |
+| `TimeParseError` | `parse-rfc3339` ([Metin olarak tarih ve saat](system.md#21-metin-olarak-tarih-ve-saat)) |
+| `Base64Error` | `base64-decode` ([Base64](encoding.md)) |
+| `HttpError` | `http-request` / `http-get` / `http-post` / `http-serve` ([HTTP](http.md)) |
 | `SimpleError` | `(SimpleError::new msg)` / `(simple-error msg)`. CL'nin `simple-error`'ı: yalnızca ne olduğunu söylemek istediğinizde varsayılan seçim |
 | `WrappedError` | `(wrap-error msg cause)`. Hem kendi mesajınızı hem nedeni taşıyan bir tür; `Error` trait'inde `source` olmasının nedeni budur |
 
-`ParseIntError`'dan `RegexError`'a kadar her biri "tek bir mesaj string'i tutan tek varyantlı bir enum"dur
+`ParseIntError`'dan `HttpError`'a kadar her biri "tek bir mesaj string'i tutan tek varyantlı bir enum"dur
 ve tür adı ile varyant adı aynıdır (`(match e ((ParseIntError m) m))`, `(ParseIntError::ParseIntError "...")`
 ile oluşturulur). Bunlarda özel bir şey yoktur: `(defstruct my-err (...))` / `(defenum my-err ...)` ile
 yazdığınız kendi hata türleriniz gibi aynen ele alınırlar.

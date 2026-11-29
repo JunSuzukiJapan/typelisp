@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/syntax.md @ 8c1712373ea704e08417e1fe1eafb4ea4a7f41a2 -->
+<!-- translated-from: docs/ja/reference/syntax.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
 # เอกสารอ้างอิงไวยากรณ์ typelisp
 
 typelisp เป็น Lisp ที่มีระบบชนิดแบบสถิต เขียนด้วย S-expression สำหรับรายการฟังก์ชันและเมทอดที่มีให้ในตัว
@@ -971,6 +971,26 @@ monomorphization ธรรมดา) trait มี blanket implementation ได�
 implementation ที่ไม่เคยถูกใช้ก็ถูกจับความผิดพลาดที่นั่น หากมันจะล้มเหลวกับทุกเป้าหมาย
 ภายใต้ bound ที่ประกาศ การเรียกที่ bound รองรับ (`(< self other)` ภายใต้ `(:where (Ord T))`
 และอื่น ๆ) ผ่าน เหมือนในตัวเนื้อหาของ `defun` แบบ generic
+
+**เมธอดสแตติก**: trait มีเมธอดที่ไม่รับ `self` ได้ (associated function ของ Rust) บนชนิดที่เป็นรูปธรรมเรียกด้วย
+`(Type::name args...)` บนตัวแปรชนิดที่มี trait เป็นขอบเขตเรียกด้วย `(T::name args...)` จะเป็นเมธอดของ `impl`
+ใดตัดสินเมื่อ monomorphization กำหนด `T` ภายในการอิมพลีเมนต์ปริยายให้เขียน `(Self::name args...)`
+
+```lisp
+(deftrait Zero ()
+  (defmethod zero () Self))
+(impl Zero int (defmethod zero () int 0))
+(impl<T> Zero Vector<T> (defmethod zero () Vector<T> (Vector::new)))
+
+(defun zeros<T> ((n int)) Vector<T> (:where (Zero T))
+  (let ((v (the Vector<T> (Vector::new))))
+    (dotimes (i n) (push v (T::zero)))
+    v))
+
+(the Vector<int> (zeros 3))   ; => #(0 0 0)
+```
+
+เมธอดสแตติกไม่ได้ถูกเลือกจากค่า (เขียน `(zero x)` ไม่ได้) trait ที่มีเมธอดสแตติกเป็น `:dyn` ไม่ได้
 
 **Docstring**: `deftrait` มี docstring ได้หนึ่งอันสำหรับทั้ง trait เป็นสตริง literal ทันทีหลัง
 รายการ supertrait ก่อนรายการต่าง ๆ (`(deftrait Name () "doc" (:type ...) (method ...)...)`) signature

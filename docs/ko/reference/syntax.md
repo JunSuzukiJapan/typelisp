@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/syntax.md @ 8c1712373ea704e08417e1fe1eafb4ea4a7f41a2 -->
+<!-- translated-from: docs/ja/reference/syntax.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
 # typelisp 문법 레퍼런스
 
 typelisp는 S 식으로 쓰는 정적 타입 Lisp이다. 내장 함수와 메서드의 목록은 [내장 함수](functions/README.md), 타입 목록은
@@ -892,6 +892,27 @@ CL의 `deftype`을 정적 타입 언어에서 의미가 있는 범위로 좁힌 
 시점에 **대상을 타입 변수로 둔 채** 한 번 이루어진다(Rust와 같다). 한 번도 쓰이지 않는 구현이라도, 선언한 경계 아래에서
 어떤 대상에 대해서도 통과하지 못할 실수는 거기서 걸러진다. 경계가 허락하는 호출(`(:where (Ord T))` 아래의 `(< self other)`
 등)은 제네릭 `defun`의 본체처럼 통과한다.
+
+**정적 메서드**: `self`를 받지 않는 메서드도 트레이트에 쓸 수 있습니다(Rust의 연관 함수). 구체 타입에서는
+`(Type::name args...)`로 호출하고, 트레이트가 경계로 붙은 타입 변수에서는 `(T::name args...)`로 호출합니다. 어느
+`impl`의 메서드가 될지는 단형화로 `T`가 정해질 때 정해집니다. 기본 구현 안에서는 `(Self::name args...)`라고 씁니다.
+
+```lisp
+(deftrait Zero ()
+  (defmethod zero () Self))
+(impl Zero int (defmethod zero () int 0))
+(impl<T> Zero Vector<T> (defmethod zero () Vector<T> (Vector::new)))
+
+(defun zeros<T> ((n int)) Vector<T> (:where (Zero T))
+  (let ((v (the Vector<T> (Vector::new))))
+    (dotimes (i n) (push v (T::zero)))
+    v))
+
+(the Vector<int> (zeros 3))   ; => #(0 0 0)
+```
+
+정적 메서드는 값으로 선택되지 않습니다(`(zero x)`라고 쓸 수 없음). 정적 메서드를 가진 트레이트는 `:dyn`으로 만들 수
+없습니다.
 
 **문서 문자열**: `deftrait`는 상위 트레이트 목록 바로 뒤, 항목 앞에 문자열 리터럴을 두면 트레이트 전체에 문서 문자열을 하나
 가질 수 있다(`(deftrait Name () "doc" (:type ...) (method ...)...)`). 본체가 없는 시그니처는 문서 문자열을 가질 수 없다. 끝의

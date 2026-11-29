@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
 # Option, Result e tipi di errore
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -93,10 +93,15 @@ rappresentano gli errori sono distinti per ciascuno scopo, e ciascuno implementa
 | `FileError` | Operazioni su file e stream ([Stream e file](streams-files.md)) |
 | `NetError` | Operazioni di rete ([Rete](network.md)) |
 | `RegexError` | `Regex::new` ([Espressioni regolari](regex.md)) |
+| `ProcessError` | Avvio di un processo esterno ([Processi esterni](process.md)) |
+| `JsonError` | `Json::parse` / `read-json` / `from-json` ([JSON](json.md)) |
+| `TimeParseError` | `parse-rfc3339` ([Date e orari come testo](system.md#21-date-e-orari-come-testo)) |
+| `Base64Error` | `base64-decode` ([Base64](encoding.md)) |
+| `HttpError` | `http-request` / `http-get` / `http-post` / `http-serve` ([HTTP](http.md)) |
 | `SimpleError` | `(SimpleError::new msg)` / `(simple-error msg)`. Il `simple-error` di CL: la scelta predefinita quando vuoi solo dire che cosa è successo |
 | `WrappedError` | `(wrap-error msg cause)`. Un tipo che porta sia il tuo messaggio sia la causa; è il motivo per cui il trait `Error` ha `source` |
 
-Da `ParseIntError` a `RegexError` ciascuno è "un'enumerazione con un'unica variante che contiene una
+Da `ParseIntError` a `HttpError` ciascuno è "un'enumerazione con un'unica variante che contiene una
 stringa di messaggio", e il nome del tipo e il nome della variante sono lo stesso
 (`(match e ((ParseIntError m) m))`, costruito con `(ParseIntError::ParseIntError "...")`). Non hanno
 nulla di speciale: vengono trattati esattamente come i tuoi tipi di errore scritti con

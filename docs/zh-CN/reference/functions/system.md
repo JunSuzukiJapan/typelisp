@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/system.md @ b01477a6134617bbcef066ff2065d17245132754 -->
+<!-- translated-from: docs/ja/reference/functions/system.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
 # 时间、运行环境与实现
 
 时间、运行环境的查询、实现工具、文本的解析与求值、文档字符串，以及宏相关的函数。
@@ -44,6 +44,54 @@
 省略 `zone` 读取夏令时期间的时刻时，`daylight-p` 为 `true`，`zone` 为不含夏令时的标准偏移（与 CL 相同。纽约在 7 月也是 `5.0`）。
 
 处于夏令时切换期间的本地时间本来就不唯一，CL 也没有规定取哪一个。`encode-universal-time` 对这样的时间也返回其中一个答案。
+
+### 2.1 与字符串的转换
+
+`std::time` 的函数。把日期时间写成字符串，并读取 RFC 3339（`2026-11-29T10:00:00Z`）字符串。
+
+```lisp
+(use std::time::format-time std::time::format-rfc3339 std::time::parse-rfc3339)
+
+(let ((dt (decode-universal-time (encode-universal-time 0 30 10 29 11 2026 0) -9)))
+  (println "~a" (format-rfc3339 dt))                  ; 2026-11-29T19:30:00+09:00
+  (println "~a" (format-time dt "%Y/%m/%d %H:%M")))   ; 2026/11/29 19:30
+
+(match (parse-rfc3339 "2026-11-29T19:30:00+09:00")
+  ((Ok ut) (println "~a" (format-rfc3339 (decode-universal-time ut 0))))   ; 2026-11-29T10:30:00Z
+  ((Err e) (println "~a" (message e))))
+```
+
+| 名称 | 形式 | 类型 | 说明 |
+|---|---|---|---|
+| `format-time` | `(format-time dt fmt)` | `(decoded-time,string)→string` | 把 `fmt` 中的指令替换为 `dt` 的成分后的字符串。指令见下表 |
+| `format-rfc3339` | `(format-rfc3339 dt)` | `(decoded-time)→string` | RFC 3339 的形式。时差为 0 时末尾是 `Z`，否则是 `+09:00` 这样的时差 |
+| `parse-rfc3339` | `(parse-rfc3339 s)` | `(string)→Result<universal-time,TimeParseError>` | RFC 3339 字符串所指的时刻。时差会被计入，得到通用时间 |
+| `TimeParseError` | — | `defenum` | `parse-rfc3339` 的 `Err`。实现 `Error` |
+
+`format-time` 的指令：
+
+| 指令 | 含义 | 示例 |
+|---|---|---|
+| `%Y` | 年（4 位） | `2026` |
+| `%m` | 月（2 位） | `11` |
+| `%d` | 日（2 位） | `29` |
+| `%H` | 时（2 位，0〜23） | `19` |
+| `%M` | 分（2 位） | `30` |
+| `%S` | 秒（2 位） | `00` |
+| `%j` | 年内的第几天（3 位，1 月 1 日为 `001`） | `333` |
+| `%a` | 星期的缩写 | `Sun` |
+| `%b` | 月份的缩写 | `Nov` |
+| `%z` | 时差 | `+0900` |
+| `%:z` | 时差（带冒号） | `+09:00` |
+| `%%` | `%` 本身 | `%` |
+
+其他指令会 panic（格式是书写者的错误，而不是运行时的输入）。星期和月份的名称只有英文缩写，与语言无关。
+
+时差是 `dt` 所带的时差（传给 `decode-universal-time` 的 `zone`，省略时为本地时间）。
+
+`parse-rfc3339` 接受的形式是 `年-月-日T时:分:秒` 后接 `Z` 或 `+时:分`/`-时:分` 的时差。`T` 也可以是 `t` 或空格，
+`Z` 也可以是 `z`。秒后面如有小数（`.25`），会读取后丢弃（通用时间以整数秒计）。不存在的日期（`2023-02-29`）、
+超出范围的时·分·秒、闰秒（`60`）、早于 1900-01-01T00:00:00Z 的时刻都是 `Err`。错误消息包含第几个字符（从 1 开始数）。
 
 ## 3. 运行环境
 

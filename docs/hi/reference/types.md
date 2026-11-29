@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
+<!-- translated-from: docs/ja/reference/types.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
 # टाइप
 
 typelisp में मौजूद टाइप, और हर टाइप द्वारा लागू किए गए स्टैंडर्ड trait। टाइप कैसे लिखें यह [सिंटैक्स संदर्भ अध्याय 2](syntax.md#2-टाइप-लिखना) में है; हर टाइप के फ़ंक्शन और मेथड [बिल्ट-इन फ़ंक्शन](functions/README.md) में हैं।
@@ -70,6 +70,9 @@ typelisp में मौजूद टाइप, और हर टाइप द�
 | `broadcast-stream` `two-way-stream` `echo-stream` `concatenated-stream` `peek-stream` | संयुक्त स्ट्रीम | [संयुक्त स्ट्रीम](functions/streams-files.md#4-संयुक्त-स्ट्रीम) |
 | `socket-stream` `socket-byte-stream` `socket-listener` `udp-socket` `datagram` | नेटवर्किंग | [नेटवर्किंग](functions/network.md#1-टाइप) |
 | `Regex` `RegexMatch` `Captures` | रेगुलर एक्सप्रेशन | [रेगुलर एक्सप्रेशन](functions/regex.md#1-टाइप) |
+| `Command` `Child` `Stdio` `ExitStatus` `ProcessOutput` `pipe-stream` `pipe-byte-stream` | बाहरी प्रोसेस | [बाहरी प्रोसेस](functions/process.md#1-टाइप) |
+| `Json` | एक JSON मान | [JSON](functions/json.md#1-टाइप) |
+| `Request` `Response` | HTTP अनुरोध और जवाब | [HTTP](functions/http.md#1-टाइप) |
 | `ReadOutcome` | `read-sexpr` का परिणाम। `Datum` / `Eof` | [स्ट्रीम](functions/streams-files.md#6-जेनेरिक-फ़ंक्शन-और-फ़ाइल-ऑपरेशन) |
 | `universal-time` `internal-time` `decoded-time` | समय | [समय](functions/system.md#1-समय) |
 | `heap-info` | हीप की वर्तमान अवस्था | [इम्प्लीमेंटेशन उपकरण](functions/system.md#51-heap-info-के-फ़ील्ड) |
@@ -87,6 +90,11 @@ typelisp में मौजूद टाइप, और हर टाइप द�
 | `FileError` | फ़ाइल और स्ट्रीम ऑपरेशन |
 | `NetError` | नेटवर्क ऑपरेशन |
 | `RegexError` | `Regex::new` |
+| `ProcessError` | बाहरी प्रोसेस शुरू करना |
+| `JsonError` | `Json::parse` / `read-json` / `from-json` |
+| `TimeParseError` | `parse-rfc3339` |
+| `Base64Error` | `base64-decode` |
+| `HttpError` | `http-request` / `http-get` / `http-post` / `http-serve` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

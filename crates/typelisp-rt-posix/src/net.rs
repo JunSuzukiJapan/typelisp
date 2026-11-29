@@ -87,9 +87,22 @@ struct TcpParts<'a> {
 /// wait loops in the prelude — which is why they share one [`NetBackend`] arm
 /// and one prelude type (`socket-stream`) rather than two of each. What
 /// differs is only how one is made and what its address looks like.
+///
+/// `Pipe` is one end of a pipe to a child process (`crate::process`): read
+/// and written, buffered and waited on exactly as a socket is, so the
+/// prelude's loops serve it unchanged. It has no address and no
+/// `shutdown`; closing it is how its child sees the end of its input, which
+/// is why it is an `Option` — [`ExtBackend::close`] drops the descriptor.
 pub(crate) enum Sock {
     Tcp(std::net::TcpStream),
     Unix(std::os::unix::net::UnixStream),
+    Pipe(Option<std::fs::File>),
+}
+
+/// The error for an operation on a pipe that only a socket has, or on a pipe
+/// already closed.
+fn pipe_error(what: &str) -> std::io::Error {
+    std::io::Error::other(format!("a pipe {}", what))
 }
 
 impl Read for Sock {
@@ -97,6 +110,8 @@ impl Read for Sock {
         match self {
             Sock::Tcp(s) => s.read(buf),
             Sock::Unix(s) => s.read(buf),
+            Sock::Pipe(Some(f)) => f.read(buf),
+            Sock::Pipe(None) => Err(pipe_error("that is closed cannot be read")),
         }
     }
 }
@@ -106,12 +121,16 @@ impl Write for Sock {
         match self {
             Sock::Tcp(s) => s.write(buf),
             Sock::Unix(s) => s.write(buf),
+            Sock::Pipe(Some(f)) => f.write(buf),
+            Sock::Pipe(None) => Err(pipe_error("that is closed cannot be written")),
         }
     }
     fn flush(&mut self) -> std::io::Result<()> {
         match self {
             Sock::Tcp(s) => s.flush(),
             Sock::Unix(s) => s.flush(),
+            Sock::Pipe(Some(f)) => f.flush(),
+            Sock::Pipe(None) => Ok(()),
         }
     }
 }
@@ -121,18 +140,25 @@ impl Sock {
         match self {
             Sock::Tcp(s) => s.set_nonblocking(on),
             Sock::Unix(s) => s.set_nonblocking(on),
+            Sock::Pipe(Some(f)) => {
+                use std::os::unix::io::AsRawFd;
+                crate::os::set_nonblocking(f.as_raw_fd(), on)
+            }
+            Sock::Pipe(None) => Err(pipe_error("that is closed has no descriptor")),
         }
     }
     pub(crate) fn take_error(&self) -> std::io::Result<Option<std::io::Error>> {
         match self {
             Sock::Tcp(s) => s.take_error(),
             Sock::Unix(s) => s.take_error(),
+            Sock::Pipe(_) => Ok(None),
         }
     }
     pub(crate) fn shutdown(&self, how: std::net::Shutdown) -> std::io::Result<()> {
         match self {
             Sock::Tcp(s) => s.shutdown(how),
             Sock::Unix(s) => s.shutdown(how),
+            Sock::Pipe(_) => Err(pipe_error("has no shutdown; it is closed with close")),
         }
     }
     /// This side's address: `ip:port`, or a Unix socket's path (an unbound
@@ -141,12 +167,14 @@ impl Sock {
         match self {
             Sock::Tcp(s) => s.local_addr().map(|a| a.to_string()),
             Sock::Unix(s) => s.local_addr().map(|a| unix_addr_string(&a)),
+            Sock::Pipe(_) => Err(pipe_error("has no address")),
         }
     }
     pub(crate) fn peer_address(&self) -> std::io::Result<String> {
         match self {
             Sock::Tcp(s) => s.peer_addr().map(|a| a.to_string()),
             Sock::Unix(s) => s.peer_addr().map(|a| unix_addr_string(&a)),
+            Sock::Pipe(_) => Err(pipe_error("has no address")),
         }
     }
     #[cfg(unix)]
@@ -155,6 +183,10 @@ impl Sock {
         match self {
             Sock::Tcp(s) => s.as_raw_fd(),
             Sock::Unix(s) => s.as_raw_fd(),
+            // A closed pipe's handle is refused before anything asks for its
+            // descriptor (`Sockets::tcp`, the stream table's own checks).
+            Sock::Pipe(Some(f)) => f.as_raw_fd(),
+            Sock::Pipe(None) => -1,
         }
     }
 }
@@ -248,6 +280,13 @@ pub(crate) enum NetBackend {
     /// done — a descriptor `poll` can wait on like any socket's — and the
     /// slot the thread leaves its answer in.
     Resolver { pipe: std::io::PipeReader, answer: ResolverAnswer },
+    /// A child process (`crate::process`). A helper thread waits for it to
+    /// exit *without reaping it* and then writes one byte into `pipe`, which
+    /// is what a task waits on; reaping is `child.try_wait`, here, so the
+    /// process stays this one's to signal until its status has been read.
+    /// `status` is that status once read ([`crate::process::encode_status`]),
+    /// and `pipe` goes with it: a finished child has nothing left to wait for.
+    Child { child: std::process::Child, pipe: Option<std::io::PipeReader>, status: Option<i64> },
 }
 
 impl ExtBackend for NetBackend {
@@ -257,7 +296,7 @@ impl ExtBackend for NetBackend {
     fn read_char(&mut self) -> StreamResult<Option<char>> {
         match self {
             NetBackend::Tcp { .. } => Err("read-char: a socket is read through net-pop-char".to_string()),
-            NetBackend::Listener { .. } | NetBackend::Udp { .. } | NetBackend::Resolver { .. } => {
+            NetBackend::Listener { .. } | NetBackend::Udp { .. } | NetBackend::Resolver { .. } | NetBackend::Child { .. } => {
                 Err("the stream is not an input stream".to_string())
             }
         }
@@ -266,7 +305,7 @@ impl ExtBackend for NetBackend {
     fn read_byte(&mut self) -> StreamResult<Option<u8>> {
         match self {
             NetBackend::Tcp { .. } => Err("read-byte: a socket is read through net-pop-byte".to_string()),
-            NetBackend::Listener { .. } | NetBackend::Udp { .. } | NetBackend::Resolver { .. } => {
+            NetBackend::Listener { .. } | NetBackend::Udp { .. } | NetBackend::Resolver { .. } | NetBackend::Child { .. } => {
                 Err("read-byte: the stream is not a byte input stream".to_string())
             }
         }
@@ -275,7 +314,7 @@ impl ExtBackend for NetBackend {
     fn write_byte(&mut self, _b: u8) -> StreamResult<()> {
         match self {
             NetBackend::Tcp { .. } => Err("write-byte: a socket is written through net-push-byte".to_string()),
-            NetBackend::Listener { .. } | NetBackend::Udp { .. } | NetBackend::Resolver { .. } => {
+            NetBackend::Listener { .. } | NetBackend::Udp { .. } | NetBackend::Resolver { .. } | NetBackend::Child { .. } => {
                 Err("write-byte: the stream is not a byte output stream".to_string())
             }
         }
@@ -284,7 +323,7 @@ impl ExtBackend for NetBackend {
     fn write_str(&mut self, _text: &str) -> StreamResult<()> {
         match self {
             NetBackend::Tcp { .. } => Err("write: a socket is written through net-push-string".to_string()),
-            NetBackend::Listener { .. } | NetBackend::Udp { .. } | NetBackend::Resolver { .. } => {
+            NetBackend::Listener { .. } | NetBackend::Udp { .. } | NetBackend::Resolver { .. } | NetBackend::Child { .. } => {
                 Err("the stream is not an output stream".to_string())
             }
         }
@@ -293,7 +332,7 @@ impl ExtBackend for NetBackend {
     fn finish_output(&mut self) -> StreamResult<()> {
         match self {
             NetBackend::Tcp { .. } => Err("finish-output: a socket is flushed through net-flush".to_string()),
-            NetBackend::Listener { .. } | NetBackend::Udp { .. } | NetBackend::Resolver { .. } => Ok(()),
+            NetBackend::Listener { .. } | NetBackend::Udp { .. } | NetBackend::Resolver { .. } | NetBackend::Child { .. } => Ok(()),
         }
     }
 
@@ -301,12 +340,23 @@ impl ExtBackend for NetBackend {
     fn listen(&self) -> bool {
         match self {
             NetBackend::Tcp { rbuf, .. } => !rbuf.is_empty(),
-            NetBackend::Listener { .. } | NetBackend::Udp { .. } | NetBackend::Resolver { .. } => false,
+            NetBackend::Listener { .. } | NetBackend::Udp { .. } | NetBackend::Resolver { .. } | NetBackend::Child { .. } => false,
         }
     }
 
     fn close(&mut self) -> StreamResult<()> {
         match self {
+            // A pipe gets the same one attempt, and then its descriptor goes:
+            // that is what tells the child its input has ended.
+            NetBackend::Tcp { sock: Sock::Pipe(file), wbuf, .. } => {
+                if let Some(f) = file {
+                    let (front, _) = wbuf.as_slices();
+                    if !front.is_empty() {
+                        let _ = f.write(front);
+                    }
+                }
+                *file = None;
+            }
             // A socket gets one non-blocking attempt at what is still
             // buffered. Waiting for the rest is not this layer's to do: the
             // prelude's `close` calls `finish-output` first, which parks the
@@ -327,7 +377,7 @@ impl ExtBackend for NetBackend {
             NetBackend::Listener { listen: Listen::Unix { path, .. }, .. } => {
                 let _ = std::fs::remove_file(path);
             }
-            NetBackend::Listener { listen: Listen::Tcp(_), .. } | NetBackend::Udp { .. } | NetBackend::Resolver { .. } => {}
+            NetBackend::Listener { listen: Listen::Tcp(_), .. } | NetBackend::Udp { .. } | NetBackend::Resolver { .. } | NetBackend::Child { .. } => {}
         }
         Ok(())
     }
@@ -339,6 +389,7 @@ impl ExtBackend for NetBackend {
     fn describe(&self) -> StreamResult<String> {
         let io = |e: std::io::Error| format!("describe: {}", e);
         Ok(match self {
+            NetBackend::Tcp { sock: sock @ Sock::Pipe(_), .. } => format!("for \"pipe, fd: {}\"", sock.raw_fd()),
             NetBackend::Tcp { sock, .. } => match sock.peer_address() {
                 Ok(peer) => format!("for \"socket {}, peer: {}\"", sock.local_address().map_err(io)?, peer),
                 Err(_) => format!("for \"socket {}\"", sock.local_address().map_err(io)?),
@@ -349,6 +400,7 @@ impl ExtBackend for NetBackend {
                 format!("{}, fd: {}", sock.local_addr().map_err(io)?, sock.as_raw_fd())
             }
             NetBackend::Resolver { .. } => String::new(),
+            NetBackend::Child { child, .. } => format!("pid: {}", child.id()),
         })
     }
 
@@ -359,6 +411,8 @@ impl ExtBackend for NetBackend {
             NetBackend::Listener { listen, .. } => listen.raw_fd(),
             NetBackend::Udp { sock, .. } => sock.as_raw_fd(),
             NetBackend::Resolver { pipe, .. } => pipe.as_raw_fd(),
+            NetBackend::Child { pipe: Some(pipe), .. } => pipe.as_raw_fd(),
+            NetBackend::Child { pipe: None, .. } => return Err("wait: the process has already been waited for".to_string()),
         };
         Ok((fd, typelisp_rt::sched::PollerRef(&crate::os::POLLER)))
     }
@@ -369,13 +423,15 @@ impl ExtBackend for NetBackend {
 pub struct Sockets<'a>(pub &'a mut StreamTable);
 
 /// A fresh stream for a connected socket, before anything has crossed it.
-fn tcp_entry(sock: Sock, tls: Option<TlsConn>) -> StreamObj {
+pub(crate) fn tcp_entry(sock: Sock, tls: Option<TlsConn>) -> StreamObj {
+    crate::os::ignore_sigpipe();
     let backend = NetBackend::Tcp { sock, tls, rbuf: VecDeque::new(), wbuf: VecDeque::new(), failed: None };
     StreamObj::ext(Box::new(backend), true, true, None)
 }
 
 /// A stream for a socket that is neither read nor written as a stream.
-fn other_entry(backend: NetBackend) -> StreamObj {
+pub(crate) fn other_entry(backend: NetBackend) -> StreamObj {
+    crate::os::ignore_sigpipe();
     StreamObj::ext(Box::new(backend), false, false, None)
 }
 
@@ -793,6 +849,7 @@ impl Sockets<'_> {
         match sock {
             Sock::Tcp(s) => s.set_nodelay(on).map_err(|e| format!("set-nodelay: {}", e)),
             Sock::Unix(_) => Ok(()),
+            Sock::Pipe(_) => Err("set-nodelay: a pipe is not a socket".to_string()),
         }
     }
 
@@ -805,6 +862,7 @@ impl Sockets<'_> {
         match sock {
             Sock::Tcp(_) => crate::os::set_keepalive(sock.raw_fd(), on).map_err(|e| format!("set-keepalive: {}", e)),
             Sock::Unix(_) => Err("set-keepalive: a Unix-domain socket has no keepalive".to_string()),
+            Sock::Pipe(_) => Err("set-keepalive: a pipe is not a socket".to_string()),
         }
     }
 
@@ -821,6 +879,7 @@ impl Sockets<'_> {
             Sock::Tcp(_) => crate::os::set_keepalive_period(sock.raw_fd(), secs)
                 .map_err(|e| format!("set-keepalive-period: {}", e)),
             Sock::Unix(_) => Err("set-keepalive-period: a Unix-domain socket has no keepalive".to_string()),
+            Sock::Pipe(_) => Err("set-keepalive-period: a pipe is not a socket".to_string()),
         }
     }
 
@@ -1055,7 +1114,7 @@ impl Sockets<'_> {
             Some(NetBackend::Tcp { sock, .. }) => sock.local_address(),
             Some(NetBackend::Listener { listen, .. }) => listen.local_address(),
             Some(NetBackend::Udp { sock, .. }) => sock.local_addr().map(|a| a.to_string()),
-            Some(NetBackend::Resolver { .. }) | None => return Err("local-address: not a socket".to_string()),
+            Some(NetBackend::Resolver { .. }) | Some(NetBackend::Child { .. }) | None => return Err("local-address: not a socket".to_string()),
         };
         addr.map_err(|e| format!("local-address: {}", e))
     }

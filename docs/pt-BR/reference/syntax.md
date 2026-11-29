@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/syntax.md @ 8c1712373ea704e08417e1fe1eafb4ea4a7f41a2 -->
+<!-- translated-from: docs/ja/reference/syntax.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
 # Referência de sintaxe do typelisp
 
 typelisp é um Lisp com tipagem estática, escrito em expressões S. Para a lista de funções e métodos embutidos,
@@ -1016,6 +1016,28 @@ declaração, **com o alvo deixado como variável de tipo** (como no Rust), ent�
 usada tem seus erros pegos ali se eles falhassem para todo alvo sob as restrições declaradas. As chamadas
 justificadas pelas restrições (`(< self other)` sob `(:where (Ord T))` etc.) passam, como no corpo de um
 `defun` genérico.
+
+**Métodos estáticos**: um trait pode ter métodos que não recebem `self` (as funções associadas do Rust). Em um
+tipo concreto eles são chamados com `(Type::name args...)`; em uma variável de tipo limitada pelo trait, com
+`(T::name args...)`. De qual `impl` é o método se decide quando a monomorfização fixa `T`. Dentro de uma
+implementação padrão, escreva `(Self::name args...)`.
+
+```lisp
+(deftrait Zero ()
+  (defmethod zero () Self))
+(impl Zero int (defmethod zero () int 0))
+(impl<T> Zero Vector<T> (defmethod zero () Vector<T> (Vector::new)))
+
+(defun zeros<T> ((n int)) Vector<T> (:where (Zero T))
+  (let ((v (the Vector<T> (Vector::new))))
+    (dotimes (i n) (push v (T::zero)))
+    v))
+
+(the Vector<int> (zeros 3))   ; => #(0 0 0)
+```
+
+Um método estático não é escolhido a partir de um valor (não se pode escrever `(zero x)`). Um trait que tem um
+método estático não pode ser um `:dyn`.
 
 **Docstrings**: um `deftrait` pode ter uma docstring para o trait inteiro, como literal de string logo depois da
 lista de supertraits, antes dos itens (`(deftrait Name () "doc" (:type ...) (method ...)...)`). Uma assinatura sem

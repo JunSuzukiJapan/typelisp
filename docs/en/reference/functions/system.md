@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/system.md @ b01477a6134617bbcef066ff2065d17245132754 -->
+<!-- translated-from: docs/ja/reference/functions/system.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
 # Time, Environment and Implementation
 
 Functions for time, queries about the runtime environment, implementation tools, parsing and
@@ -49,6 +49,57 @@ Reading a time inside daylight saving time with `zone` omitted gives `daylight-p
 
 A local time that falls inside a daylight saving transition is not unique to begin with, and CL does
 not say which to take. `encode-universal-time` returns one of the two answers for such a time.
+
+### 2.1 Dates and times as text
+
+Functions of `std::time`. They write a date and time as text, and read RFC 3339 text (`2026-11-29T10:00:00Z`).
+
+```lisp
+(use std::time::format-time std::time::format-rfc3339 std::time::parse-rfc3339)
+
+(let ((dt (decode-universal-time (encode-universal-time 0 30 10 29 11 2026 0) -9)))
+  (println "~a" (format-rfc3339 dt))                  ; 2026-11-29T19:30:00+09:00
+  (println "~a" (format-time dt "%Y/%m/%d %H:%M")))   ; 2026/11/29 19:30
+
+(match (parse-rfc3339 "2026-11-29T19:30:00+09:00")
+  ((Ok ut) (println "~a" (format-rfc3339 (decode-universal-time ut 0))))   ; 2026-11-29T10:30:00Z
+  ((Err e) (println "~a" (message e))))
+```
+
+| Name | Form | Type | Description |
+|---|---|---|---|
+| `format-time` | `(format-time dt fmt)` | `(decoded-time,string)→string` | `fmt` with each directive replaced by a part of `dt`. The directives are in the table below |
+| `format-rfc3339` | `(format-rfc3339 dt)` | `(decoded-time)→string` | The RFC 3339 form. It ends in `Z` when the offset is 0, and in an offset such as `+09:00` otherwise |
+| `parse-rfc3339` | `(parse-rfc3339 s)` | `(string)→Result<universal-time,TimeParseError>` | The instant an RFC 3339 text names. The offset is taken in, giving a universal time |
+| `TimeParseError` | — | `defenum` | The `Err` of `parse-rfc3339`. Implements `Error` |
+
+The directives of `format-time`:
+
+| Directive | Meaning | Example |
+|---|---|---|
+| `%Y` | Year (4 digits) | `2026` |
+| `%m` | Month (2 digits) | `11` |
+| `%d` | Day (2 digits) | `29` |
+| `%H` | Hour (2 digits, 0 to 23) | `19` |
+| `%M` | Minute (2 digits) | `30` |
+| `%S` | Second (2 digits) | `00` |
+| `%j` | Day of the year (3 digits; January 1 is `001`) | `333` |
+| `%a` | Abbreviated weekday | `Sun` |
+| `%b` | Abbreviated month | `Nov` |
+| `%z` | Offset | `+0900` |
+| `%:z` | Offset with a colon | `+09:00` |
+| `%%` | A `%` itself | `%` |
+
+Any other directive panics (a format is the mistake of whoever wrote it, not input at run time). The weekday
+and month names are English abbreviations only, the same in every language.
+
+The offset is the one `dt` has (the `zone` given to `decode-universal-time`; local time when it is omitted).
+
+`parse-rfc3339` accepts `year-month-dayThour:minute:second` followed by `Z` or an offset `+hours:minutes`/
+`-hours:minutes`. `T` may also be `t` or a space, and `Z` may be `z`. A fraction after the seconds (`.25`) is read
+and dropped (a universal time counts whole seconds). A date that does not exist (`2023-02-29`), an hour, minute or
+second out of range, a leap second (`60`), and a time before 1900-01-01T00:00:00Z are an `Err`. An error's message
+includes the column (counted from 1).
 
 ## 3. The runtime environment
 

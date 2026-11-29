@@ -1597,7 +1597,7 @@ fn an_evaluated_form_resolves_a_used_module() {
 }
 
 /// `examples/projects/http`, AOT-compiled — the example limitation #4 named
-/// directly: two files (`main.typl` `use`s `http.typl`), judged from the
+/// directly: two files (`main.typl` `use`s `routes.typl`), judged from the
 /// outside with a real HTTP client, the same shape
 /// `an_echo_server_runs_in_a_standalone_executable` uses for the socket
 /// layer.
@@ -2058,6 +2058,38 @@ fn an_echo_server_runs_in_a_standalone_executable() {
     let out = child.wait_with_output().expect("the server did not exit");
     let err = String::from_utf8_lossy(&out.stderr);
     assert_eq!(out.status.code(), Some(0), "stderr was: {}", err);
+}
+
+/// Writing to a connection the peer has closed is reported on the stream
+/// (`socket-error`), as in `typl`, and does not end the executable. An
+/// executable's own `main` does not ignore `SIGPIPE` the way Rust's startup
+/// does for `typl`, so without the runtime doing it the write was a signal
+/// that killed the process (exit 141).
+#[test]
+fn a_write_to_a_closed_peer_does_not_end_the_executable() {
+    let exe = compile_only(
+        "closed_peer_aot",
+        r#"(use std::net::tcp-listen std::net::tcp-connect std::num::parse-int)
+           (defun main () int
+             (match (tcp-listen "127.0.0.1" 0)
+               ((Err e) 2)
+               ((Ok l)
+                (match (parse-int (get (split (local-address l) ":") 1))
+                  ((Err e) 3)
+                  ((Ok port)
+                   (match (tcp-connect "127.0.0.1" port)
+                     ((Err e) 4)
+                     ((Ok c)
+                      (match (accept l)
+                        ((Err e) 5)
+                        ((Ok s)
+                         (close s)
+                         (sleep 0.2)
+                         (dotimes (i 200) (write-string c "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"))
+                         (match (socket-error c) ((Some e) 0) ((None) 6)))))))))))"#,
+    );
+    let out = Command::new(&exe).output().expect("failed to run the executable");
+    assert_eq!(out.status.code(), Some(0), "stderr was: {}", String::from_utf8_lossy(&out.stderr));
 }
 
 /// An initialiser that allocates enough to collect at *build* time

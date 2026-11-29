@@ -6704,6 +6704,175 @@ user-visible capacity."
   (decode-universal-time (get-universal-time))))
 
 ;; ---------------------------------------------------------------------------
+;; Dates and times as text: `strftime`-style formatting of a `decoded-time`,
+;; and RFC 3339 (the profile of ISO 8601 that the internet uses) both ways.
+;; Written over the calendar arithmetic above; there is no time zone
+;; database, so an offset is a number, as `decode-universal-time`'s is.
+
+(module time
+(pub defenum TimeParseError
+  "Why a text is not an RFC 3339 date and time."
+  (TimeParseError string))
+(impl Error TimeParseError
+  (defmethod message (self) string (match self ((TimeParseError m) m))))
+(impl print-object TimeParseError
+  (defmethod print-object (self (escape bool)) string (std::%internal::error-print-object self escape "timeparseerror"))))
+
+;; The offset east of Greenwich, in minutes, that the clock of `dt` shows:
+;; CL's `zone` is hours west and leaves daylight saving out.
+(module %internal (pub defun time-offset-minutes ((dt std::time::decoded-time)) int
+  (+ (as int (* dt::zone -60.0)) (if dt::daylight-p 60 0))))
+
+(module %internal (pub defun time-offset-text ((minutes int) (colon bool)) string
+  (let ((sign (if (< minutes 0) "-" "+")) (mag (abs minutes)))
+    (if colon
+        (format false "~a~2,'0d:~2,'0d" sign (truncate mag 60) (mod mag 60))
+        (format false "~a~2,'0d~2,'0d" sign (truncate mag 60) (mod mag 60))))))
+
+(module %internal (pub defun time-weekday-name ((d int)) string
+  (ecase d (0 "Mon") (1 "Tue") (2 "Wed") (3 "Thu") (4 "Fri") (5 "Sat") (6 "Sun"))))
+
+(module %internal (pub defun time-month-name ((m int)) string
+  (ecase m (1 "Jan") (2 "Feb") (3 "Mar") (4 "Apr") (5 "May") (6 "Jun")
+           (7 "Jul") (8 "Aug") (9 "Sep") (10 "Oct") (11 "Nov") (12 "Dec"))))
+
+(module %internal (pub defun time-days-in-month ((year int) (month int)) int
+  (if (= month 12)
+      31
+      (- (%internal::days-from-civil year (+ month 1) 1) (%internal::days-from-civil year month 1)))))
+
+(module time
+(pub defun format-time ((dt decoded-time) (fmt string)) string
+  "`fmt` with each directive replaced by a part of `dt`: `%Y` the year,
+   `%m` the month, `%d` the day, `%H` the hour, `%M` the minute, `%S` the
+   second (two digits each, the year four), `%j` the day of the year (three
+   digits), `%a` the weekday (`Mon`), `%b` the month (`Jan`), `%z` the
+   offset (`+0900`), `%:z` the offset with a colon (`+09:00`), `%%` a `%`.
+   Any other directive panics."
+  (let ((in (make-string-input-stream fmt)) (out (make-string-output-stream)))
+    (loop
+      (match (read-char in)
+        ((None) (return))
+        ((Some #\%)
+         (match (read-char in)
+           ((Some #\Y) (write-string out (format false "~4,'0d" dt::year)))
+           ((Some #\m) (write-string out (format false "~2,'0d" dt::month)))
+           ((Some #\d) (write-string out (format false "~2,'0d" dt::date)))
+           ((Some #\H) (write-string out (format false "~2,'0d" dt::hour)))
+           ((Some #\M) (write-string out (format false "~2,'0d" dt::minute)))
+           ((Some #\S) (write-string out (format false "~2,'0d" dt::second)))
+           ((Some #\j) (write-string out (format false "~3,'0d" (+ 1 (- (std::%internal::days-from-civil dt::year dt::month dt::date)
+                                                                         (std::%internal::days-from-civil dt::year 1 1))))))
+           ((Some #\a) (write-string out (std::%internal::time-weekday-name dt::day-of-week)))
+           ((Some #\b) (write-string out (std::%internal::time-month-name dt::month)))
+           ((Some #\z) (write-string out (std::%internal::time-offset-text (std::%internal::time-offset-minutes dt) false)))
+           ((Some #\:)
+            (if (equal (read-char in) (Option::Some #\z))
+                (write-string out (std::%internal::time-offset-text (std::%internal::time-offset-minutes dt) true))
+                (panic "format-time: `%:` is followed by `z` alone")))
+           ((Some #\%) (write-char out #\%))
+           ((Some c) (panic (format false "format-time: unknown directive `%~a`" c)))
+           ((None) (panic "format-time: the format ends with a lone `%`"))))
+        ((Some c) (write-char out c))))
+    (close in)
+    (get-output-stream-string out)))
+
+(pub defun format-rfc3339 ((dt decoded-time)) string
+  "`dt` as RFC 3339: `2026-11-29T10:00:00Z` at offset 0, and with the offset
+   (`2026-11-29T19:00:00+09:00`) at any other."
+  (let ((offset (std::%internal::time-offset-minutes dt)))
+    (append (format-time dt "%Y-%m-%dT%H:%M:%S")
+            (if (= offset 0) "Z" (std::%internal::time-offset-text offset true))))))
+
+(module %internal (pub defun time-fail<T> ((at int) (what string)) Result<T, std::time::TimeParseError>
+  (Result::Err (std::time::TimeParseError::TimeParseError (format false "~a at column ~a" what (+ at 1))))))
+
+;; The `n` digits at `at`, as a number.
+(module %internal (pub defun time-digits ((s string) (at int) (n int)) Option<int>
+  (if (> (+ at n) (length s))
+      (Option::None)
+      (let ((v 0) (i 0))
+        (while (< i n)
+          (let ((c (char->int (ref s (+ at i)))))
+            (unless (and (>= c 48) (<= c 57)) (return-from time-digits (Option::None)))
+            (setf v (+ (* v 10) (- c 48))))
+          (setf i (+ i 1)))
+        (Option::Some v)))))
+
+(module %internal (pub defun time-char-at ((s string) (at int)) Option<char>
+  (if (< at (length s)) (Option::Some (ref s at)) (Option::None))))
+
+(module time
+(pub defun parse-rfc3339 ((s string)) Result<universal-time, TimeParseError>
+  "The instant `s` names, in RFC 3339's form: `2026-11-29T10:00:00Z`, or with
+   an offset (`+09:00`) in place of `Z`. `T` may be `t` or a space, `Z` may
+   be `z`. A fraction of a second (`10:00:00.25Z`) is read and dropped, as a
+   universal time counts whole seconds."
+  (let ((parts (the Vector<int> (Vector::new))) (fields (the Vector<#{int int string}> (Vector::new))))
+    ;; The fixed fields: where each starts, its digits, the separator after it.
+    (push fields (tuple 0 4 "-")) (push fields (tuple 5 2 "-")) (push fields (tuple 8 2 "T"))
+    (push fields (tuple 11 2 ":")) (push fields (tuple 14 2 ":")) (push fields (tuple 17 2 ""))
+    (doiter (f (iter fields))
+      (match (std::%internal::time-digits s f::0 f::1)
+        ((Some v) (push parts v))
+        ((None) (return-from parse-rfc3339 (std::%internal::time-fail f::0 (format false "expected ~a digits" f::1)))))
+      (let ((at (+ f::0 f::1)) (sep f::2))
+        (cond
+          ((equal sep "") ())
+          ((equal sep "T")
+           (match (std::%internal::time-char-at s at)
+             ((Some c) (unless (or (equal c #\T) (equal c #\t) (equal c #\space))
+                         (return-from parse-rfc3339 (std::%internal::time-fail at "expected `T` between the date and the time"))))
+             ((None) (return-from parse-rfc3339 (std::%internal::time-fail at "expected `T` between the date and the time")))))
+          (:else
+           (unless (equal (std::%internal::time-char-at s at) (Option::Some (ref sep 0)))
+             (return-from parse-rfc3339 (std::%internal::time-fail at (format false "expected `~a`" sep))))))))
+    (let ((year (get parts 0)) (month (get parts 1)) (day (get parts 2))
+          (hour (get parts 3)) (minute (get parts 4)) (second (get parts 5))
+          (at 19) (offset 0))
+      ;; A fraction of a second.
+      (when (equal (std::%internal::time-char-at s at) (Option::Some #\.))
+        (setf at (+ at 1))
+        (let ((from at))
+          (while (match (std::%internal::time-char-at s at) ((Some c) (digitp c)) ((None) false))
+            (setf at (+ at 1)))
+          (when (= at from) (return-from parse-rfc3339 (std::%internal::time-fail at "expected a digit of the fraction")))))
+      ;; The offset.
+      (match (std::%internal::time-char-at s at)
+        ((Some #\Z) (setf at (+ at 1)))
+        ((Some #\z) (setf at (+ at 1)))
+        ((Some c)
+         (if (or (equal c #\+) (equal c #\-))
+             (match (std::%internal::time-digits s (+ at 1) 2)
+               ((Some oh)
+                (unless (equal (std::%internal::time-char-at s (+ at 3)) (Option::Some #\:))
+                  (return-from parse-rfc3339 (std::%internal::time-fail (+ at 3) "expected `:`")))
+                (match (std::%internal::time-digits s (+ at 4) 2)
+                  ((Some om)
+                   (when (or (> oh 23) (> om 59)) (return-from parse-rfc3339 (std::%internal::time-fail at "an offset out of range")))
+                   (setf offset (* (if (equal c #\-) -1 1) (+ (* oh 3600) (* om 60))))
+                   (setf at (+ at 6)))
+                  ((None) (return-from parse-rfc3339 (std::%internal::time-fail (+ at 4) "expected 2 digits")))))
+               ((None) (return-from parse-rfc3339 (std::%internal::time-fail (+ at 1) "expected 2 digits"))))
+             (return-from parse-rfc3339 (std::%internal::time-fail at "expected `Z` or an offset"))))
+        ((None) (return-from parse-rfc3339 (std::%internal::time-fail at "expected `Z` or an offset"))))
+      (when (< at (length s)) (return-from parse-rfc3339 (std::%internal::time-fail at "unexpected text after the time")))
+      (cond
+        ((or (< month 1) (> month 12)) (std::%internal::time-fail 5 "a month out of range"))
+        ((or (< day 1) (> day (std::%internal::time-days-in-month year month))) (std::%internal::time-fail 8 "a day out of range for its month"))
+        ((> hour 23) (std::%internal::time-fail 11 "an hour out of range"))
+        ((> minute 59) (std::%internal::time-fail 14 "a minute out of range"))
+        ((= second 60) (std::%internal::time-fail 17 "a leap second, which no universal time names"))
+        ((> second 59) (std::%internal::time-fail 17 "a second out of range"))
+        (:else
+         (let ((ut (std::%internal::ut-shift (std::%internal::days-from-civil year month day)
+                                              (+ (* hour 3600) (* minute 60) second)
+                                              (- offset))))
+           (if (< ut::day 0)
+               (std::%internal::time-fail 0 "a time before 1900-01-01T00:00:00Z, which no universal time names")
+               (Result::Ok ut)))))))))
+
+;; ---------------------------------------------------------------------------
 ;; Asking the user a question (CLHS 25.2). Both read from
 ;; `*standard-input*` and re-ask until the answer is one they accept, which
 ;; is what CL specifies; end of input is the one thing that can stop them,
@@ -7743,6 +7912,1315 @@ user-visible capacity."
     (if escape (format false "#<regex ~s>" self::pattern) self::pattern))))
 
 
+;; ---------------------------------------------------------------------------
+;; Child processes (`typelisp-rt-posix`'s `process`): Rust's
+;; `std::process::Command` and Go's `os/exec` in one shape. A program is run
+;; directly, never through a shell, with its arguments as given.
+;;
+;; A child's piped standard streams are pipe ends in the same native table as
+;; the sockets, read and written by the same loops (`tcp-read-char`,
+;; `tcp-drain`), so waiting on one parks the task and every other task keeps
+;; running. Waiting for the child to exit is `net-wait` on the child's own
+;; handle: a thread of the runtime's wakes it when the child has exited.
+;; Nothing here stops the thread.
+;;
+;; A pipe is closed by `close`, never by the collector, as a file is; closing
+;; a child's stdin is how the child sees the end of its input. `wait` (and
+;; `status`/`output`, which wait) is what lets the runtime let go of a child.
+
+;; A failure of a `process-*` primitive other than starting one means the
+;; program used a handle it should not have: a panic, as `unwrap-net` makes
+;; of a socket's.
+(module %internal (pub defun unwrap-message<T> ((r Result<T, string>)) T
+  (match r
+    ((Ok v) v)
+    ((Err m) (panic m)))))
+
+(module %internal (pub defun process-wait ((h i32)) int
+  (loop
+    (match (%internal::unwrap-message (%internal::process-wait-finish h))
+      ((Some s) (return s))
+      ((None) (%internal::net-wait h %internal::net-readable))))))
+
+(module process
+(pub defenum Stdio
+  "How a child's standard input, output or error is connected: to this
+   process's own, to a pipe this process reads or writes, or to nothing."
+  (Inherit)
+  (Piped)
+  (Null))
+
+(pub defenum ProcessError
+  "Why a process could not be started: no such program, no permission, no
+   such directory."
+  (ProcessError string))
+(impl Error ProcessError
+  (defmethod message (self) string (match self ((ProcessError m) m))))
+(impl print-object ProcessError
+  (defmethod print-object (self (escape bool)) string (std::%internal::error-print-object self escape "processerror")))
+
+(pub defstruct ExitStatus (raw int))
+(impl ExitStatus
+  (pub defmethod code (self) Option<int>
+    "The exit code, or `None` when a signal ended the process."
+    (if (>= self::raw 0) (Option::Some self::raw) (Option::None)))
+  (pub defmethod signal (self) Option<int>
+    "The number of the signal that ended the process, or `None` when it exited."
+    (if (< self::raw 0) (Option::Some (- 0 self::raw)) (Option::None)))
+  (pub defmethod success (self) bool
+    "Whether the process exited with code 0."
+    (= self::raw 0)))
+(impl print-object ExitStatus
+  (defmethod print-object (self (escape bool)) string
+    (let ((text (if (>= self::raw 0) (format false "exit code ~a" self::raw) (format false "signal ~a" (- 0 self::raw)))))
+      (if escape (format false "#<exit-status ~a>" text) text))))
+
+(pub defstruct pipe-stream (h i32))
+(pub defstruct pipe-byte-stream (h i32))
+(impl print-object pipe-stream
+  (defmethod print-object (self (escape bool)) string (std::%internal::stream-print-object "pipe-stream" self::h)))
+(impl print-object pipe-byte-stream
+  (defmethod print-object (self (escape bool)) string (std::%internal::stream-print-object "pipe-byte-stream" self::h)))
+
+(impl Stream pipe-stream
+  (defmethod open-stream-p (self) bool (std::%internal::stream-open-p self::h))
+  (defmethod close (self) () (std::%internal::tcp-close self::h)))
+(impl InputStream pipe-stream
+  (:type Item char)
+  (defmethod read-item (self) Option<char> (std::%internal::tcp-read-char self::h))
+  (defmethod listen (self) bool (std::%internal::unwrap-net (std::%internal::net-buffered-p self::h))))
+(impl OutputStream pipe-stream
+  (:type Item char)
+  (defmethod write-item (self (c char)) ()
+    (std::%internal::unwrap-net (std::%internal::net-push-string self::h (char->string c)))
+    (std::%internal::tcp-drain self::h)))
+(impl CharInput pipe-stream)
+(impl PeekInput pipe-stream
+  (defmethod unread-char (self (c char)) () (std::%internal::unwrap-io (std::%internal::stream-unread-char self::h c))))
+(impl CharOutput pipe-stream
+  (defmethod write-string (self (s string)) ()
+    (std::%internal::unwrap-net (std::%internal::net-push-string self::h s))
+    (std::%internal::tcp-drain self::h))
+  (defmethod at-line-start (self) bool (std::%internal::unwrap-io (std::%internal::stream-at-line-start self::h)))
+  (defmethod finish-output (self) () (std::%internal::tcp-drain self::h)))
+
+(impl Stream pipe-byte-stream
+  (defmethod open-stream-p (self) bool (std::%internal::stream-open-p self::h))
+  (defmethod close (self) () (std::%internal::tcp-close self::h)))
+(impl InputStream pipe-byte-stream
+  (:type Item int)
+  (defmethod read-item (self) Option<int> (std::%internal::tcp-read-byte self::h))
+  (defmethod listen (self) bool (std::%internal::unwrap-net (std::%internal::net-buffered-p self::h))))
+(impl OutputStream pipe-byte-stream
+  (:type Item int)
+  (defmethod write-item (self (b int)) ()
+    (std::%internal::unwrap-net (std::%internal::net-push-byte self::h b))
+    (std::%internal::tcp-drain self::h)))
+(impl ByteInput pipe-byte-stream)
+(impl ByteOutput pipe-byte-stream
+  (defmethod finish-output (self) () (std::%internal::tcp-drain self::h)))
+
+(pub defstruct Child (h i32) (in i32) (out i32) (err i32))
+(impl Child
+  (pub defmethod stdin (self) Option<pipe-stream>
+    "The child's standard input, when it is piped. Closing it is how the
+   child sees the end of its input."
+    (if (< self::in 0) (Option::None) (Option::Some (make-instance 'pipe-stream :h self::in))))
+  (pub defmethod stdout (self) Option<pipe-stream>
+    "The child's standard output, when it is piped."
+    (if (< self::out 0) (Option::None) (Option::Some (make-instance 'pipe-stream :h self::out))))
+  (pub defmethod stderr (self) Option<pipe-stream>
+    "The child's standard error, when it is piped."
+    (if (< self::err 0) (Option::None) (Option::Some (make-instance 'pipe-stream :h self::err))))
+  (pub defmethod stdin-bytes (self) Option<pipe-byte-stream>
+    "`stdin`, as bytes: the same pipe."
+    (if (< self::in 0) (Option::None) (Option::Some (make-instance 'pipe-byte-stream :h self::in))))
+  (pub defmethod stdout-bytes (self) Option<pipe-byte-stream>
+    "`stdout`, as bytes: the same pipe."
+    (if (< self::out 0) (Option::None) (Option::Some (make-instance 'pipe-byte-stream :h self::out))))
+  (pub defmethod stderr-bytes (self) Option<pipe-byte-stream>
+    "`stderr`, as bytes: the same pipe."
+    (if (< self::err 0) (Option::None) (Option::Some (make-instance 'pipe-byte-stream :h self::err))))
+  (pub defmethod id (self) int
+    "The child's process id."
+    (std::%internal::unwrap-message (std::%internal::process-id self::h)))
+  (pub defmethod wait (self) ExitStatus
+    "Wait for the child to exit, parking this task, and answer how it ended.
+   Asking again answers the same."
+    (make-instance 'ExitStatus :raw (std::%internal::process-wait self::h)))
+  (pub defmethod kill (self) ()
+    "End the child (`SIGKILL`). A child that has already exited is left alone;
+   `wait` still has to be asked for its status."
+    (std::%internal::unwrap-message (std::%internal::process-kill self::h))))
+(impl print-object Child
+  (defmethod print-object (self (escape bool)) string (std::%internal::stream-print-object "child" self::h)))
+
+(pub defstruct Command (program string) (argv Vector<string>) (vars Vector<string>) (dir Option<string>)
+  (in-mode int) (out-mode int) (err-mode int))
+(pub defstruct ProcessOutput
+  "What `output` collected: how the child ended, and what it wrote."
+  (pub status ExitStatus) (pub stdout string) (pub stderr string)))
+
+(module %internal (pub defun stdio-code ((s std::process::Stdio)) int
+  (match s ((Inherit) 0) ((Piped) 1) ((Null) 2))))
+
+;; The mode a stream is started with: the one the `Command` was given, or
+;; `default` when none was (`-1`).
+(module %internal (pub defun stdio-or ((mode int) (default int)) int (if (< mode 0) default mode)))
+
+;; Everything a pipe has to give, then the pipe closed: `output`'s reading of
+;; each stream, the standard error on a task of its own.
+(module %internal (pub defun read-to-close ((p std::process::pipe-stream)) string
+  (let ((text (read-all p))) (close p) text)))
+;; What `output` reads from a stream it was not given: nothing. A task so
+;; the two branches that start one agree on its type.
+(module %internal (pub defun read-to-close-none () string ""))
+
+(module %internal (pub defun process-start ((cmd std::process::Command) (in int) (out int) (err int)) Result<std::process::Child, std::process::ProcessError>
+  (let ((modes (the Vector<int> (Vector::new))))
+    (push modes (%internal::stdio-or cmd::in-mode in))
+    (push modes (%internal::stdio-or cmd::out-mode out))
+    (push modes (%internal::stdio-or cmd::err-mode err))
+    (match (%internal::process-spawn cmd::program cmd::argv cmd::vars cmd::dir modes)
+      ((Ok hs) (Result::Ok (make-instance 'std::process::Child :h (as i32 (get hs 0)) :in (as i32 (get hs 1)) :out (as i32 (get hs 2)) :err (as i32 (get hs 3)))))
+      ((Err m) (Result::Err (std::process::ProcessError::ProcessError m)))))))
+
+(module process
+(impl Command
+  (pub defmethod new ((program string)) Command
+    "A command that runs `program`: a path, or a name looked up in `PATH`.
+   No arguments, the environment and the directory of this process, and its
+   standard streams for `spawn` and `status`."
+    (make-instance 'Command :program program :argv (the Vector<string> (Vector::new)) :vars (the Vector<string> (Vector::new))
+                   :dir (the Option<string> (Option::None)) :in-mode -1 :out-mode -1 :err-mode -1))
+  (pub defmethod arg (self (a string)) Command
+    "Add one argument, as it is: no shell splits or expands it."
+    (push self::argv a)
+    self)
+  (pub defmethod args (self (as Vector<string>)) Command
+    "Add each of `as` as an argument."
+    (doiter (a (iter as)) (push self::argv a))
+    self)
+  (pub defmethod env (self (name string) (value string)) Command
+    "Set the environment variable `name` for the child, on top of this
+   process's environment."
+    (push self::vars name)
+    (push self::vars value)
+    self)
+  (pub defmethod current-dir (self (dir string)) Command
+    "Run the child in `dir`."
+    (setf self::dir (Option::Some dir))
+    self)
+  (pub defmethod stdin (self (s Stdio)) Command
+    "How the child's standard input is connected."
+    (setf self::in-mode (std::%internal::stdio-code s))
+    self)
+  (pub defmethod stdout (self (s Stdio)) Command
+    "How the child's standard output is connected."
+    (setf self::out-mode (std::%internal::stdio-code s))
+    self)
+  (pub defmethod stderr (self (s Stdio)) Command
+    "How the child's standard error is connected."
+    (setf self::err-mode (std::%internal::stdio-code s))
+    self)
+  (pub defmethod spawn (self) Result<Child, ProcessError>
+    "Start the child and answer it at once. Each standard stream not set
+   otherwise is this process's own."
+    (std::%internal::process-start self 0 0 0))
+  (pub defmethod status (self) Result<ExitStatus, ProcessError>
+    "Run the child to its end and answer how it ended. Each standard stream not
+   set otherwise is this process's own."
+    (match (std::%internal::process-start self 0 0 0)
+      ((Ok c) (Result::Ok (wait c)))
+      ((Err e) (Result::Err e))))
+  (pub defmethod output (self) Result<ProcessOutput, ProcessError>
+    "Run the child to its end and answer how it ended with everything it wrote
+   to its standard output and error, as text. Its standard input is nothing
+   unless set otherwise. Both outputs are read at once, so a child that
+   fills one while this side reads the other does not stall."
+    (match (std::%internal::process-start self 2 1 1)
+      ((Err e) (Result::Err e))
+      ((Ok c)
+       (match (stdin c) ((Some i) (close i)) ((None) ()))
+       (let ((err-text (match (stderr c)
+                         ((Some e) (task (std::%internal::read-to-close e)))
+                         ((None) (task (std::%internal::read-to-close-none))))))
+         (let ((out-text (match (stdout c) ((Some o) (std::%internal::read-to-close o)) ((None) ""))))
+           (let ((err-done (wait err-text)))
+             (Result::Ok (make-instance 'ProcessOutput :status (wait c) :stdout out-text :stderr err-done)))))))))
+
+(impl print-object Command
+  (defmethod print-object (self (escape bool)) string (format false "#<command ~s>" self::program))))
+
+;; ---------------------------------------------------------------------------
+;; JSON (RFC 8259), written here rather than over a crate: it is text in and
+;; text out, which the streams already read and write.
+;;
+;; A number without a fraction or an exponent is an `int`, as long as it is
+;; (no rounding through a float); any other is an `f64`. An object keeps its
+;; members in the order they were read, a key written twice included, so
+;; writing it back gives them in the same order.
+;;
+;; Reading is one loop over a stack of the containers still open rather than
+;; a recursive descent: nesting costs no stack, however deep, and the generic
+;; reader needs no mutually recursive generic functions (which a
+;; `defsignature` cannot declare).
+(module json
+(pub defenum Json
+  "A JSON value. An object's members are in the order they were read."
+  (Null) (Bool bool) (Int int) (Float f64) (Str string) (Array Vector<Json>) (Object Vector<#{string Json}>))
+(pub defenum JsonError
+  "Why a text is not JSON (with the line and column where it stops being
+   it), or why a JSON value is not what a `from-json` asked for."
+  (JsonError string))
+(impl Error JsonError
+  (defmethod message (self) string (match self ((JsonError m) m))))
+(impl print-object JsonError
+  (defmethod print-object (self (escape bool)) string (std::%internal::error-print-object self escape "jsonerror"))))
+
+;; Where the next character is: the place a failure names.
+(module %internal (pub defstruct JsonPos (line int) (col int)))
+;; A container being read: its elements so far and, in an object, the key
+;; the next value belongs to.
+(module %internal (pub defstruct JsonFrame (object bool) (items Vector<std::json::Json>) (members Vector<#{string std::json::Json}>) (key string)))
+
+(module %internal (pub defun json-fail<T> ((p JsonPos) (what string)) Result<T, std::json::JsonError>
+  (Result::Err (std::json::JsonError::JsonError (format false "~a at line ~a, column ~a" what p::line p::col)))))
+
+(module %internal (pub defun json-unexpected<T> ((p JsonPos) (c Option<char>) (wanted string)) Result<T, std::json::JsonError>
+  (match c
+    ((Some c) (%internal::json-fail p (format false "expected ~a but found `~a`" wanted c)))
+    ((None) (%internal::json-fail p (format false "expected ~a but the input ended" wanted))))))
+
+(module %internal (pub defun json-next<S> ((s S) (p JsonPos)) Option<char> (:where (PeekInput S))
+  (let ((c (read-char s)))
+    (match c
+      ((Some #\newline) (setf p::line (+ p::line 1)) (setf p::col 1))
+      ((Some _) (setf p::col (+ p::col 1)))
+      ((None) ()))
+    c)))
+
+;; The next character after any whitespace, not read.
+(module %internal (pub defun json-ws<S> ((s S) (p JsonPos)) Option<char> (:where (PeekInput S))
+  (loop
+    (match (peek-char s)
+      ((Some c) (if (or (equal c #\space) (equal c #\tab) (equal c #\newline) (equal c #\return))
+                    (%internal::json-next s p)
+                    (return (Option::Some c))))
+      ((None) (return (Option::None)))))))
+
+(module %internal (pub defun json-hex4<S> ((s S) (p JsonPos)) Result<int, std::json::JsonError> (:where (PeekInput S))
+  (let ((n 0) (i 0))
+    (while (< i 4)
+      (match (match (peek-char s) ((Some c) (std::char::digit-weight c 16)) ((None) (Option::None)))
+        ((Some d) (%internal::json-next s p) (setf n (+ (* n 16) d)))
+        ((None) (return-from json-hex4 (%internal::json-unexpected p (peek-char s) "a hexadecimal digit"))))
+      (setf i (+ i 1)))
+    (Result::Ok n))))
+
+;; `\u` and its four digits (the `\` at `at`), and the low half after it
+;; when it is the high half of a surrogate pair: one character.
+(module %internal (pub defun json-unicode<S> ((s S) (p JsonPos) (at JsonPos)) Result<char, std::json::JsonError> (:where (PeekInput S))
+  (match (%internal::json-hex4 s p)
+    ((Err e) (Result::Err e))
+    ((Ok hi)
+     (cond
+       ((and (>= hi #xD800) (< hi #xDC00))
+        (if (and (equal (peek-char s) (Option::Some #\\)) (progn (%internal::json-next s p) (equal (%internal::json-next s p) (Option::Some #\u))))
+            (match (%internal::json-hex4 s p)
+              ((Err e) (Result::Err e))
+              ((Ok lo)
+               (if (and (>= lo #xDC00) (< lo #xE000))
+                   (Result::Ok (int->char (+ #x10000 (* (- hi #xD800) #x400) (- lo #xDC00))))
+                   (%internal::json-fail at "a high surrogate escape not followed by a low one"))))
+            (%internal::json-fail at "a high surrogate escape not followed by a low one")))
+       ((and (>= hi #xDC00) (< hi #xE000)) (%internal::json-fail at "a low surrogate escape with no high one before it"))
+       (:else (Result::Ok (int->char hi))))))))
+
+;; A string's characters, the opening quote already read.
+(module %internal (pub defun json-string<S> ((s S) (p JsonPos)) Result<string, std::json::JsonError> (:where (PeekInput S))
+  (let ((out (make-string-output-stream)))
+    (loop
+      (match (peek-char s)
+        ((None) (return-from json-string (%internal::json-fail p "the input ended inside a string")))
+        ((Some #\") (%internal::json-next s p) (return-from json-string (Result::Ok (get-output-stream-string out))))
+        ((Some #\\)
+         (let ((at (make-instance 'JsonPos :line p::line :col p::col)))
+           (%internal::json-next s p)
+           (match (peek-char s)
+             ((Some #\") (%internal::json-next s p) (write-char out #\"))
+             ((Some #\\) (%internal::json-next s p) (write-char out #\\))
+             ((Some #\/) (%internal::json-next s p) (write-char out #\/))
+             ((Some #\b) (%internal::json-next s p) (write-char out (int->char 8)))
+             ((Some #\f) (%internal::json-next s p) (write-char out (int->char 12)))
+             ((Some #\n) (%internal::json-next s p) (write-char out #\newline))
+             ((Some #\r) (%internal::json-next s p) (write-char out #\return))
+             ((Some #\t) (%internal::json-next s p) (write-char out #\tab))
+             ((Some #\u)
+              (%internal::json-next s p)
+              (match (%internal::json-unicode s p at)
+                ((Ok c) (write-char out c))
+                ((Err e) (return-from json-string (Result::Err e)))))
+             (_ (return-from json-string (%internal::json-unexpected p (peek-char s) "an escape character"))))))
+        ((Some c)
+         (if (< (char->int c) 32)
+             (return-from json-string (%internal::json-fail p (format false "a control character (code ~a) inside a string" (char->int c))))
+             (progn (%internal::json-next s p) (write-char out c)))))))))
+
+;; The digits from here on, written to `out`; how many.
+(module %internal (pub defun json-digits<S> ((s S) (p JsonPos) (out string-output-stream)) int (:where (PeekInput S))
+  (let ((n 0))
+    (loop
+      (match (peek-char s)
+        ((Some c) (if (digitp c) (progn (%internal::json-next s p) (write-char out c) (setf n (+ n 1))) (return n)))
+        ((None) (return n)))))))
+
+(module %internal (pub defun json-number<S> ((s S) (p JsonPos)) Result<std::json::Json, std::json::JsonError> (:where (PeekInput S))
+  (let ((out (make-string-output-stream)) (float false))
+    (when (equal (peek-char s) (Option::Some #\-)) (%internal::json-next s p) (write-char out #\-))
+    (if (equal (peek-char s) (Option::Some #\0))
+        (progn (%internal::json-next s p) (write-char out #\0))
+        (let ((c (peek-char s)))
+          (when (= (%internal::json-digits s p out) 0) (return-from json-number (%internal::json-unexpected p c "a digit")))))
+    (when (equal (peek-char s) (Option::Some #\.))
+      (%internal::json-next s p) (write-char out #\.) (setf float true)
+      (let ((c (peek-char s)))
+        (when (= (%internal::json-digits s p out) 0) (return-from json-number (%internal::json-unexpected p c "a digit")))))
+    (when (or (equal (peek-char s) (Option::Some #\e)) (equal (peek-char s) (Option::Some #\E)))
+      (%internal::json-next s p) (write-char out #\e) (setf float true)
+      (match (peek-char s)
+        ((Some #\+) (%internal::json-next s p) ())
+        ((Some #\-) (%internal::json-next s p) (write-char out #\-))
+        (_ ()))
+      (let ((c (peek-char s)))
+        (when (= (%internal::json-digits s p out) 0) (return-from json-number (%internal::json-unexpected p c "a digit")))))
+    (let ((text (get-output-stream-string out)))
+      (if float
+          (match (std::num::parse-float text)
+            ((Ok x) (Result::Ok (std::json::Json::Float x)))
+            ((Err e) (%internal::json-fail p (message e))))
+          (match (std::num::parse-int text)
+            ((Ok n) (Result::Ok (std::json::Json::Int n)))
+            ((Err e) (%internal::json-fail p (message e)))))))))
+
+;; `true`, `false` or `null`: `word`, which is `v`.
+(module %internal (pub defun json-word<S> ((s S) (p JsonPos) (word string) (v std::json::Json)) Result<std::json::Json, std::json::JsonError> (:where (PeekInput S))
+  (let ((at (make-instance 'JsonPos :line p::line :col p::col)) (i 0))
+    (while (< i (length word))
+      (if (equal (peek-char s) (Option::Some (ref word i)))
+          (%internal::json-next s p)
+          (return-from json-word (%internal::json-fail at (format false "expected `~a`" word))))
+      (setf i (+ i 1)))
+    (Result::Ok v))))
+
+;; A key and the colon after it, the opening quote already read.
+(module %internal (pub defun json-key<S> ((s S) (p JsonPos)) Result<string, std::json::JsonError> (:where (PeekInput S))
+  (match (%internal::json-string s p)
+    ((Err e) (Result::Err e))
+    ((Ok k)
+     (let ((c (%internal::json-ws s p)))
+       (if (equal c (Option::Some #\:))
+           (progn (%internal::json-next s p) (Result::Ok k))
+           (%internal::json-unexpected p c "`:`")))))))
+
+;; A frame for a container just opened.
+(module %internal (pub defun json-frame ((object bool) (key string)) JsonFrame
+  (make-instance 'JsonFrame :object object :items (the Vector<std::json::Json> (Vector::new)) :members (the Vector<#{string std::json::Json}> (Vector::new)) :key key)))
+
+;; One value, and nothing after it. Each turn of the outer loop reads a
+;; value, or opens a container and pushes its frame; the inner one puts a
+;; finished value into the container it is in, and a container that closes
+;; with it is a finished value in turn.
+(module %internal (pub defun json-read-at<S> ((s S) (p JsonPos)) Result<std::json::Json, std::json::JsonError> (:where (PeekInput S))
+  (let ((stack (the Vector<JsonFrame> (Vector::new))))
+    (loop
+      (let ((done
+              (let ((c (%internal::json-ws s p)))
+                (match c
+                  ((Some #\[)
+                   (%internal::json-next s p)
+                   (if (equal (%internal::json-ws s p) (Option::Some #\]))
+                       (progn (%internal::json-next s p) (Option::Some (std::json::Json::Array (Vector::new))))
+                       (progn (push stack (%internal::json-frame false "")) (Option::None))))
+                  ((Some #\{)
+                   (%internal::json-next s p)
+                   (let ((c (%internal::json-ws s p)))
+                     (match c
+                       ((Some #\}) (%internal::json-next s p) (Option::Some (std::json::Json::Object (Vector::new))))
+                       ((Some #\")
+                        (%internal::json-next s p)
+                        (match (%internal::json-key s p)
+                          ((Err e) (return-from json-read-at (Result::Err e)))
+                          ((Ok k) (push stack (%internal::json-frame true k)) (Option::None))))
+                       (_ (return-from json-read-at (%internal::json-unexpected p c "a string key or `}`"))))))
+                  ((Some #\")
+                   (%internal::json-next s p)
+                   (match (%internal::json-string s p)
+                     ((Ok t) (Option::Some (std::json::Json::Str t)))
+                     ((Err e) (return-from json-read-at (Result::Err e)))))
+                  ((Some #\t)
+                   (match (%internal::json-word s p "true" (std::json::Json::Bool true))
+                     ((Ok v) (Option::Some v))
+                     ((Err e) (return-from json-read-at (Result::Err e)))))
+                  ((Some #\f)
+                   (match (%internal::json-word s p "false" (std::json::Json::Bool false))
+                     ((Ok v) (Option::Some v))
+                     ((Err e) (return-from json-read-at (Result::Err e)))))
+                  ((Some #\n)
+                   (match (%internal::json-word s p "null" (std::json::Json::Null))
+                     ((Ok v) (Option::Some v))
+                     ((Err e) (return-from json-read-at (Result::Err e)))))
+                  ((Some x)
+                   (if (or (digitp x) (equal x #\-))
+                       (match (%internal::json-number s p)
+                         ((Ok v) (Option::Some v))
+                         ((Err e) (return-from json-read-at (Result::Err e))))
+                       (return-from json-read-at (%internal::json-unexpected p c "a value"))))
+                  ((None) (return-from json-read-at (%internal::json-unexpected p c "a value"))))))
+            (more true))
+        (while more
+          (match done
+            ((None) (setf more false) ())
+            ((Some x)
+             (when (= (len stack) 0) (return-from json-read-at (Result::Ok x)))
+             (let ((top (get stack (- (len stack) 1))))
+               (if top::object (push top::members (tuple top::key x)) (push top::items x))
+               (let ((c (%internal::json-ws s p)))
+                 (cond
+                   ((equal c (Option::Some #\,))
+                    (%internal::json-next s p)
+                    (when top::object
+                      (let ((c (%internal::json-ws s p)))
+                        (unless (equal c (Option::Some #\")) (return-from json-read-at (%internal::json-unexpected p c "a string key")))
+                        (%internal::json-next s p)
+                        (match (%internal::json-key s p)
+                          ((Ok k) (setf top::key k) ())
+                          ((Err e) (return-from json-read-at (Result::Err e))))))
+                    (setf done (Option::None))
+                    ())
+                   ((and top::object (equal c (Option::Some #\})))
+                    (%internal::json-next s p)
+                    (pop stack)
+                    (setf done (Option::Some (std::json::Json::Object top::members)))
+                    ())
+                   ((and (not top::object) (equal c (Option::Some #\])))
+                    (%internal::json-next s p)
+                    (pop stack)
+                    (setf done (Option::Some (std::json::Json::Array top::items)))
+                    ())
+                   (:else (return-from json-read-at (%internal::json-unexpected p c (if top::object "`,` or `}`" "`,` or `]`")))))))))))))))
+
+(module %internal (pub defun json-start () JsonPos (make-instance 'JsonPos :line 1 :col 1)))
+
+(module %internal (pub defun json-write-string ((out string-output-stream) (text string)) ()
+  (write-char out #\")
+  (let ((in (make-string-input-stream text)))
+    (loop
+      (match (read-char in)
+        ((None) (return))
+        ((Some #\") (write-string out "\\\""))
+        ((Some #\\) (write-string out "\\\\"))
+        ((Some #\newline) (write-string out "\\n"))
+        ((Some #\return) (write-string out "\\r"))
+        ((Some #\tab) (write-string out "\\t"))
+        ((Some c)
+         (let ((n (char->int c)))
+           (cond
+             ((= n 8) (write-string out "\\b"))
+             ((= n 12) (write-string out "\\f"))
+             ((< n 32) (write-string out (format false "\\u~4,'0x" n)))
+             (:else (write-char out c)))))))
+    (close in))
+  (write-char out #\")))
+
+;; A line break and the indentation of `level`, when the text is laid out.
+(module %internal (pub defun json-break ((out string-output-stream) (pretty bool) (level int)) ()
+  (when pretty
+    (write-char out #\newline)
+    (write-string out (string::filled (* 2 level) #\space)))))
+
+(module %internal (pub defun json-emit ((out string-output-stream) (j std::json::Json) (pretty bool) (level int)) ()
+  (match j
+    ((Null) (write-string out "null"))
+    ((Bool b) (write-string out (if b "true" "false")))
+    ((Int n) (write-string out (to-string n)))
+    ;; Infinity minus itself is NaN, as NaN minus anything is.
+    ((Float x)
+     (if (= (- x x) 0.0)
+         (write-string out (to-string x))
+         (panic (format false "JSON has no number ~a" x))))
+    ((Str text) (%internal::json-write-string out text))
+    ((Array xs)
+     (if (= (len xs) 0)
+         (write-string out "[]")
+         (let ((first true))
+           (write-char out #\[)
+           (doiter (x (iter xs))
+             (unless first (write-char out #\,))
+             (setf first false)
+             (%internal::json-break out pretty (+ level 1))
+             (json-emit out x pretty (+ level 1)))
+           (%internal::json-break out pretty level)
+           (write-char out #\]))))
+    ((Object ms)
+     (if (= (len ms) 0)
+         (write-string out "{}")
+         (let ((first true))
+           (write-char out #\{)
+           (doiter (m (iter ms))
+             (unless first (write-char out #\,))
+             (setf first false)
+             (%internal::json-break out pretty (+ level 1))
+             (%internal::json-write-string out m::0)
+             (write-char out #\:)
+             (when pretty (write-char out #\space))
+             (json-emit out m::1 pretty (+ level 1)))
+           (%internal::json-break out pretty level)
+           (write-char out #\})))))))
+
+(module %internal (pub defun json-text ((j std::json::Json) (pretty bool)) string
+  (let ((out (make-string-output-stream)))
+    (%internal::json-emit out j pretty 0)
+    (get-output-stream-string out))))
+
+;; What kind of value `j` is, for a `from-json` that wanted another.
+(module %internal (pub defun json-kind ((j std::json::Json)) string
+  (match j
+    ((Null) "null")
+    ((Bool _) "a boolean")
+    ((Int _) "an integer")
+    ((Float _) "a number with a fraction or an exponent")
+    ((Str _) "a string")
+    ((Array _) "an array")
+    ((Object _) "an object"))))
+
+(module %internal (pub defun json-mismatch<T> ((wanted string) (j std::json::Json)) Result<T, std::json::JsonError>
+  (Result::Err (std::json::JsonError::JsonError (format false "expected ~a, found ~a" wanted (%internal::json-kind j))))))
+
+;; The error `e` of the element `at` (`[3]`, `.name`), named where it is.
+(module %internal (pub defun json-inside<T> ((at string) (e std::json::JsonError)) Result<T, std::json::JsonError>
+  (Result::Err (std::json::JsonError::JsonError (format false "~a: ~a" at (message e))))))
+
+(module json
+(pub deftrait ToJson ()
+  "A type whose values can be written as JSON."
+  (defmethod to-json (self) Json))
+(pub deftrait FromJson ()
+  "A type whose values can be read from JSON: `(T::from-json j)`."
+  (defmethod from-json ((j Json)) Result<Self, JsonError>))
+
+(pub defun read-json<S> ((s S)) Result<Json, JsonError> (:where (PeekInput S))
+  "Read one JSON value from `s`, leaving what follows it unread: whitespace
+   after it, and the character that ended a number at the top."
+  (std::%internal::json-read-at s (std::%internal::json-start)))
+
+(impl Json
+  (pub defmethod parse ((text string)) Result<Json, JsonError>
+    "Read `text`, which is one JSON value with only whitespace around it."
+    (let ((s (make-string-input-stream text)) (p (std::%internal::json-start)))
+      (let ((r (match (std::%internal::json-read-at s p)
+                 ((Err e) (Result::Err e))
+                 ((Ok v)
+                  (match (std::%internal::json-ws s p)
+                    ((None) (Result::Ok v))
+                    ((Some c) (std::%internal::json-fail p (format false "unexpected `~a` after the value" c))))))))
+        (close s)
+        r)))
+  (pub defmethod to-string (self) string
+    "The JSON text of the value, with no whitespace. Panics on a `Float`
+   that is NaN or an infinity, which JSON has no number for."
+    (std::%internal::json-text self false))
+  (pub defmethod to-string-pretty (self) string
+    "`to-string`, laid out: each element of an array or an object on a line
+   of its own, indented by two spaces for each level."
+    (std::%internal::json-text self true))
+  (pub defmethod get (self (key string)) Option<Json>
+    "The value of the member `key` of an object (the first, when the key is
+   written twice). `None` for a key the object does not have, and for a
+   value that is no object."
+    (match self
+      ((Object ms)
+       (doiter (m (iter ms)) (when (equal m::0 key) (return-from get (Option::Some m::1))))
+       (Option::None))
+      (_ (Option::None))))
+  (pub defmethod at (self (i int)) Option<Json>
+    "The element `i` of an array. `None` for an index out of its range, and
+   for a value that is no array."
+    (match self
+      ((Array xs) (if (and (>= i 0) (< i (len xs))) (Option::Some (get xs i)) (Option::None)))
+      (_ (Option::None))))
+  (pub defmethod is-null (self) bool
+    "Whether the value is `null`."
+    (match self ((Null) true) (_ false)))
+  (pub defmethod as-bool (self) Option<bool>
+    "The value of a `Bool`."
+    (match self ((Bool b) (Option::Some b)) (_ (Option::None))))
+  (pub defmethod as-int (self) Option<int>
+    "The value of an `Int`."
+    (match self ((Int n) (Option::Some n)) (_ (Option::None))))
+  (pub defmethod as-f64 (self) Option<f64>
+    "The value of a `Float`, or of an `Int` as an `f64`."
+    (match self ((Float x) (Option::Some x)) ((Int n) (Option::Some (int->float n))) (_ (Option::None))))
+  (pub defmethod as-str (self) Option<string>
+    "The value of a `Str`."
+    (match self ((Str t) (Option::Some t)) (_ (Option::None))))
+  (pub defmethod as-array (self) Option<Vector<Json>>
+    "The elements of an `Array`."
+    (match self ((Array xs) (Option::Some xs)) (_ (Option::None))))
+  (pub defmethod as-object (self) Option<Vector<#{string Json}>>
+    "The members of an `Object`, in order."
+    (match self ((Object ms) (Option::Some ms)) (_ (Option::None))))
+  (pub defmethod field<T> (self (key string)) Result<T, JsonError> (:where (FromJson T))
+    "The member `key` of an object, read as a `T`: a `from-json` of a record
+   is written with it. A missing member is what `T` makes of `null` (an
+   `Option` makes `None` of it), and an error if `T` makes nothing of it."
+    (match self
+      ((Object _)
+       (match (get self key)
+         ((Some v)
+          (match (T::from-json v)
+            ((Ok x) (Result::Ok x))
+            ((Err e) (std::%internal::json-inside (format false "~s" key) e))))
+         ((None)
+          (match (T::from-json (Json::Null))
+            ((Ok x) (Result::Ok x))
+            ((Err _) (Result::Err (JsonError::JsonError (format false "missing member ~s" key))))))))
+      (_ (std::%internal::json-mismatch "an object" self)))))
+(impl print-object Json
+  (defmethod print-object (self (escape bool)) string (std::%internal::json-text self false)))
+
+(impl ToJson Json (defmethod to-json (self) Json self))
+(impl ToJson bool (defmethod to-json (self) Json (Json::Bool self)))
+(impl ToJson int (defmethod to-json (self) Json (Json::Int self)))
+(impl ToJson f64 (defmethod to-json (self) Json (Json::Float self)))
+(impl ToJson string (defmethod to-json (self) Json (Json::Str self)))
+(impl<T> ToJson Vector<T> (:where (ToJson T))
+  (defmethod to-json (self) Json
+    (let ((out (the Vector<Json> (Vector::new))))
+      (doiter (x (iter self)) (push out (to-json x)))
+      (Json::Array out))))
+(impl<T> ToJson Option<T> (:where (ToJson T))
+  (defmethod to-json (self) Json
+    (match self ((Some x) (to-json x)) ((None) (Json::Null)))))
+
+(impl FromJson Json (defmethod from-json ((j Json)) Result<Json, JsonError> (Result::Ok j)))
+(impl FromJson bool
+  (defmethod from-json ((j Json)) Result<bool, JsonError>
+    (match j ((Bool b) (Result::Ok b)) (_ (std::%internal::json-mismatch "a boolean" j)))))
+(impl FromJson int
+  (defmethod from-json ((j Json)) Result<int, JsonError>
+    (match j ((Int n) (Result::Ok n)) (_ (std::%internal::json-mismatch "an integer" j)))))
+(impl FromJson f64
+  (defmethod from-json ((j Json)) Result<f64, JsonError>
+    (match j
+      ((Float x) (Result::Ok x))
+      ((Int n) (Result::Ok (int->float n)))
+      (_ (std::%internal::json-mismatch "a number" j)))))
+(impl FromJson string
+  (defmethod from-json ((j Json)) Result<string, JsonError>
+    (match j ((Str t) (Result::Ok t)) (_ (std::%internal::json-mismatch "a string" j)))))
+(impl<T> FromJson Vector<T> (:where (FromJson T))
+  (defmethod from-json ((j Json)) Result<Vector<T>, JsonError>
+    (match j
+      ((Array xs)
+       (let ((out (the Vector<T> (Vector::new))) (i 0))
+         (doiter (x (iter xs))
+           (match (T::from-json x)
+             ((Ok v) (push out v))
+             ((Err e) (return-from from-json (std::%internal::json-inside (format false "[~a]" i) e))))
+           (setf i (+ i 1)))
+         (Result::Ok out)))
+      (_ (std::%internal::json-mismatch "an array" j)))))
+(impl<T> FromJson Option<T> (:where (FromJson T))
+  (defmethod from-json ((j Json)) Result<Option<T>, JsonError>
+    (match j
+      ((Null) (Result::Ok (Option::None)))
+      (_ (match (T::from-json j)
+           ((Ok v) (Result::Ok (Option::Some v)))
+           ((Err e) (Result::Err e))))))))
+
+
+;; ---------------------------------------------------------------------------
+;; Base64 (RFC 4648): bytes -- a `Vector<int>` of 0..255, the shape
+;; `string->utf8` gives -- to text and back. The standard alphabet ends in
+;; `+` and `/`, the URL-safe one in `-` and `_`; padding with `=` is on unless
+;; turned off. Decoding is strict: a character outside the alphabet, padding
+;; in the wrong amount or place, and a last digit whose unused bits are not
+;; zero are all errors, so one byte string has one text.
+
+(module encoding
+(pub defenum Base64Error
+  "Why a text is not Base64."
+  (Base64Error string))
+(impl Error Base64Error
+  (defmethod message (self) string (match self ((Base64Error m) m))))
+(impl print-object Base64Error
+  (defmethod print-object (self (escape bool)) string (std::%internal::error-print-object self escape "base64error"))))
+
+(module %internal (pub defun base64-digit ((n int) (url bool)) char
+  (cond
+    ((< n 26) (int->char (+ 65 n)))
+    ((< n 52) (int->char (+ 71 n)))
+    ((< n 62) (int->char (- n 4)))
+    ((= n 62) (if url #\- #\+))
+    (:else (if url #\_ #\/)))))
+
+(module %internal (pub defun base64-value ((c char) (url bool)) Option<int>
+  (let ((n (char->int c)))
+    (cond
+      ((and (>= n 65) (<= n 90)) (Option::Some (- n 65)))
+      ((and (>= n 97) (<= n 122)) (Option::Some (- n 71)))
+      ((and (>= n 48) (<= n 57)) (Option::Some (+ n 4)))
+      ((= n (if url 45 43)) (Option::Some 62))
+      ((= n (if url 95 47)) (Option::Some 63))
+      (:else (Option::None))))))
+
+(module %internal (pub defun base64-fail<T> ((what string)) Result<T, std::encoding::Base64Error>
+  (Result::Err (std::encoding::Base64Error::Base64Error what))))
+
+(module encoding
+(pub defun base64-encode ((bytes Vector<int>) &key (url bool false) (pad bool true)) string
+  "`bytes` as Base64 text. `:url true` uses the URL-safe alphabet (`-` and
+   `_` for `+` and `/`); `:pad false` leaves out the `=` that make the length
+   a multiple of 4. An element outside 0..255 panics."
+  (doiter (b (iter bytes))
+    (when (or (< b 0) (> b 255)) (panic (format false "base64-encode: ~a is not a byte (0 to 255)" b))))
+  (let ((out (make-string-output-stream)) (n (len bytes)) (i 0))
+    (while (< i n)
+      (let ((k (if (< (- n i) 3) (- n i) 3)))
+        (let ((w (+ (* (get bytes i) 65536)
+                    (if (>= k 2) (* (get bytes (+ i 1)) 256) 0)
+                    (if (>= k 3) (get bytes (+ i 2)) 0))))
+          (write-char out (std::%internal::base64-digit (truncate w 262144) url))
+          (write-char out (std::%internal::base64-digit (mod (truncate w 4096) 64) url))
+          (if (>= k 2) (write-char out (std::%internal::base64-digit (mod (truncate w 64) 64) url)) (when pad (write-char out #\=)))
+          (if (>= k 3) (write-char out (std::%internal::base64-digit (mod w 64) url)) (when pad (write-char out #\=)))))
+      (setf i (+ i 3)))
+    (get-output-stream-string out)))
+
+(pub defun base64-decode ((text string) &key (url bool false) (pad bool true)) Result<Vector<int>, Base64Error>
+  "The bytes the Base64 `text` stands for. `:url` and `:pad` say which form
+   is expected, as for `base64-encode`; the other form is an error, and so
+   is whitespace."
+  (let ((vals (the Vector<int> (Vector::new))) (in (make-string-input-stream text)) (col 0) (pads 0))
+    (loop
+      (setf col (+ col 1))
+      (match (read-char in)
+        ((None) (return))
+        ((Some #\=) (setf pads (+ pads 1)) ())
+        ((Some c)
+         (when (> pads 0)
+           (close in)
+           (return-from base64-decode (std::%internal::base64-fail (format false "`~a` after the padding at column ~a" c col))))
+         (match (std::%internal::base64-value c url)
+           ((Some v) (push vals v))
+           ((None)
+            (close in)
+            (return-from base64-decode (std::%internal::base64-fail (format false "`~a` is not a Base64 digit at column ~a" c col))))))))
+    (close in)
+    (let ((n (len vals)))
+      (let ((tail (mod n 4)))
+        (when (= tail 1) (return-from base64-decode (std::%internal::base64-fail "the text ends one digit into a group of four, which no byte string gives")))
+        (if pad
+            (let ((wanted (if (= tail 0) 0 (- 4 tail))))
+              (unless (= pads wanted)
+                (return-from base64-decode (std::%internal::base64-fail (format false "expected ~a `=` at the end, found ~a" wanted pads)))))
+            (when (> pads 0) (return-from base64-decode (std::%internal::base64-fail "padding, which `:pad false` does not take"))))
+        (let ((out (the Vector<int> (Vector::new))) (i 0))
+          (while (< i n)
+            (let ((k (if (< (- n i) 4) (- n i) 4)))
+              (let ((w (+ (* (get vals i) 262144) (* (get vals (+ i 1)) 4096)
+                          (if (>= k 3) (* (get vals (+ i 2)) 64) 0)
+                          (if (>= k 4) (get vals (+ i 3)) 0))))
+                (push out (truncate w 65536))
+                (if (>= k 3)
+                    (push out (mod (truncate w 256) 256))
+                    (unless (= (mod w 65536) 0) (return-from base64-decode (std::%internal::base64-fail "the last digit has bits no byte uses"))))
+                (if (>= k 4)
+                    (push out (mod w 256))
+                    (when (and (= k 3) (/= (mod w 256) 0)) (return-from base64-decode (std::%internal::base64-fail "the last digit has bits no byte uses"))))))
+            (setf i (+ i 4)))
+          (Result::Ok out)))))))
+
+
+;; ---------------------------------------------------------------------------
+;; Digests: SHA-256 (FIPS 180-4), SHA-1 and MD5 (RFC 1321), over bytes as
+;; `Vector<int>`. Written over `u32`, whose arithmetic wraps at 32 bits (as
+;; these algorithms need) and whose right shift is logical.
+
+(module %internal (pub defun hash-pad ((bytes Vector<int>) (big-endian bool) (who string)) Vector<int>
+  (let ((m (the Vector<int> (Vector::new))) (bits (* 8 (len bytes))))
+    (doiter (b (iter bytes))
+      (when (or (< b 0) (> b 255)) (panic (format false "~a: ~a is not a byte (0 to 255)" who b)))
+      (push m b))
+    (push m 128)
+    (while (/= (mod (len m) 64) 56) (push m 0))
+    (dotimes (i 8) (push m (mod (ash bits (* -8 (if big-endian (- 7 i) i))) 256)))
+    m)))
+
+(module %internal (pub defun hash-word-be ((m Vector<int>) (at int)) u32
+  (logior (ash (as u32 (get m at)) 24) (ash (as u32 (get m (+ at 1))) 16) (ash (as u32 (get m (+ at 2))) 8) (as u32 (get m (+ at 3))))))
+
+(module %internal (pub defun hash-word-le ((m Vector<int>) (at int)) u32
+  (logior (ash (as u32 (get m (+ at 3))) 24) (ash (as u32 (get m (+ at 2))) 16) (ash (as u32 (get m (+ at 1))) 8) (as u32 (get m at)))))
+
+(module %internal (pub defun u32-rotl ((x u32) (n int)) u32 (logior (ash x n) (ash x (- n 32)))))
+
+(module %internal (pub defun u32-rotr ((x u32) (n int)) u32 (logior (ash x (- n)) (ash x (- 32 n)))))
+
+(module %internal (pub defun hash-words-out ((ws Vector<u32>) (big-endian bool)) Vector<int>
+  (let ((out (the Vector<int> (Vector::new))))
+    (doiter (w (iter ws))
+      (dotimes (i 4)
+        (push out (as int (logand (ash w (* -8 (if big-endian (- 3 i) i))) (as u32 255))))))
+    out)))
+
+(module %internal (pub defun hash-u32s ((xs Vector<int>)) Vector<u32>
+  (let ((out (the Vector<u32> (Vector::new)))) (doiter (x (iter xs)) (push out (as u32 x))) out)))
+
+(module %internal (pub defun sha256-table () Vector<int>
+  #(#x428a2f98 #x71374491 #xb5c0fbcf #xe9b5dba5 #x3956c25b #x59f111f1 #x923f82a4 #xab1c5ed5
+    #xd807aa98 #x12835b01 #x243185be #x550c7dc3 #x72be5d74 #x80deb1fe #x9bdc06a7 #xc19bf174
+    #xe49b69c1 #xefbe4786 #x0fc19dc6 #x240ca1cc #x2de92c6f #x4a7484aa #x5cb0a9dc #x76f988da
+    #x983e5152 #xa831c66d #xb00327c8 #xbf597fc7 #xc6e00bf3 #xd5a79147 #x06ca6351 #x14292967
+    #x27b70a85 #x2e1b2138 #x4d2c6dfc #x53380d13 #x650a7354 #x766a0abb #x81c2c92e #x92722c85
+    #xa2bfe8a1 #xa81a664b #xc24b8b70 #xc76c51a3 #xd192e819 #xd6990624 #xf40e3585 #x106aa070
+    #x19a4c116 #x1e376c08 #x2748774c #x34b0bcb5 #x391c0cb3 #x4ed8aa4a #x5b9cca4f #x682e6ff3
+    #x748f82ee #x78a5636f #x84c87814 #x8cc70208 #x90befffa #xa4506ceb #xbef9a3f7 #xc67178f2)))
+
+(module hash
+(pub defun sha256 ((bytes Vector<int>)) Vector<int>
+  "The SHA-256 digest of `bytes`: 32 bytes."
+  (let ((m (std::%internal::hash-pad bytes true "sha256")) (k (std::%internal::hash-u32s (std::%internal::sha256-table)))
+        (h (std::%internal::hash-u32s #(#x6a09e667 #xbb67ae85 #x3c6ef372 #xa54ff53a #x510e527f #x9b05688c #x1f83d9ab #x5be0cd19)))
+        (w (Vector::filled 64 (as u32 0))) (off 0))
+    (while (< off (len m))
+      (dotimes (t 16) (set w t (std::%internal::hash-word-be m (+ off (* 4 t)))))
+      (let ((t 16))
+        (while (< t 64)
+          (let ((x (get w (- t 15))) (y (get w (- t 2))))
+            (set w t (+ (logxor (std::%internal::u32-rotr y 17) (std::%internal::u32-rotr y 19) (ash y -10)) (get w (- t 7))
+                        (logxor (std::%internal::u32-rotr x 7) (std::%internal::u32-rotr x 18) (ash x -3)) (get w (- t 16)))))
+          (setf t (+ t 1))))
+      (let ((a (get h 0)) (b (get h 1)) (c (get h 2)) (d (get h 3)) (e (get h 4)) (f (get h 5)) (g (get h 6)) (hh (get h 7)))
+        (dotimes (t 64)
+          (let ((t1 (+ hh (logxor (std::%internal::u32-rotr e 6) (std::%internal::u32-rotr e 11) (std::%internal::u32-rotr e 25)) (logxor (logand e f) (logand (lognot e) g)) (get k t) (get w t)))
+                (t2 (+ (logxor (std::%internal::u32-rotr a 2) (std::%internal::u32-rotr a 13) (std::%internal::u32-rotr a 22)) (logxor (logand a b) (logand a c) (logand b c)))))
+            (setf hh g) (setf g f) (setf f e) (setf e (+ d t1)) (setf d c) (setf c b) (setf b a) (setf a (+ t1 t2))))
+        (set h 0 (+ (get h 0) a)) (set h 1 (+ (get h 1) b)) (set h 2 (+ (get h 2) c)) (set h 3 (+ (get h 3) d))
+        (set h 4 (+ (get h 4) e)) (set h 5 (+ (get h 5) f)) (set h 6 (+ (get h 6) g)) (set h 7 (+ (get h 7) hh)))
+      (setf off (+ off 64)))
+    (std::%internal::hash-words-out h true))))
+
+(module hash
+(pub defun sha1 ((bytes Vector<int>)) Vector<int>
+  "The SHA-1 digest of `bytes`: 20 bytes. SHA-1 is broken for collisions; use it
+   only where an existing format asks for it (Git, older protocols)."
+  (let ((m (std::%internal::hash-pad bytes true "sha1"))
+        (h (std::%internal::hash-u32s #(#x67452301 #xEFCDAB89 #x98BADCFE #x10325476 #xC3D2E1F0)))
+        (w (Vector::filled 80 (as u32 0))) (off 0))
+    (while (< off (len m))
+      (dotimes (t 16) (set w t (std::%internal::hash-word-be m (+ off (* 4 t)))))
+      (let ((t 16))
+        (while (< t 80)
+          (set w t (std::%internal::u32-rotl (logxor (get w (- t 3)) (get w (- t 8)) (get w (- t 14)) (get w (- t 16))) 1))
+          (setf t (+ t 1))))
+      (let ((a (get h 0)) (b (get h 1)) (c (get h 2)) (d (get h 3)) (e (get h 4)))
+        (dotimes (t 80)
+          (let ((f (cond ((< t 20) (logior (logand b c) (logand (lognot b) d)))
+                         ((< t 40) (logxor b c d))
+                         ((< t 60) (logior (logand b c) (logand b d) (logand c d)))
+                         (:else (logxor b c d))))
+                (k (as u32 (cond ((< t 20) #x5A827999) ((< t 40) #x6ED9EBA1) ((< t 60) #x8F1BBCDC) (:else #xCA62C1D6)))))
+            (let ((tmp (+ (std::%internal::u32-rotl a 5) f e k (get w t))))
+              (setf e d) (setf d c) (setf c (std::%internal::u32-rotl b 30)) (setf b a) (setf a tmp))))
+        (set h 0 (+ (get h 0) a)) (set h 1 (+ (get h 1) b)) (set h 2 (+ (get h 2) c)) (set h 3 (+ (get h 3) d)) (set h 4 (+ (get h 4) e)))
+      (setf off (+ off 64)))
+    (std::%internal::hash-words-out h true))))
+
+(module %internal (pub defun md5-table () Vector<int>
+  #(#xd76aa478 #xe8c7b756 #x242070db #xc1bdceee #xf57c0faf #x4787c62a #xa8304613 #xfd469501
+    #x698098d8 #x8b44f7af #xffff5bb1 #x895cd7be #x6b901122 #xfd987193 #xa679438e #x49b40821
+    #xf61e2562 #xc040b340 #x265e5a51 #xe9b6c7aa #xd62f105d #x02441453 #xd8a1e681 #xe7d3fbc8
+    #x21e1cde6 #xc33707d6 #xf4d50d87 #x455a14ed #xa9e3e905 #xfcefa3f8 #x676f02d9 #x8d2a4c8a
+    #xfffa3942 #x8771f681 #x6d9d6122 #xfde5380c #xa4beea44 #x4bdecfa9 #xf6bb4b60 #xbebfbc70
+    #x289b7ec6 #xeaa127fa #xd4ef3085 #x04881d05 #xd9d4d039 #xe6db99e5 #x1fa27cf8 #xc4ac5665
+    #xf4292244 #x432aff97 #xab9423a7 #xfc93a039 #x655b59c3 #x8f0ccc92 #xffeff47d #x85845dd1
+    #x6fa87e4f #xfe2ce6e0 #xa3014314 #x4e0811a1 #xf7537e82 #xbd3af235 #x2ad7d2bb #xeb86d391)))
+
+(module %internal (pub defun md5-shifts () Vector<int>
+  #(7 12 17 22 7 12 17 22 7 12 17 22 7 12 17 22 5 9 14 20 5 9 14 20 5 9 14 20 5 9 14 20
+    4 11 16 23 4 11 16 23 4 11 16 23 4 11 16 23 6 10 15 21 6 10 15 21 6 10 15 21 6 10 15 21)))
+
+(module hash
+(pub defun md5 ((bytes Vector<int>)) Vector<int>
+  "The MD5 digest of `bytes`: 16 bytes. MD5 is broken for collisions; use it
+   only where an existing format asks for it."
+  (let ((m (std::%internal::hash-pad bytes false "md5")) (k (std::%internal::hash-u32s (std::%internal::md5-table))) (s (std::%internal::md5-shifts))
+        (h (std::%internal::hash-u32s #(#x67452301 #xefcdab89 #x98badcfe #x10325476)))
+        (x (Vector::filled 16 (as u32 0))) (off 0))
+    (while (< off (len m))
+      (dotimes (t 16) (set x t (std::%internal::hash-word-le m (+ off (* 4 t)))))
+      (let ((a (get h 0)) (b (get h 1)) (c (get h 2)) (d (get h 3)))
+        (dotimes (i 64)
+          (let ((f (cond ((< i 16) (logior (logand b c) (logand (lognot b) d)))
+                         ((< i 32) (logior (logand d b) (logand (lognot d) c)))
+                         ((< i 48) (logxor b c d))
+                         (:else (logxor c (logior b (lognot d))))))
+                (g (cond ((< i 16) i) ((< i 32) (mod (+ (* 5 i) 1) 16)) ((< i 48) (mod (+ (* 3 i) 5) 16)) (:else (mod (* 7 i) 16)))))
+            (let ((tmp d))
+              (setf d c) (setf c b)
+              (setf b (+ b (std::%internal::u32-rotl (+ a f (get k i) (get x g)) (get s i))))
+              (setf a tmp))))
+        (set h 0 (+ (get h 0) a)) (set h 1 (+ (get h 1) b)) (set h 2 (+ (get h 2) c)) (set h 3 (+ (get h 3) d)))
+      (setf off (+ off 64)))
+    (std::%internal::hash-words-out h false))))
+
+(module encoding
+(pub defun hex-encode ((bytes Vector<int>)) string
+  "`bytes` as lowercase hexadecimal, two digits a byte (`#(1 171)` is
+   `\"01ab\"`). An element outside 0..255 panics."
+  (let ((out (make-string-output-stream)))
+    (doiter (b (iter bytes))
+      (when (or (< b 0) (> b 255)) (panic (format false "hex-encode: ~a is not a byte (0 to 255)" b)))
+      (write-string out (format false "~(~2,'0x~)" b)))
+    (get-output-stream-string out))))
+
+;; ---------------------------------------------------------------------------
+;; HTTP/1.1 (RFC 9110, 9112) over the sockets: a client that follows
+;; redirects and reads both sized and chunked bodies, and a server that runs
+;; a handler in a task per connection. One exchange per connection: each side
+;; sends `Connection: close`, so there is no keep-alive to manage.
+;;
+;; Everything is read and written through the byte view of the socket. A
+;; body is bytes, which is what `Content-Length` counts; a header line is
+;; read as Latin-1, one character a byte, which is what HTTP's grammar allows
+;; and leaves no line that cannot be read.
+
+(module http
+(pub defenum HttpError
+  "Why an exchange failed: the connection, or a message that is not HTTP."
+  (HttpError string))
+(impl Error HttpError
+  (defmethod message (self) string (match self ((HttpError m) m))))
+(impl print-object HttpError
+  (defmethod print-object (self (escape bool)) string (std::%internal::error-print-object self escape "httperror")))
+(pub defstruct Request
+  "A request: its method, its target (the path and query), its headers in
+   the order they were written, and its body."
+  (pub method string) (pub target string) (pub headers Vector<#{string string}>) (pub body Vector<int>))
+(pub defstruct Response
+  "A response: its status, its reason phrase, its headers in the order they
+   were written, and its body."
+  (pub status int) (pub reason string) (pub headers Vector<#{string string}>) (pub body Vector<int>)))
+
+(module %internal (pub defstruct HttpUrl (tls bool) (host string) (port int) (target string)))
+
+(module %internal (pub defun http-fail<T> ((what string)) Result<T, std::http::HttpError>
+  (Result::Err (std::http::HttpError::HttpError what))))
+
+;; The value of the header `name` (names are case-insensitive): the first.
+(module %internal (pub defun http-header ((headers Vector<#{string string}>) (name string)) Option<string>
+  (doiter (h (iter headers)) (when (equalp h::0 name) (return-from http-header (Option::Some h::1))))
+  (Option::None)))
+
+;; A line up to its LF, without the LF or the CR before it, one character a
+;; byte. `None` at the end of the input before any byte of it.
+(module %internal (pub defun http-read-line ((b socket-byte-stream)) Option<string>
+  (let ((out (make-string-output-stream)) (any false))
+    (loop
+      (match (read-byte b)
+        ((None) (return))
+        ((Some 10) (setf any true) (return))
+        ((Some 13) (setf any true) ())
+        ((Some x) (setf any true) (write-char out (int->char x)))))
+    (let ((line (get-output-stream-string out)))
+      (if any (Option::Some line) (Option::None))))))
+
+(module %internal (pub defun http-read-headers ((b socket-byte-stream)) Result<Vector<#{string string}>, std::http::HttpError>
+  (let ((headers (the Vector<#{string string}> (Vector::new))))
+    (loop
+      (match (%internal::http-read-line b)
+        ((None) (return-from http-read-headers (%internal::http-fail "the connection closed inside the headers")))
+        ((Some line)
+         (when (equal line "") (return-from http-read-headers (Result::Ok headers)))
+         (match (search line ":")
+           ((Some i) (push headers (tuple (std::string::trim (substring line 0 i)) (std::string::trim (substring line (+ i 1) (length line))))))
+           ((None) (return-from http-read-headers (%internal::http-fail (format false "a header line without `:`: ~s" line))))))))))
+)
+(module %internal (pub defun http-read-exactly ((b socket-byte-stream) (n int) (into Vector<int>)) Result<(), std::http::HttpError>
+  (let ((left n))
+    (while (> left 0)
+      (match (read-byte b)
+        ((Some x) (push into x) (setf left (- left 1)))
+        ((None) (return-from http-read-exactly (%internal::http-fail (format false "the connection closed ~a byte(s) short of the body" left))))))
+    (Result::Ok ()))))
+
+;; `Transfer-Encoding: chunked`: a hexadecimal size line (an extension after
+;; `;` ignored), that many bytes and a line end, again until a size of 0;
+;; then trailers, read as headers and dropped.
+(module %internal (pub defun http-read-chunked ((b socket-byte-stream)) Result<Vector<int>, std::http::HttpError>
+  (let ((out (the Vector<int> (Vector::new))))
+    (loop
+      (match (%internal::http-read-line b)
+        ((None) (return-from http-read-chunked (%internal::http-fail "the connection closed inside a chunked body")))
+        ((Some line)
+         (let ((digits (std::string::trim (match (search line ";") ((Some i) (substring line 0 i)) ((None) line)))))
+           (match (std::num::parse-int digits :radix 16)
+             ((Err _) (return-from http-read-chunked (%internal::http-fail (format false "a chunk size that is not hexadecimal: ~s" line))))
+             ((Ok 0)
+              (match (%internal::http-read-headers b)
+                ((Ok _) (return-from http-read-chunked (Result::Ok out)))
+                ((Err e) (return-from http-read-chunked (Result::Err e)))))
+             ((Ok n)
+              (match (%internal::http-read-exactly b n out)
+                ((Err e) (return-from http-read-chunked (Result::Err e)))
+                ((Ok _) (%internal::http-read-line b) ())))))))))))
+
+;; A body: chunked, sized by `Content-Length`, or (`to-end`, a response
+;; that says neither) everything up to the end of the connection.
+(module %internal (pub defun http-read-body ((b socket-byte-stream) (headers Vector<#{string string}>) (to-end bool)) Result<Vector<int>, std::http::HttpError>
+  (match (%internal::http-header headers "Transfer-Encoding")
+    ((Some te)
+     (if (equalp (std::string::trim te) "chunked")
+         (%internal::http-read-chunked b)
+         (%internal::http-fail (format false "a transfer coding this client does not read: ~s" te))))
+    ((None)
+     (match (%internal::http-header headers "Content-Length")
+       ((Some n)
+        (match (std::num::parse-int n)
+          ((Ok k)
+           (if (< k 0)
+               (%internal::http-fail (format false "a negative Content-Length: ~s" n))
+               (let ((out (the Vector<int> (Vector::new))))
+                 (match (%internal::http-read-exactly b k out)
+                   ((Ok _) (Result::Ok out))
+                   ((Err e) (Result::Err e))))))
+          ((Err _) (%internal::http-fail (format false "a Content-Length that is not a number: ~s" n)))))
+       ((None)
+        (let ((out (the Vector<int> (Vector::new))))
+          (when to-end
+            (loop (match (read-byte b) ((Some x) (push out x)) ((None) (return)))))
+          (Result::Ok out))))))))
+
+;; A start line, the headers, `Content-Length` and `Connection: close`, and
+;; the body, sent in one write.
+(module %internal (pub defun http-write-message ((b socket-byte-stream) (start string) (headers Vector<#{string string}>) (body Vector<int>) (sized bool)) ()
+  (let ((head (make-string-output-stream)) (out (the Vector<int> (Vector::new))))
+    (write-string head start)
+    (write-string head "\r\n")
+    (doiter (h (iter headers)) (write-string head (format false "~a: ~a\r\n" h::0 h::1)))
+    (when sized (write-string head (format false "Content-Length: ~a\r\n" (len body))))
+    (write-string head "Connection: close\r\n\r\n")
+    (doiter (x (iter (std::string::string->utf8 (get-output-stream-string head)))) (push out x))
+    (doiter (x (iter body)) (push out x))
+    (write-sequence b out)
+    (finish-output b))))
+
+(module %internal (pub defun http-reason ((status int)) string
+  (case status
+    (100 "Continue") (101 "Switching Protocols")
+    (200 "OK") (201 "Created") (202 "Accepted") (204 "No Content") (206 "Partial Content")
+    (301 "Moved Permanently") (302 "Found") (303 "See Other") (304 "Not Modified") (307 "Temporary Redirect") (308 "Permanent Redirect")
+    (400 "Bad Request") (401 "Unauthorized") (403 "Forbidden") (404 "Not Found") (405 "Method Not Allowed") (408 "Request Timeout")
+    (409 "Conflict") (410 "Gone") (411 "Length Required") (413 "Content Too Large") (415 "Unsupported Media Type") (429 "Too Many Requests")
+    (500 "Internal Server Error") (501 "Not Implemented") (502 "Bad Gateway") (503 "Service Unavailable") (504 "Gateway Timeout")
+    (:else ""))))
+
+(module %internal (pub defun http-parse-url ((s string)) Result<HttpUrl, std::http::HttpError>
+  (let ((tls (and (>= (length s) 8) (equalp (substring s 0 8) "https://")))
+        (plain (and (>= (length s) 7) (equalp (substring s 0 7) "http://"))))
+    (if (not (or tls plain))
+        (%internal::http-fail (format false "not an http:// or https:// URL: ~s" s))
+        (let ((rest (substring s (if tls 8 7) (length s))))
+          (let ((slash (match (search rest "/") ((Some i) i) ((None) (length rest)))))
+            (let ((authority (substring rest 0 slash))
+                  (target (if (= slash (length rest)) "/" (substring rest slash (length rest)))))
+              (if (equal authority "")
+                  (%internal::http-fail (format false "a URL without a host: ~s" s))
+                  (match (search authority ":")
+                    ((Some i)
+                     (match (std::num::parse-int (substring authority (+ i 1) (length authority)))
+                       ((Ok port) (Result::Ok (make-instance 'HttpUrl :tls tls :host (substring authority 0 i) :port port :target target)))
+                       ((Err _) (%internal::http-fail (format false "a port that is not a number: ~s" s)))))
+                    ((None) (Result::Ok (make-instance 'HttpUrl :tls tls :host authority :port (if tls 443 80) :target target))))))))))))
+
+;; Where a redirect's `Location` leads from `base`: a URL of its own, a path
+;; on the same server, or a path relative to `base`'s.
+(module %internal (pub defun http-resolve ((base HttpUrl) (location string)) Result<HttpUrl, std::http::HttpError>
+  (cond
+    ((or (and (>= (length location) 7) (equalp (substring location 0 7) "http://"))
+         (and (>= (length location) 8) (equalp (substring location 0 8) "https://")))
+     (%internal::http-parse-url location))
+    ((and (> (length location) 0) (equal (ref location 0) #\/))
+     (Result::Ok (make-instance 'HttpUrl :tls base::tls :host base::host :port base::port :target location)))
+    (:else
+     (let ((path (match (search base::target "?") ((Some i) (substring base::target 0 i)) ((None) base::target))))
+       (let ((dir (let ((last 0) (i 0))
+                    (while (< i (length path)) (when (equal (ref path i) #\/) (setf last i)) (setf i (+ i 1)))
+                    (substring path 0 (+ last 1)))))
+         (Result::Ok (make-instance 'HttpUrl :tls base::tls :host base::host :port base::port :target (append dir location)))))))))
+
+;; One exchange with `u`.
+(module %internal (pub defun http-exchange ((method string) (u HttpUrl) (headers Vector<#{string string}>) (body Vector<int>) (timeout f64) (ca-file Option<string>)) Result<std::http::Response, std::http::HttpError>
+  (let ((connected (if u::tls
+                       (match ca-file
+                         ((Some f) (std::net::tls-connect u::host u::port :timeout timeout :ca-file f))
+                         ((None) (std::net::tls-connect u::host u::port :timeout timeout)))
+                       (std::net::tcp-connect u::host u::port :timeout timeout))))
+    (match connected
+      ((Err e) (%internal::http-fail (message e)))
+      ((Ok c)
+       (let ((b (std::net::byte-stream-of c))
+             (all (the Vector<#{string string}> (Vector::new))))
+         (push all (tuple "Host" (if (= u::port (if u::tls 443 80)) u::host (format false "~a:~a" u::host u::port))))
+         (push all (tuple "User-Agent" "typelisp"))
+         (doiter (h (iter headers)) (push all h))
+         (%internal::http-write-message b (format false "~a ~a HTTP/1.1" method u::target) all body
+                                        (or (> (len body) 0) (equal method "POST") (equal method "PUT") (equal method "PATCH")))
+         (let ((r (match (%internal::http-read-line b)
+                    ((None) (%internal::http-fail "the server closed the connection without a response"))
+                    ((Some line)
+                     (let ((parts (split line " ")))
+                       (match (if (>= (len parts) 2) (std::num::parse-int (get parts 1)) (std::num::parse-int ""))
+                         ((Err _) (%internal::http-fail (format false "a status line that is not HTTP: ~s" line)))
+                         ((Ok status)
+                          (let ((reason (if (> (len parts) 2) (substring line (+ (length (get parts 0)) (length (get parts 1)) 2) (length line)) "")))
+                            (match (%internal::http-read-headers b)
+                              ((Err e) (Result::Err e))
+                              ((Ok hs)
+                               (let ((no-body (or (equal method "HEAD") (= status 204) (= status 304) (< status 200))))
+                                 (match (if no-body (Result::Ok (the Vector<int> (Vector::new))) (%internal::http-read-body b hs true))
+                                   ((Err e) (Result::Err e))
+                                   ((Ok bytes) (Result::Ok (make-instance 'std::http::Response :status status :reason reason :headers hs :body bytes)))))))))))))))
+           (close c)
+           r)))))))
+
+(module http
+(impl Request
+  (pub defmethod header (self (name string)) Option<string>
+    "The value of the header `name` (in any case); the first, if there are several."
+    (std::%internal::http-header self::headers name))
+  (pub defmethod text (self) Option<string>
+    "The body as UTF-8 text; `None` if it is not UTF-8."
+    (std::string::utf8->string self::body))
+  (pub defmethod body-json (self) Result<std::json::Json, std::json::JsonError>
+    "The body read as JSON."
+    (match (std::string::utf8->string self::body)
+      ((Some t) (std::json::Json::parse t))
+      ((None) (Result::Err (std::json::JsonError::JsonError "the body is not UTF-8"))))))
+(impl Response
+  (pub defmethod new ((status int) (text string)) Response
+    "A response with the `status`, its usual reason phrase, and `text` as a
+   `text/plain` body in UTF-8."
+    (let ((hs (the Vector<#{string string}> (Vector::new))))
+      (push hs (tuple "Content-Type" "text/plain; charset=utf-8"))
+      (make-instance 'Response :status status :reason (std::%internal::http-reason status) :headers hs :body (std::string::string->utf8 text))))
+  (pub defmethod json ((status int) (value std::json::Json)) Response
+    "A response with the `status`, its usual reason phrase, and `value` as an
+   `application/json` body."
+    (let ((hs (the Vector<#{string string}> (Vector::new))))
+      (push hs (tuple "Content-Type" "application/json"))
+      (make-instance 'Response :status status :reason (std::%internal::http-reason status) :headers hs :body (std::string::string->utf8 (to-string value)))))
+  (pub defmethod add-header (self (name string) (value string)) Response
+    "Add the header `name: value`, and answer the response."
+    (push self::headers (tuple name value))
+    self)
+  (pub defmethod header (self (name string)) Option<string>
+    "The value of the header `name` (in any case); the first, if there are several."
+    (std::%internal::http-header self::headers name))
+  (pub defmethod text (self) Option<string>
+    "The body as UTF-8 text; `None` if it is not UTF-8."
+    (std::string::utf8->string self::body))
+  (pub defmethod body-json (self) Result<std::json::Json, std::json::JsonError>
+    "The body read as JSON."
+    (match (std::string::utf8->string self::body)
+      ((Some t) (std::json::Json::parse t))
+      ((None) (Result::Err (std::json::JsonError::JsonError "the body is not UTF-8"))))))
+(impl print-object Request
+  (defmethod print-object (self (escape bool)) string (format false "#<request ~a ~a>" self::method self::target)))
+(impl print-object Response
+  (defmethod print-object (self (escape bool)) string (format false "#<response ~a ~a>" self::status self::reason)))
+)
+
+;; One connection on the server side: a request, the handler's response, and
+;; the connection closed. A request that is not HTTP is answered `400`.
+(module %internal (pub defun http-serve-connection ((c socket-stream) (handler (fn (std::http::Request) std::http::Response))) ()
+  (let ((b (std::net::byte-stream-of c)))
+    (let ((answer (match (%internal::http-read-line b)
+                    ((None) (Option::None))
+                    ((Some line)
+                     (let ((parts (split line " ")))
+                       (if (/= (len parts) 3)
+                           (Option::Some (std::http::Response::new 400 (format false "not an HTTP request line: ~s\n" line)))
+                           (match (%internal::http-read-headers b)
+                             ((Err e) (Option::Some (std::http::Response::new 400 (format false "~a\n" (message e)))))
+                             ((Ok hs)
+                              (match (%internal::http-read-body b hs false)
+                                ((Err e) (Option::Some (std::http::Response::new 400 (format false "~a\n" (message e)))))
+                                ((Ok body)
+                                 (Option::Some (handler (make-instance 'std::http::Request :method (get parts 0) :target (get parts 1) :headers hs :body body)))))))))))))
+      (match answer
+        ((Some r) (%internal::http-write-message b (format false "HTTP/1.1 ~a ~a" r::status r::reason) r::headers r::body true))
+        ((None) ()))
+      (close c)))))
+
+(module http
+
+(pub defun http-request ((method string) (url string) &key (headers Vector<#{string string}> (Vector::new)) (body Vector<int> (Vector::new))
+                         (timeout f64 30.0) (redirects int 10) (ca-file string)) Result<Response, HttpError>
+  "Send a request and answer the response. `url` is `http://` or `https://`.
+   A redirect (301, 302, 303, 307, 308) is followed up to `redirects` times;
+   after a 303, and after a 301 or 302 of a `POST`, the next request is a
+   `GET` without the body, as browsers do. `timeout` is for connecting.
+   `ca-file` is a PEM file of the certificates an `https` server's is
+   checked against, in place of the system's."
+  (match (std::%internal::http-parse-url url)
+    ((Err e) (Result::Err e))
+    ((Ok u)
+     (let ((m method) (b body) (at u) (left redirects))
+       (loop
+         (match (std::%internal::http-exchange m at headers b timeout ca-file)
+           ((Err e) (return (Result::Err e)))
+           ((Ok r)
+            (if (and (or (= r::status 301) (= r::status 302) (= r::status 303) (= r::status 307) (= r::status 308))
+                     (is-some (header r "Location")))
+                (progn
+                  (when (<= left 0) (return (std::%internal::http-fail (format false "more than ~a redirects" redirects))))
+                  (setf left (- left 1))
+                  (match (std::%internal::http-resolve at (unwrap (header r "Location")))
+                    ((Err e) (return (Result::Err e)))
+                    ((Ok next) (setf at next)))
+                  (when (or (= r::status 303) (and (equal m "POST") (or (= r::status 301) (= r::status 302))))
+                    (setf m "GET")
+                    (setf b (Vector::new))))
+                (return (Result::Ok r))))))))))
+
+(pub defun http-get ((url string)) Result<Response, HttpError>
+  "`GET` `url`, as `http-request` does."
+  (http-request "GET" url))
+
+(pub defun http-post ((url string) (text string) &key (content-type string "text/plain; charset=utf-8")) Result<Response, HttpError>
+  "`POST` `text` (sent as UTF-8) to `url`, with the header `Content-Type:
+   content-type`, as `http-request` does."
+  (let ((hs (the Vector<#{string string}> (Vector::new))))
+    (push hs (tuple "Content-Type" content-type))
+    (http-request "POST" url :headers hs :body (std::string::string->utf8 text))))
+
+(pub defun http-serve-on ((l socket-listener) (handler (fn (Request) Response))) HttpError
+  "Serve on the listener `l`: each connection in a task of its own, one
+   request on it answered by `handler`. Answers only when `accept` fails
+   (as it does once `l` is closed), with why."
+  (loop
+    (match (accept l)
+      ((Ok c) (task (std::%internal::http-serve-connection c handler)))
+      ((Err e) (return (HttpError::HttpError (message e)))))))
+
+(pub defun http-serve ((host string) (port int) (handler (fn (Request) Response))) HttpError
+  "`http-serve-on` a listener on `host` and `port` (`tcp-listen`'s)."
+  (match (std::net::tcp-listen host port)
+    ((Ok l) (http-serve-on l handler))
+    ((Err e) (HttpError::HttpError (message e))))))
 "##;
 
 /// Read, check, and `exec` [`SOURCE`] against `heap`/`chk`/`interp`,

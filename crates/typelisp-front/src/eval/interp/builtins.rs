@@ -120,6 +120,16 @@ impl Interp {
             wk::F_STREAM_AT_LINE_START | wk::F_STREAM_CLOSE | wk::F_STREAM_DESCRIBE | wk::F_STREAM_FINISH_OUTPUT | wk::F_STREAM_INPUT_P | wk::F_STREAM_LISTEN | wk::F_STREAM_OPEN_P | wk::F_STREAM_OUTPUT_P | wk::F_STREAM_POSITION | wk::F_STREAM_READ_BYTE | wk::F_STREAM_READ_CHAR | wk::F_STREAM_STDERR | wk::F_STREAM_STDIN | wk::F_STREAM_STDOUT | wk::F_STREAM_STRING_INPUT | wk::F_STREAM_STRING_OUTPUT | wk::F_STREAM_TAKE_OUTPUT_STRING | wk::F_STREAM_UNREAD_CHAR | wk::F_STREAM_WRITE_BYTE | wk::F_STREAM_WRITE_STRING => {
                 self.eval_stream_builtin(heap, name, args)
             }
+            // Child processes, beside the sockets in the same table.
+            wk::F_PROCESS_ID | wk::F_PROCESS_KILL | wk::F_PROCESS_SPAWN | wk::F_PROCESS_WAIT_FINISH => {
+                #[cfg(not(target_family = "wasm"))]
+                return Some(match typelisp_rt_posix::process_builtin::process_builtin(heap, name, args)? {
+                    Ok(v) => Ok(v),
+                    Err(e) => Err(EvalError::Internal(e)),
+                });
+                #[cfg(target_family = "wasm")]
+                return Some(Err(EvalError::Panic(format!("{}: WebAssembly has no processes", name.name()))));
+            }
             // The sockets. `net-wait` never arrives here: `finish_call`
             // intercepts it, as it does `sleep`, because it stops the task.
             wk::F_NET_ACCEPT | wk::F_NET_BUFFERED_P | wk::F_NET_CONNECT_BEGIN | wk::F_NET_CONNECT_FINISH | wk::F_NET_FILL | wk::F_NET_FLUSH | wk::F_NET_LISTEN | wk::F_NET_LOCAL_ADDRESS | wk::F_NET_PEER_ADDRESS | wk::F_NET_PEER_SUBJECT | wk::F_NET_POP_BYTE | wk::F_NET_POP_CHAR | wk::F_NET_PUSH_BYTE | wk::F_NET_PUSH_STRING | wk::F_NET_RESOLVE_BEGIN | wk::F_NET_RESOLVE_FINISH | wk::F_NET_SERVER_NAME | wk::F_NET_SET_KEEPALIVE | wk::F_NET_SET_KEEPALIVE_PERIOD | wk::F_NET_SET_NODELAY | wk::F_NET_SHUTDOWN_WRITE | wk::F_NET_SOCKET_ERROR | wk::F_NET_TLS_ADD_CERTIFICATE | wk::F_NET_TLS_HANDSHAKE | wk::F_NET_TLS_LISTEN | wk::F_NET_TLS_START | wk::F_NET_UDP_BIND | wk::F_NET_UDP_LAST_SENDER | wk::F_NET_UDP_RECV | wk::F_NET_UDP_SEND_TO | wk::F_NET_UNIX_CONNECT | wk::F_NET_UNIX_LISTEN | wk::F_NET_WAIT | wk::F_NET_WAIT_FOR => {
