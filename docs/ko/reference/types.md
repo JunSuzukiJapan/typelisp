@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
+<!-- translated-from: docs/ja/reference/types.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
 # 타입 목록
 
 typelisp에 있는 타입과 각 타입이 구현하는 표준 트레이트. 타입 쓰는 법은
@@ -74,6 +74,7 @@ typelisp에 있는 타입과 각 타입이 구현하는 표준 트레이트. 타
 | `Regex` `RegexMatch` `Captures` | 정규 표현식 | [정규 표현식](functions/regex.md#1-타입) |
 | `Command` `Child` `Stdio` `ExitStatus` `ProcessOutput` `pipe-stream` `pipe-byte-stream` | 외부 프로세스 | [외부 프로세스](functions/process.md#1-타입) |
 | `Json` | JSON 값 | [JSON](functions/json.md#1-타입) |
+| `Request` `Response` | HTTP의 요청과 응답 | [HTTP](functions/http.md#1-타입) |
 | `ReadOutcome` | `read-sexpr`의 결과. `Datum` / `Eof` | [스트림](functions/streams-files.md#6-제네릭-함수와-파일-조작) |
 | `universal-time` `internal-time` `decoded-time` | 시간 | [시간](functions/system.md#1-시간) |
 | `heap-info` | 힙의 현재 상태 | [구현 도구](functions/system.md#51-heap-info의-필드) |
@@ -95,6 +96,7 @@ typelisp에 있는 타입과 각 타입이 구현하는 표준 트레이트. 타
 | `JsonError` | `Json::parse` / `read-json` / `from-json` |
 | `TimeParseError` | `parse-rfc3339` |
 | `Base64Error` | `base64-decode` |
+| `HttpError` | `http-request` / `http-get` / `http-post` / `http-serve` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

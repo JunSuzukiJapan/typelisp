@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
 # Option, Result, dan Tipe Kesalahan
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -97,10 +97,11 @@ mewakili kesalahan terpisah untuk setiap tujuan, dan masing-masing mengimplement
 | `JsonError` | `Json::parse` / `read-json` / `from-json` ([JSON](json.md)) |
 | `TimeParseError` | `parse-rfc3339` ([Tanggal dan waktu sebagai teks](system.md#21-tanggal-dan-waktu-sebagai-teks)) |
 | `Base64Error` | `base64-decode` ([Base64](encoding.md)) |
+| `HttpError` | `http-request` / `http-get` / `http-post` / `http-serve` ([HTTP](http.md)) |
 | `SimpleError` | `(SimpleError::new msg)` / `(simple-error msg)`. `simple-error` pada CL: pilihan bawaan ketika Anda hanya ingin menyatakan apa yang terjadi |
 | `WrappedError` | `(wrap-error msg cause)`. Tipe yang membawa pesan Anda sendiri dan penyebabnya; inilah alasan trait `Error` memiliki `source` |
 
-`ParseIntError` sampai `Base64Error` masing-masing adalah "enum dengan satu varian yang menyimpan satu
+`ParseIntError` sampai `HttpError` masing-masing adalah "enum dengan satu varian yang menyimpan satu
 string pesan", dan nama tipe dan nama varian sama (`(match e ((ParseIntError m) m))`, dibangun dengan
 `(ParseIntError::ParseIntError "...")`). Tidak ada yang istimewa pada tipe-tipe itu: semuanya
 diperlakukan persis seperti tipe kesalahan Anda sendiri yang ditulis dengan

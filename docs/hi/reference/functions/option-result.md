@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
 # Option, Result और त्रुटि टाइप
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -81,10 +81,11 @@ Rust के `std::error::Error` का अनुसरण करते हुए
 | `JsonError` | `Json::parse` / `read-json` / `from-json` ([JSON](json.md)) |
 | `TimeParseError` | `parse-rfc3339` ([पाठ के रूप में दिनांक और समय](system.md#21-पाठ-के-रूप-में-दिनांक-और-समय)) |
 | `Base64Error` | `base64-decode` ([Base64](encoding.md)) |
+| `HttpError` | `http-request` / `http-get` / `http-post` / `http-serve` ([HTTP](http.md)) |
 | `SimpleError` | `(SimpleError::new msg)` / `(simple-error msg)`। CL का `simple-error`: जब आप बस यह बताना चाहें कि क्या हुआ तब डिफ़ॉल्ट चुनाव |
 | `WrappedError` | `(wrap-error msg cause)`। ऐसा टाइप जो आपका अपना संदेश और कारण दोनों रखता है; इसीलिए `Error` trait में `source` है |
 
-`ParseIntError` से `Base64Error` तक हर एक "एक संदेश स्ट्रिंग रखने वाले एकल variant का enum" है, और टाइप का नाम और variant का नाम एक ही हैं (`(match e ((ParseIntError m) m))`, `(ParseIntError::ParseIntError "...")` से बनाया जाता है)। इनमें कुछ विशेष नहीं है: इन्हें ठीक आपके अपने `(defstruct my-err (...))` / `(defenum my-err ...)` से लिखे त्रुटि टाइप की तरह माना जाता है।
+`ParseIntError` से `HttpError` तक हर एक "एक संदेश स्ट्रिंग रखने वाले एकल variant का enum" है, और टाइप का नाम और variant का नाम एक ही हैं (`(match e ((ParseIntError m) m))`, `(ParseIntError::ParseIntError "...")` से बनाया जाता है)। इनमें कुछ विशेष नहीं है: इन्हें ठीक आपके अपने `(defstruct my-err (...))` / `(defenum my-err ...)` से लिखे त्रुटि टाइप की तरह माना जाता है।
 
 | नाम | फ़ॉर्म | टाइप | विवरण |
 |---|---|---|---|

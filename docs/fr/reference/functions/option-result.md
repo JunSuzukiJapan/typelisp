@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
 # Option, Result et types d'erreur
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -96,10 +96,11 @@ représentent les erreurs sont distincts pour chaque usage, et chacun implément
 | `JsonError` | `Json::parse` / `read-json` / `from-json` ([JSON](json.md)) |
 | `TimeParseError` | `parse-rfc3339` ([Dates et heures en texte](system.md#21-dates-et-heures-en-texte)) |
 | `Base64Error` | `base64-decode` ([Base64](encoding.md)) |
+| `HttpError` | `http-request` / `http-get` / `http-post` / `http-serve` ([HTTP](http.md)) |
 | `SimpleError` | `(SimpleError::new msg)` / `(simple-error msg)`. Le `simple-error` de CL : le choix par défaut quand on veut juste dire ce qui s'est passé |
 | `WrappedError` | `(wrap-error msg cause)`. Un type qui porte à la fois votre propre message et la cause ; c'est pourquoi le trait `Error` a `source` |
 
-`ParseIntError` à `Base64Error` sont chacun « une énumération à une seule variante contenant une chaîne de message »,
+`ParseIntError` à `HttpError` sont chacun « une énumération à une seule variante contenant une chaîne de message »,
 et le nom du type et celui de la variante sont identiques (`(match e ((ParseIntError m) m))`, construit avec
 `(ParseIntError::ParseIntError "...")`). Ils n'ont rien de particulier : ils sont traités exactement comme vos
 propres types d'erreur écrits avec `(defstruct my-err (...))` / `(defenum my-err ...)`.

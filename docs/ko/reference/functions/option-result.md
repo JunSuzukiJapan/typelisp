@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
 # Option, Result, 오류 타입
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -89,10 +89,11 @@ Rust의 `std::error::Error`를 따라 **`Error`는 타입이 아니라 트레이
 | `JsonError` | `Json::parse` / `read-json` / `from-json`([JSON](json.md)) |
 | `TimeParseError` | `parse-rfc3339`([문자열과의 변환](system.md#21-문자열과의-변환)) |
 | `Base64Error` | `base64-decode`([Base64](encoding.md)) |
+| `HttpError` | `http-request` / `http-get` / `http-post` / `http-serve`([HTTP](http.md)) |
 | `SimpleError` | `(SimpleError::new msg)` / `(simple-error msg)`. CL의 `simple-error`. 무엇이 일어났는지만 말하고 싶을 때의 기본 선택 |
 | `WrappedError` | `(wrap-error msg cause)`. 자신의 메시지와 원인을 함께 가지는 타입. `Error` 트레이트에 `source`가 있는 이유 |
 
-`ParseIntError`부터 `Base64Error`까지는 각각 "메시지 문자열 하나를 가진 변형 하나뿐인 열거형"이며, 타입 이름과 변형 이름이
+`ParseIntError`부터 `HttpError`까지는 각각 "메시지 문자열 하나를 가진 변형 하나뿐인 열거형"이며, 타입 이름과 변형 이름이
 같다(`(match e ((ParseIntError m) m))`, 만들 때는 `(ParseIntError::ParseIntError "...")`). 특별한 것은 없으며,
 `(defstruct my-err (...))` / `(defenum my-err ...)`로 직접 쓴 오류 타입과 똑같이 다루어진다.
 

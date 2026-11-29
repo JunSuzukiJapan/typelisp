@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
 # Option, Result и типы ошибок
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -94,10 +94,11 @@ Clojure). `(-> x (f a) (g b))` превращается в `(g (f x a) b)`. Им
 | `JsonError` | `Json::parse` / `read-json` / `from-json` ([JSON](json.md)) |
 | `TimeParseError` | `parse-rfc3339` ([Дата и время как текст](system.md#21-дата-и-время-как-текст)) |
 | `Base64Error` | `base64-decode` ([Base64](encoding.md)) |
+| `HttpError` | `http-request` / `http-get` / `http-post` / `http-serve` ([HTTP](http.md)) |
 | `SimpleError` | `(SimpleError::new msg)` / `(simple-error msg)`. `simple-error` из CL: выбор по умолчанию, когда нужно просто сказать, что произошло |
 | `WrappedError` | `(wrap-error msg cause)`. Тип, несущий и ваше сообщение, и причину; из-за него у трейта `Error` есть `source` |
 
-`ParseIntError`–`Base64Error` — каждый «перечисление с единственным вариантом, содержащим одну строку сообщения», и имя
+`ParseIntError`–`HttpError` — каждый «перечисление с единственным вариантом, содержащим одну строку сообщения», и имя
 типа совпадает с именем варианта (`(match e ((ParseIntError m) m))`, создаётся через
 `(ParseIntError::ParseIntError "...")`). В них нет ничего особенного: они обрабатываются точно так же, как ваши
 собственные типы ошибок, написанные через `(defstruct my-err (...))` / `(defenum my-err ...)`.

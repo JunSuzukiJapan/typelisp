@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
 # Option, Result y tipos de error
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -97,10 +97,11 @@ representan errores son distintos para cada propósito, y cada uno implementa `E
 | `JsonError` | `Json::parse` / `read-json` / `from-json` ([JSON](json.md)) |
 | `TimeParseError` | `parse-rfc3339` ([Fechas y horas como texto](system.md#21-fechas-y-horas-como-texto)) |
 | `Base64Error` | `base64-decode` ([Base64](encoding.md)) |
+| `HttpError` | `http-request` / `http-get` / `http-post` / `http-serve` ([HTTP](http.md)) |
 | `SimpleError` | `(SimpleError::new msg)` / `(simple-error msg)`. El `simple-error` de CL: la elección por defecto cuando solo quieres decir qué ocurrió |
 | `WrappedError` | `(wrap-error msg cause)`. Un tipo que lleva a la vez tu propio mensaje y la causa; es la razón por la que el trait `Error` tiene `source` |
 
-Desde `ParseIntError` hasta `Base64Error` son cada uno "una enumeración con una sola variante que contiene una
+Desde `ParseIntError` hasta `HttpError` son cada uno "una enumeración con una sola variante que contiene una
 cadena de mensaje", y el nombre del tipo y el de la variante son iguales (`(match e ((ParseIntError m) m))`,
 construido con `(ParseIntError::ParseIntError "...")`). No tienen nada de especial: se tratan exactamente
 como tus propios tipos de error escritos con `(defstruct my-err (...))` / `(defenum my-err ...)`.

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
+<!-- translated-from: docs/ja/reference/types.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
 # Typer
 
 De typer typelisp har, och de standardtraits som varje typ implementerar. Hur typer skrivs finns i
@@ -75,6 +75,7 @@ sätt som typer du skriver själv, och allt du kan göra med en `defstruct` kan 
 | `Regex` `RegexMatch` `Captures` | Reguljära uttryck | [Reguljära uttryck](functions/regex.md#1-typer) |
 | `Command` `Child` `Stdio` `ExitStatus` `ProcessOutput` `pipe-stream` `pipe-byte-stream` | Externa processer | [Externa processer](functions/process.md#1-typer) |
 | `Json` | Ett JSON-värde | [JSON](functions/json.md#1-typer) |
+| `Request` `Response` | En HTTP-begäran och ett HTTP-svar | [HTTP](functions/http.md#1-typer) |
 | `ReadOutcome` | Resultatet av `read-sexpr`. `Datum` / `Eof` | [Strömmar](functions/streams-files.md#6-generiska-funktioner-och-filoperationer) |
 | `universal-time` `internal-time` `decoded-time` | Tid | [Tid](functions/system.md#1-tid) |
 | `heap-info` | Heapens aktuella tillstånd | [Implementationsverktyg](functions/system.md#51-fält-i-heap-info) |
@@ -97,6 +98,7 @@ vilket slag som helst skriver man `:dyn Error`.
 | `JsonError` | `Json::parse` / `read-json` / `from-json` |
 | `TimeParseError` | `parse-rfc3339` |
 | `Base64Error` | `base64-decode` |
+| `HttpError` | `http-request` / `http-get` / `http-post` / `http-serve` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

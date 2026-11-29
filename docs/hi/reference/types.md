@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
+<!-- translated-from: docs/ja/reference/types.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
 # टाइप
 
 typelisp में मौजूद टाइप, और हर टाइप द्वारा लागू किए गए स्टैंडर्ड trait। टाइप कैसे लिखें यह [सिंटैक्स संदर्भ अध्याय 2](syntax.md#2-टाइप-लिखना) में है; हर टाइप के फ़ंक्शन और मेथड [बिल्ट-इन फ़ंक्शन](functions/README.md) में हैं।
@@ -72,6 +72,7 @@ typelisp में मौजूद टाइप, और हर टाइप द�
 | `Regex` `RegexMatch` `Captures` | रेगुलर एक्सप्रेशन | [रेगुलर एक्सप्रेशन](functions/regex.md#1-टाइप) |
 | `Command` `Child` `Stdio` `ExitStatus` `ProcessOutput` `pipe-stream` `pipe-byte-stream` | बाहरी प्रोसेस | [बाहरी प्रोसेस](functions/process.md#1-टाइप) |
 | `Json` | एक JSON मान | [JSON](functions/json.md#1-टाइप) |
+| `Request` `Response` | HTTP अनुरोध और जवाब | [HTTP](functions/http.md#1-टाइप) |
 | `ReadOutcome` | `read-sexpr` का परिणाम। `Datum` / `Eof` | [स्ट्रीम](functions/streams-files.md#6-जेनेरिक-फ़ंक्शन-और-फ़ाइल-ऑपरेशन) |
 | `universal-time` `internal-time` `decoded-time` | समय | [समय](functions/system.md#1-समय) |
 | `heap-info` | हीप की वर्तमान अवस्था | [इम्प्लीमेंटेशन उपकरण](functions/system.md#51-heap-info-के-फ़ील्ड) |
@@ -93,6 +94,7 @@ typelisp में मौजूद टाइप, और हर टाइप द�
 | `JsonError` | `Json::parse` / `read-json` / `from-json` |
 | `TimeParseError` | `parse-rfc3339` |
 | `Base64Error` | `base64-decode` |
+| `HttpError` | `http-request` / `http-get` / `http-post` / `http-serve` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

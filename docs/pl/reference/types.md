@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
+<!-- translated-from: docs/ja/reference/types.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
 # Typy
 
 Typy, które ma typelisp, oraz standardowe traity implementowane przez każdy typ. Sposób zapisu typów opisano w
@@ -75,6 +75,7 @@ samo jak typy, które piszesz sam, i wszystko, co można zrobić z `defstruct`, 
 | `Regex` `RegexMatch` `Captures` | Wyrażenia regularne | [Wyrażenia regularne](functions/regex.md#1-typy) |
 | `Command` `Child` `Stdio` `ExitStatus` `ProcessOutput` `pipe-stream` `pipe-byte-stream` | Procesy zewnętrzne | [Procesy zewnętrzne](functions/process.md#1-typy) |
 | `Json` | Wartość JSON | [JSON](functions/json.md#1-typy) |
+| `Request` `Response` | Żądanie i odpowiedź HTTP | [HTTP](functions/http.md#1-typy) |
 | `ReadOutcome` | Wynik `read-sexpr`. `Datum` / `Eof` | [Strumienie](functions/streams-files.md#6-funkcje-generyczne-i-operacje-na-plikach) |
 | `universal-time` `internal-time` `decoded-time` | Czas | [Czas](functions/system.md#1-czas) |
 | `heap-info` | Bieżący stan sterty | [Narzędzia implementacji](functions/system.md#51-pola-heap-info) |
@@ -97,6 +98,7 @@ rodzaju, zapisz `:dyn Error`.
 | `JsonError` | `Json::parse` / `read-json` / `from-json` |
 | `TimeParseError` | `parse-rfc3339` |
 | `Base64Error` | `base64-decode` |
+| `HttpError` | `http-request` / `http-get` / `http-post` / `http-serve` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

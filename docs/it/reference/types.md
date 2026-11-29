@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
+<!-- translated-from: docs/ja/reference/types.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
 # Tipi
 
 I tipi che typelisp possiede e i trait standard che ciascun tipo implementa. Come si scrivono i tipi è
@@ -77,6 +77,7 @@ essi.
 | `Regex` `RegexMatch` `Captures` | Espressioni regolari | [Espressioni regolari](functions/regex.md#1-tipi) |
 | `Command` `Child` `Stdio` `ExitStatus` `ProcessOutput` `pipe-stream` `pipe-byte-stream` | Processi esterni | [Processi esterni](functions/process.md#1-tipi) |
 | `Json` | Un valore JSON | [JSON](functions/json.md#1-tipi) |
+| `Request` `Response` | Una richiesta e una risposta HTTP | [HTTP](functions/http.md#1-tipi) |
 | `ReadOutcome` | Il risultato di `read-sexpr`. `Datum` / `Eof` | [Stream](functions/streams-files.md#6-funzioni-generiche-e-operazioni-sui-file) |
 | `universal-time` `internal-time` `decoded-time` | Tempo | [Tempo](functions/system.md#1-tempo) |
 | `heap-info` | Lo stato corrente dello heap | [Strumenti di implementazione](functions/system.md#51-campi-di-heap-info) |
@@ -99,6 +100,7 @@ genere, scrivi `:dyn Error`.
 | `JsonError` | `Json::parse` / `read-json` / `from-json` |
 | `TimeParseError` | `parse-rfc3339` |
 | `Base64Error` | `base64-decode` |
+| `HttpError` | `http-request` / `http-get` / `http-post` / `http-serve` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

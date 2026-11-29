@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
+<!-- translated-from: docs/ja/reference/types.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
 # Türler
 
 typelisp'in sahip olduğu türler ve her türün gerçekleştirdiği standart trait'ler. Türlerin nasıl yazılacağı
@@ -75,6 +75,7 @@ aynı şekilde ele alınırlar ve bir `defstruct` ile yapabileceğiniz her şey 
 | `Regex` `RegexMatch` `Captures` | Düzenli ifadeler | [Düzenli ifadeler](functions/regex.md#1-türler) |
 | `Command` `Child` `Stdio` `ExitStatus` `ProcessOutput` `pipe-stream` `pipe-byte-stream` | Harici süreçler | [Harici süreçler](functions/process.md#1-türler) |
 | `Json` | Bir JSON değeri | [JSON](functions/json.md#1-türler) |
+| `Request` `Response` | Bir HTTP isteği ve yanıtı | [HTTP](functions/http.md#1-türler) |
 | `ReadOutcome` | `read-sexpr`'in sonucu. `Datum` / `Eof` | [Akışlar](functions/streams-files.md#6-jenerik-fonksiyonlar-ve-dosya-işlemleri) |
 | `universal-time` `internal-time` `decoded-time` | Zaman | [Zaman](functions/system.md#1-zaman) |
 | `heap-info` | Heap'in geçerli durumu | [Gerçekleştirim araçları](functions/system.md#51-heap-info-alanları) |
@@ -97,6 +98,7 @@ için `:dyn Error` yazın.
 | `JsonError` | `Json::parse` / `read-json` / `from-json` |
 | `TimeParseError` | `parse-rfc3339` |
 | `Base64Error` | `base64-decode` |
+| `HttpError` | `http-request` / `http-get` / `http-post` / `http-serve` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

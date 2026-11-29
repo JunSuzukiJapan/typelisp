@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
+<!-- translated-from: docs/ja/reference/types.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
 # الأنواع
 
 الأنواع الموجودة في typelisp، والسمات القياسية التي ينفّذها كل نوع. وطريقة كتابة الأنواع في
@@ -75,6 +75,7 @@
 | `Regex` `RegexMatch` `Captures` | التعابير النمطية | [التعابير النمطية](functions/regex.md#1-الأنواع) |
 | `Command` `Child` `Stdio` `ExitStatus` `ProcessOutput` `pipe-stream` `pipe-byte-stream` | العمليات الخارجية | [العمليات الخارجية](functions/process.md#1-الأنواع) |
 | `Json` | قيمة JSON | [JSON](functions/json.md#1-الأنواع) |
+| `Request` `Response` | طلب HTTP واستجابته | [HTTP](functions/http.md#1-الأنواع) |
 | `ReadOutcome` | نتيجة `read-sexpr`. `Datum` / `Eof` | [التدفقات](functions/streams-files.md#6-الدوال-العامة-وعمليات-الملفات) |
 | `universal-time` `internal-time` `decoded-time` | الزمن | [الزمن](functions/system.md#1-الزمن) |
 | `heap-info` | الحالة الراهنة للـ heap | [أدوات التنفيذ](functions/system.md#51-حقول-heap-info) |
@@ -96,6 +97,7 @@
 | `JsonError` | `Json::parse` / `read-json` / `from-json` |
 | `TimeParseError` | `parse-rfc3339` |
 | `Base64Error` | `base64-decode` |
+| `HttpError` | `http-request` / `http-get` / `http-post` / `http-serve` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

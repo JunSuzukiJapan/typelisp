@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
+<!-- translated-from: docs/ja/reference/types.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
 # Tipos
 
 Los tipos que tiene typelisp y los traits estándar que implementa cada uno. Cómo escribir tipos está en el
@@ -76,6 +76,7 @@ tipos que escribes tú, y con ellos se puede hacer todo lo que se puede hacer co
 | `Regex` `RegexMatch` `Captures` | Expresiones regulares | [Expresiones regulares](functions/regex.md#1-tipos) |
 | `Command` `Child` `Stdio` `ExitStatus` `ProcessOutput` `pipe-stream` `pipe-byte-stream` | Procesos externos | [Procesos externos](functions/process.md#1-tipos) |
 | `Json` | Un valor JSON | [JSON](functions/json.md#1-tipos) |
+| `Request` `Response` | Una solicitud y una respuesta HTTP | [HTTP](functions/http.md#1-tipos) |
 | `ReadOutcome` | El resultado de `read-sexpr`. `Datum` / `Eof` | [Streams](functions/streams-files.md#6-funciones-genéricas-y-operaciones-con-archivos) |
 | `universal-time` `internal-time` `decoded-time` | Tiempo | [Tiempo](functions/system.md#1-tiempo) |
 | `heap-info` | El estado actual del montículo | [Herramientas de la implementación](functions/system.md#51-campos-de-heap-info) |
@@ -98,6 +99,7 @@ cualquier clase, escribe `:dyn Error`.
 | `JsonError` | `Json::parse` / `read-json` / `from-json` |
 | `TimeParseError` | `parse-rfc3339` |
 | `Base64Error` | `base64-decode` |
+| `HttpError` | `http-request` / `http-get` / `http-post` / `http-serve` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

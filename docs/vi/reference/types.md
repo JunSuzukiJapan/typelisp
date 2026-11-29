@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
+<!-- translated-from: docs/ja/reference/types.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
 # Kiểu
 
 Các kiểu mà typelisp có, và các trait chuẩn mà mỗi kiểu triển khai. Cách viết kiểu nằm ở
@@ -75,6 +75,7 @@ như các kiểu bạn tự viết, và mọi thứ bạn làm được với m�
 | `Regex` `RegexMatch` `Captures` | Biểu thức chính quy | [Biểu thức chính quy](functions/regex.md#1-kiểu) |
 | `Command` `Child` `Stdio` `ExitStatus` `ProcessOutput` `pipe-stream` `pipe-byte-stream` | Tiến trình bên ngoài | [Tiến trình bên ngoài](functions/process.md#1-kiểu) |
 | `Json` | Một giá trị JSON | [JSON](functions/json.md#1-kiểu) |
+| `Request` `Response` | Một yêu cầu và phản hồi HTTP | [HTTP](functions/http.md#1-kiểu) |
 | `ReadOutcome` | Kết quả của `read-sexpr`. `Datum` / `Eof` | [Stream](functions/streams-files.md#6-hàm-generic-và-thao-tác-tệp) |
 | `universal-time` `internal-time` `decoded-time` | Thời gian | [Thời gian](functions/system.md#1-thời-gian) |
 | `heap-info` | Trạng thái hiện tại của heap | [Công cụ triển khai](functions/system.md#51-các-trường-của-heap-info) |
@@ -97,6 +98,7 @@ bất kỳ, hãy viết `:dyn Error`.
 | `JsonError` | `Json::parse` / `read-json` / `from-json` |
 | `TimeParseError` | `parse-rfc3339` |
 | `Base64Error` | `base64-decode` |
+| `HttpError` | `http-request` / `http-get` / `http-post` / `http-serve` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

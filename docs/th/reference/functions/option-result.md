@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ e98021669b5a4a3e14a199cec5165b9d37eab35c -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
 # Option, Result และชนิดข้อผิดพลาด
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -92,10 +92,11 @@
 | `JsonError` | `Json::parse` / `read-json` / `from-json` ([JSON](json.md)) |
 | `TimeParseError` | `parse-rfc3339` ([วันที่และเวลาในรูปข้อความ](system.md#21-วันที่และเวลาในรูปข้อความ)) |
 | `Base64Error` | `base64-decode` ([Base64](encoding.md)) |
+| `HttpError` | `http-request` / `http-get` / `http-post` / `http-serve` ([HTTP](http.md)) |
 | `SimpleError` | `(SimpleError::new msg)` / `(simple-error msg)` `simple-error` ของ CL: ตัวเลือกเริ่มต้นเมื่อคุณเพียงต้องการบอกว่าเกิดอะไรขึ้น |
 | `WrappedError` | `(wrap-error msg cause)` ชนิดที่พาทั้งข้อความของคุณเองและสาเหตุ เป็นเหตุผลที่ trait `Error` มี `source` |
 
-`ParseIntError` ถึง `Base64Error` แต่ละตัวเป็น "enum ที่มี variant เดียวเก็บสตริงข้อความหนึ่ง
+`ParseIntError` ถึง `HttpError` แต่ละตัวเป็น "enum ที่มี variant เดียวเก็บสตริงข้อความหนึ่ง
 สตริง" และชื่อชนิดกับชื่อ variant เหมือนกัน (`(match e ((ParseIntError m) m))` สร้างด้วย
 `(ParseIntError::ParseIntError "...")`) ไม่มีอะไรพิเศษ: ถูกปฏิบัติเหมือนกับ
 ชนิดข้อผิดพลาดของคุณเองที่เขียนด้วย `(defstruct my-err (...))` / `(defenum my-err ...)`

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/README.md @ d14ef14ea9ea348b705e9107e36374b0c2c8fc56 -->
+<!-- translated-from: docs/ja/reference/functions/README.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
 # Встроенные функции
 
 Список встроенных функций, методов и стандартной библиотеки. О синтаксисе (специальных формах и способах
@@ -44,6 +44,7 @@
 | `std::fmt` | `pprint-list-exhausted` |
 | `std::fs` | `direction-append`, `direction-input`, `direction-output`, `directory-p`, `open-binary`, `open-binary-input`, `open-binary-output`, `open-file`, `open-input`, `open-output`, `read-file-lines`, `read-file-string`, `write-file-string` |
 | `std::hash` | `*sxhash-mask*`, `md5`, `sha1`, `sha256`, `sxhash-string` |
+| `std::http` | `HttpError`, `Request`, `Response`, `http-get`, `http-post`, `http-request`, `http-serve`, `http-serve-on` |
 | `std::io` | `ByteInput`, `ByteOutput`, `PeekInput`, `binary-file-stream`, `copy-stream`, `make-peek-stream`, `peek-stream`, `read-lines`, `write-lines` |
 | `std::json` | `FromJson`, `Json`, `JsonError`, `ToJson`, `read-json` |
 | `std::net` | `NetError`, `byte-stream-of`, `char-stream-of`, `datagram`, `socket-byte-stream`, `socket-listener`, `socket-stream`, `tcp-connect`, `tcp-listen`, `tls-connect`, `tls-listen`, `udp-bind`, `udp-socket`, `unix-connect`, `unix-listen`, `with-connection` |
@@ -89,4 +90,5 @@
 | [json.md](json.md) | JSON |
 | [encoding.md](encoding.md) | Base64 |
 | [digest.md](digest.md) | Хеш-суммы |
+| [http.md](http.md) | HTTP |
 | [system.md](system.md) | Время, среда выполнения, инструменты реализации, `read`/`eval`, строки документации, функции для макросов |
