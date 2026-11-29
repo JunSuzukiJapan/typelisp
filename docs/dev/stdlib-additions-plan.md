@@ -50,8 +50,7 @@
 
 ### 段階 4: Base64（`std::encoding`）
 
-`Vector<int>`（バイト列。`string->utf8` と同じ表し方）と文字列の間の変換。標準と URL 安全の
-2 種類、パディングの有無。不正な入力は `Err`。
+2026-11-29 に完了（[implementation-log.md](implementation-log.md) の同日の節）。
 
 ### 段階 5: ハッシュ
 

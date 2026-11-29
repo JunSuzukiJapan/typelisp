@@ -8639,6 +8639,108 @@ user-visible capacity."
            ((Ok v) (Result::Ok (Option::Some v)))
            ((Err e) (Result::Err e))))))))
 
+
+;; ---------------------------------------------------------------------------
+;; Base64 (RFC 4648): bytes -- a `Vector<int>` of 0..255, the shape
+;; `string->utf8` gives -- to text and back. The standard alphabet ends in
+;; `+` and `/`, the URL-safe one in `-` and `_`; padding with `=` is on unless
+;; turned off. Decoding is strict: a character outside the alphabet, padding
+;; in the wrong amount or place, and a last digit whose unused bits are not
+;; zero are all errors, so one byte string has one text.
+
+(module encoding
+(pub defenum Base64Error
+  "Why a text is not Base64."
+  (Base64Error string))
+(impl Error Base64Error
+  (defmethod message (self) string (match self ((Base64Error m) m))))
+(impl print-object Base64Error
+  (defmethod print-object (self (escape bool)) string (std::%internal::error-print-object self escape "base64error"))))
+
+(module %internal (pub defun base64-digit ((n int) (url bool)) char
+  (cond
+    ((< n 26) (int->char (+ 65 n)))
+    ((< n 52) (int->char (+ 71 n)))
+    ((< n 62) (int->char (- n 4)))
+    ((= n 62) (if url #\- #\+))
+    (:else (if url #\_ #\/)))))
+
+(module %internal (pub defun base64-value ((c char) (url bool)) Option<int>
+  (let ((n (char->int c)))
+    (cond
+      ((and (>= n 65) (<= n 90)) (Option::Some (- n 65)))
+      ((and (>= n 97) (<= n 122)) (Option::Some (- n 71)))
+      ((and (>= n 48) (<= n 57)) (Option::Some (+ n 4)))
+      ((= n (if url 45 43)) (Option::Some 62))
+      ((= n (if url 95 47)) (Option::Some 63))
+      (:else (Option::None))))))
+
+(module %internal (pub defun base64-fail<T> ((what string)) Result<T, std::encoding::Base64Error>
+  (Result::Err (std::encoding::Base64Error::Base64Error what))))
+
+(module encoding
+(pub defun base64-encode ((bytes Vector<int>) &key (url bool false) (pad bool true)) string
+  "`bytes` as Base64 text. `:url true` uses the URL-safe alphabet (`-` and
+   `_` for `+` and `/`); `:pad false` leaves out the `=` that make the length
+   a multiple of 4. An element outside 0..255 panics."
+  (doiter (b (iter bytes))
+    (when (or (< b 0) (> b 255)) (panic (format false "base64-encode: ~a is not a byte (0 to 255)" b))))
+  (let ((out (make-string-output-stream)) (n (len bytes)) (i 0))
+    (while (< i n)
+      (let ((k (if (< (- n i) 3) (- n i) 3)))
+        (let ((w (+ (* (get bytes i) 65536)
+                    (if (>= k 2) (* (get bytes (+ i 1)) 256) 0)
+                    (if (>= k 3) (get bytes (+ i 2)) 0))))
+          (write-char out (std::%internal::base64-digit (truncate w 262144) url))
+          (write-char out (std::%internal::base64-digit (mod (truncate w 4096) 64) url))
+          (if (>= k 2) (write-char out (std::%internal::base64-digit (mod (truncate w 64) 64) url)) (when pad (write-char out #\=)))
+          (if (>= k 3) (write-char out (std::%internal::base64-digit (mod w 64) url)) (when pad (write-char out #\=)))))
+      (setf i (+ i 3)))
+    (get-output-stream-string out)))
+
+(pub defun base64-decode ((text string) &key (url bool false) (pad bool true)) Result<Vector<int>, Base64Error>
+  "The bytes the Base64 `text` stands for. `:url` and `:pad` say which form
+   is expected, as for `base64-encode`; the other form is an error, and so
+   is whitespace."
+  (let ((vals (the Vector<int> (Vector::new))) (in (make-string-input-stream text)) (col 0) (pads 0))
+    (loop
+      (setf col (+ col 1))
+      (match (read-char in)
+        ((None) (return))
+        ((Some #\=) (setf pads (+ pads 1)) ())
+        ((Some c)
+         (when (> pads 0)
+           (close in)
+           (return-from base64-decode (std::%internal::base64-fail (format false "`~a` after the padding at column ~a" c col))))
+         (match (std::%internal::base64-value c url)
+           ((Some v) (push vals v))
+           ((None)
+            (close in)
+            (return-from base64-decode (std::%internal::base64-fail (format false "`~a` is not a Base64 digit at column ~a" c col))))))))
+    (close in)
+    (let ((n (len vals)))
+      (let ((tail (mod n 4)))
+        (when (= tail 1) (return-from base64-decode (std::%internal::base64-fail "the text ends one digit into a group of four, which no byte string gives")))
+        (if pad
+            (let ((wanted (if (= tail 0) 0 (- 4 tail))))
+              (unless (= pads wanted)
+                (return-from base64-decode (std::%internal::base64-fail (format false "expected ~a `=` at the end, found ~a" wanted pads)))))
+            (when (> pads 0) (return-from base64-decode (std::%internal::base64-fail "padding, which `:pad false` does not take"))))
+        (let ((out (the Vector<int> (Vector::new))) (i 0))
+          (while (< i n)
+            (let ((k (if (< (- n i) 4) (- n i) 4)))
+              (let ((w (+ (* (get vals i) 262144) (* (get vals (+ i 1)) 4096)
+                          (if (>= k 3) (* (get vals (+ i 2)) 64) 0)
+                          (if (>= k 4) (get vals (+ i 3)) 0))))
+                (push out (truncate w 65536))
+                (if (>= k 3)
+                    (push out (mod (truncate w 256) 256))
+                    (unless (= (mod w 65536) 0) (return-from base64-decode (std::%internal::base64-fail "the last digit has bits no byte uses"))))
+                (if (>= k 4)
+                    (push out (mod w 256))
+                    (when (and (= k 3) (/= (mod w 256) 0)) (return-from base64-decode (std::%internal::base64-fail "the last digit has bits no byte uses"))))))
+            (setf i (+ i 4)))
+          (Result::Ok out)))))))
 "##;
 
 /// Read, check, and `exec` [`SOURCE`] against `heap`/`chk`/`interp`,

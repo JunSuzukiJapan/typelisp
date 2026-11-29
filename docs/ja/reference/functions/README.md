@@ -34,6 +34,7 @@
 | `std::char` | `digit->char`、`digit-weight`、`name->char` |
 | `std::collections` | `Deque`、`HashSet`、`Scope`、`SortedTable`、`hashtable-iter` |
 | `std::dbg` | `llvm-size-of` |
+| `std::encoding` | `Base64Error`、`base64-decode`、`base64-encode` |
 | `std::env` | `command-line-args`、`getenv`、`home-directory` |
 | `std::error` | `WrappedError`、`as-dyn-error`、`assert-equal`、`describe-error`、`wrap-error` |
 | `std::eval` | `Environment` |
@@ -82,4 +83,5 @@
 | [regex.md](regex.md) | 正規表現 |
 | [process.md](process.md) | 外部プロセス |
 | [json.md](json.md) | JSON |
+| [encoding.md](encoding.md) | Base64 |
 | [system.md](system.md) | 時間、実行環境、処理系の道具、`read`/`eval`、docstring、マクロまわり |

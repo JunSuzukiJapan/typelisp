@@ -91,10 +91,11 @@ Rust の `std::error::Error` に倣い、**`Error` は型ではなくトレイ�
 | `ProcessError` | 外部プロセスの起動（[外部プロセス](process.md)） |
 | `JsonError` | `Json::parse` / `read-json` / `from-json`（[JSON](json.md)） |
 | `TimeParseError` | `parse-rfc3339`（[文字列との変換](system.md#21-文字列との変換)） |
+| `Base64Error` | `base64-decode`（[Base64](encoding.md)） |
 | `SimpleError` | `(SimpleError::new msg)` / `(simple-error msg)`。CL の `simple-error`——「何が起きたか言いたいだけ」のときの既定の選択肢 |
 | `WrappedError` | `(wrap-error msg cause)`。自分のメッセージと原因の両方を運ぶ型で、`Error` トレイトに `source` がある理由 |
 
-`ParseIntError` から `TimeParseError` までは、いずれも「メッセージ文字列を1つ持つ単一変種の列挙型」で、
+`ParseIntError` から `Base64Error` までは、いずれも「メッセージ文字列を1つ持つ単一変種の列挙型」で、
 型名と変種名が同じ（`(match e ((ParseIntError m) m))`、構成は
 `(ParseIntError::ParseIntError "...")`）。特別扱いは無く、自前のエラー型を
 `(defstruct my-err (...))` / `(defenum my-err ...)` で書いたときとまったく同じ扱いになる。

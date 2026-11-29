@@ -200,6 +200,8 @@ function types; `&optional' and `&key' are `defmacro'-only.")
     "is-null" "as-bool" "as-int" "as-f64" "as-array" "as-object"
     ;; dates and times as text (`std::time')
     "format-time" "format-rfc3339" "parse-rfc3339"
+    ;; Base64 (`std::encoding')
+    "base64-encode" "base64-decode"
     ;; numeric helpers (§4)
     "abs" "gcd" "lcm" "signum" "random" "expt" "sqrt" "floor" "ceiling"
     "round" "truncate" "floor-div" "ceiling-div" "round-div" "truncate-div"
@@ -412,6 +414,8 @@ PRNG stream (CLHS 12.1.6).
     "Json" "JsonError" "ToJson" "FromJson"
     ;; the error of reading an RFC 3339 date and time
     "TimeParseError"
+    ;; the error of decoding Base64
+    "Base64Error"
     ;; builtin generic/abstract types
     "Option" "Result" "Sexpr" "HashTable" "Vector" "Scope" "Self"
     ;; collections the prelude builds on `HashTable' and `Vector'

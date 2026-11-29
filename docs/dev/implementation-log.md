@@ -12699,3 +12699,16 @@ typelisp で書いた。
 
 テストは `tests/time_text_test.rs`。
 
+## Base64 std::encoding（2026-11-29）
+
+[stdlib-additions-plan.md](stdlib-additions-plan.md) の段階 4。prelude に typelisp で書いた
+（`base64-encode`、`base64-decode`、`Base64Error`）。
+
+- 標準と URL 安全、パディングの有無はキーワード引数 `:url`/`:pad` で選ぶ。字母ごとに関数を
+  分けると 4 通りの名前が要り、解読側も同じ数だけ要るため。
+- 解読は厳密にした。違う字母の文字、パディングの過不足、最後の桁の使われないビットが 0 でないものを
+  断る。1 つのバイト列に 1 つの文字列だけが対応するので、署名や比較に使える。
+- 新しい std の子 `encoding` を `PRELUDE_MODULES` に足したので、島も作り直した（`builtins_digest`）。
+
+テストは `tests/base64_test.rs`。
+
