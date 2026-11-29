@@ -7983,6 +7983,493 @@ user-visible capacity."
 (impl print-object Command
   (defmethod print-object (self (escape bool)) string (format false "#<command ~s>" self::program))))
 
+;; ---------------------------------------------------------------------------
+;; JSON (RFC 8259), written here rather than over a crate: it is text in and
+;; text out, which the streams already read and write.
+;;
+;; A number without a fraction or an exponent is an `int`, as long as it is
+;; (no rounding through a float); any other is an `f64`. An object keeps its
+;; members in the order they were read, a key written twice included, so
+;; writing it back gives them in the same order.
+;;
+;; Reading is one loop over a stack of the containers still open rather than
+;; a recursive descent: nesting costs no stack, however deep, and the generic
+;; reader needs no mutually recursive generic functions (which a
+;; `defsignature` cannot declare).
+(module json
+(pub defenum Json
+  "A JSON value. An object's members are in the order they were read."
+  (Null) (Bool bool) (Int int) (Float f64) (Str string) (Array Vector<Json>) (Object Vector<#{string Json}>))
+(pub defenum JsonError
+  "Why a text is not JSON (with the line and column where it stops being
+   it), or why a JSON value is not what a `from-json` asked for."
+  (JsonError string))
+(impl Error JsonError
+  (defmethod message (self) string (match self ((JsonError m) m))))
+(impl print-object JsonError
+  (defmethod print-object (self (escape bool)) string (std::%internal::error-print-object self escape "jsonerror"))))
+
+;; Where the next character is: the place a failure names.
+(module %internal (pub defstruct JsonPos (line int) (col int)))
+;; A container being read: its elements so far and, in an object, the key
+;; the next value belongs to.
+(module %internal (pub defstruct JsonFrame (object bool) (items Vector<std::json::Json>) (members Vector<#{string std::json::Json}>) (key string)))
+
+(module %internal (pub defun json-fail<T> ((p JsonPos) (what string)) Result<T, std::json::JsonError>
+  (Result::Err (std::json::JsonError::JsonError (format false "~a at line ~a, column ~a" what p::line p::col)))))
+
+(module %internal (pub defun json-unexpected<T> ((p JsonPos) (c Option<char>) (wanted string)) Result<T, std::json::JsonError>
+  (match c
+    ((Some c) (%internal::json-fail p (format false "expected ~a but found `~a`" wanted c)))
+    ((None) (%internal::json-fail p (format false "expected ~a but the input ended" wanted))))))
+
+(module %internal (pub defun json-next<S> ((s S) (p JsonPos)) Option<char> (:where (PeekInput S))
+  (let ((c (read-char s)))
+    (match c
+      ((Some #\newline) (setf p::line (+ p::line 1)) (setf p::col 1))
+      ((Some _) (setf p::col (+ p::col 1)))
+      ((None) ()))
+    c)))
+
+;; The next character after any whitespace, not read.
+(module %internal (pub defun json-ws<S> ((s S) (p JsonPos)) Option<char> (:where (PeekInput S))
+  (loop
+    (match (peek-char s)
+      ((Some c) (if (or (equal c #\space) (equal c #\tab) (equal c #\newline) (equal c #\return))
+                    (%internal::json-next s p)
+                    (return (Option::Some c))))
+      ((None) (return (Option::None)))))))
+
+(module %internal (pub defun json-hex4<S> ((s S) (p JsonPos)) Result<int, std::json::JsonError> (:where (PeekInput S))
+  (let ((n 0) (i 0))
+    (while (< i 4)
+      (match (match (peek-char s) ((Some c) (std::char::digit-weight c 16)) ((None) (Option::None)))
+        ((Some d) (%internal::json-next s p) (setf n (+ (* n 16) d)))
+        ((None) (return-from json-hex4 (%internal::json-unexpected p (peek-char s) "a hexadecimal digit"))))
+      (setf i (+ i 1)))
+    (Result::Ok n))))
+
+;; `\u` and its four digits (the `\` at `at`), and the low half after it
+;; when it is the high half of a surrogate pair: one character.
+(module %internal (pub defun json-unicode<S> ((s S) (p JsonPos) (at JsonPos)) Result<char, std::json::JsonError> (:where (PeekInput S))
+  (match (%internal::json-hex4 s p)
+    ((Err e) (Result::Err e))
+    ((Ok hi)
+     (cond
+       ((and (>= hi #xD800) (< hi #xDC00))
+        (if (and (equal (peek-char s) (Option::Some #\\)) (progn (%internal::json-next s p) (equal (%internal::json-next s p) (Option::Some #\u))))
+            (match (%internal::json-hex4 s p)
+              ((Err e) (Result::Err e))
+              ((Ok lo)
+               (if (and (>= lo #xDC00) (< lo #xE000))
+                   (Result::Ok (int->char (+ #x10000 (* (- hi #xD800) #x400) (- lo #xDC00))))
+                   (%internal::json-fail at "a high surrogate escape not followed by a low one"))))
+            (%internal::json-fail at "a high surrogate escape not followed by a low one")))
+       ((and (>= hi #xDC00) (< hi #xE000)) (%internal::json-fail at "a low surrogate escape with no high one before it"))
+       (:else (Result::Ok (int->char hi))))))))
+
+;; A string's characters, the opening quote already read.
+(module %internal (pub defun json-string<S> ((s S) (p JsonPos)) Result<string, std::json::JsonError> (:where (PeekInput S))
+  (let ((out (make-string-output-stream)))
+    (loop
+      (match (peek-char s)
+        ((None) (return-from json-string (%internal::json-fail p "the input ended inside a string")))
+        ((Some #\") (%internal::json-next s p) (return-from json-string (Result::Ok (get-output-stream-string out))))
+        ((Some #\\)
+         (let ((at (make-instance 'JsonPos :line p::line :col p::col)))
+           (%internal::json-next s p)
+           (match (peek-char s)
+             ((Some #\") (%internal::json-next s p) (write-char out #\"))
+             ((Some #\\) (%internal::json-next s p) (write-char out #\\))
+             ((Some #\/) (%internal::json-next s p) (write-char out #\/))
+             ((Some #\b) (%internal::json-next s p) (write-char out (int->char 8)))
+             ((Some #\f) (%internal::json-next s p) (write-char out (int->char 12)))
+             ((Some #\n) (%internal::json-next s p) (write-char out #\newline))
+             ((Some #\r) (%internal::json-next s p) (write-char out #\return))
+             ((Some #\t) (%internal::json-next s p) (write-char out #\tab))
+             ((Some #\u)
+              (%internal::json-next s p)
+              (match (%internal::json-unicode s p at)
+                ((Ok c) (write-char out c))
+                ((Err e) (return-from json-string (Result::Err e)))))
+             (_ (return-from json-string (%internal::json-unexpected p (peek-char s) "an escape character"))))))
+        ((Some c)
+         (if (< (char->int c) 32)
+             (return-from json-string (%internal::json-fail p (format false "a control character (code ~a) inside a string" (char->int c))))
+             (progn (%internal::json-next s p) (write-char out c)))))))))
+
+;; The digits from here on, written to `out`; how many.
+(module %internal (pub defun json-digits<S> ((s S) (p JsonPos) (out string-output-stream)) int (:where (PeekInput S))
+  (let ((n 0))
+    (loop
+      (match (peek-char s)
+        ((Some c) (if (digitp c) (progn (%internal::json-next s p) (write-char out c) (setf n (+ n 1))) (return n)))
+        ((None) (return n)))))))
+
+(module %internal (pub defun json-number<S> ((s S) (p JsonPos)) Result<std::json::Json, std::json::JsonError> (:where (PeekInput S))
+  (let ((out (make-string-output-stream)) (float false))
+    (when (equal (peek-char s) (Option::Some #\-)) (%internal::json-next s p) (write-char out #\-))
+    (if (equal (peek-char s) (Option::Some #\0))
+        (progn (%internal::json-next s p) (write-char out #\0))
+        (let ((c (peek-char s)))
+          (when (= (%internal::json-digits s p out) 0) (return-from json-number (%internal::json-unexpected p c "a digit")))))
+    (when (equal (peek-char s) (Option::Some #\.))
+      (%internal::json-next s p) (write-char out #\.) (setf float true)
+      (let ((c (peek-char s)))
+        (when (= (%internal::json-digits s p out) 0) (return-from json-number (%internal::json-unexpected p c "a digit")))))
+    (when (or (equal (peek-char s) (Option::Some #\e)) (equal (peek-char s) (Option::Some #\E)))
+      (%internal::json-next s p) (write-char out #\e) (setf float true)
+      (match (peek-char s)
+        ((Some #\+) (%internal::json-next s p) ())
+        ((Some #\-) (%internal::json-next s p) (write-char out #\-))
+        (_ ()))
+      (let ((c (peek-char s)))
+        (when (= (%internal::json-digits s p out) 0) (return-from json-number (%internal::json-unexpected p c "a digit")))))
+    (let ((text (get-output-stream-string out)))
+      (if float
+          (match (std::num::parse-float text)
+            ((Ok x) (Result::Ok (std::json::Json::Float x)))
+            ((Err e) (%internal::json-fail p (message e))))
+          (match (std::num::parse-int text)
+            ((Ok n) (Result::Ok (std::json::Json::Int n)))
+            ((Err e) (%internal::json-fail p (message e)))))))))
+
+;; `true`, `false` or `null`: `word`, which is `v`.
+(module %internal (pub defun json-word<S> ((s S) (p JsonPos) (word string) (v std::json::Json)) Result<std::json::Json, std::json::JsonError> (:where (PeekInput S))
+  (let ((at (make-instance 'JsonPos :line p::line :col p::col)) (i 0))
+    (while (< i (length word))
+      (if (equal (peek-char s) (Option::Some (ref word i)))
+          (%internal::json-next s p)
+          (return-from json-word (%internal::json-fail at (format false "expected `~a`" word))))
+      (setf i (+ i 1)))
+    (Result::Ok v))))
+
+;; A key and the colon after it, the opening quote already read.
+(module %internal (pub defun json-key<S> ((s S) (p JsonPos)) Result<string, std::json::JsonError> (:where (PeekInput S))
+  (match (%internal::json-string s p)
+    ((Err e) (Result::Err e))
+    ((Ok k)
+     (let ((c (%internal::json-ws s p)))
+       (if (equal c (Option::Some #\:))
+           (progn (%internal::json-next s p) (Result::Ok k))
+           (%internal::json-unexpected p c "`:`")))))))
+
+;; A frame for a container just opened.
+(module %internal (pub defun json-frame ((object bool) (key string)) JsonFrame
+  (make-instance 'JsonFrame :object object :items (the Vector<std::json::Json> (Vector::new)) :members (the Vector<#{string std::json::Json}> (Vector::new)) :key key)))
+
+;; One value, and nothing after it. Each turn of the outer loop reads a
+;; value, or opens a container and pushes its frame; the inner one puts a
+;; finished value into the container it is in, and a container that closes
+;; with it is a finished value in turn.
+(module %internal (pub defun json-read-at<S> ((s S) (p JsonPos)) Result<std::json::Json, std::json::JsonError> (:where (PeekInput S))
+  (let ((stack (the Vector<JsonFrame> (Vector::new))))
+    (loop
+      (let ((done
+              (let ((c (%internal::json-ws s p)))
+                (match c
+                  ((Some #\[)
+                   (%internal::json-next s p)
+                   (if (equal (%internal::json-ws s p) (Option::Some #\]))
+                       (progn (%internal::json-next s p) (Option::Some (std::json::Json::Array (Vector::new))))
+                       (progn (push stack (%internal::json-frame false "")) (Option::None))))
+                  ((Some #\{)
+                   (%internal::json-next s p)
+                   (let ((c (%internal::json-ws s p)))
+                     (match c
+                       ((Some #\}) (%internal::json-next s p) (Option::Some (std::json::Json::Object (Vector::new))))
+                       ((Some #\")
+                        (%internal::json-next s p)
+                        (match (%internal::json-key s p)
+                          ((Err e) (return-from json-read-at (Result::Err e)))
+                          ((Ok k) (push stack (%internal::json-frame true k)) (Option::None))))
+                       (_ (return-from json-read-at (%internal::json-unexpected p c "a string key or `}`"))))))
+                  ((Some #\")
+                   (%internal::json-next s p)
+                   (match (%internal::json-string s p)
+                     ((Ok t) (Option::Some (std::json::Json::Str t)))
+                     ((Err e) (return-from json-read-at (Result::Err e)))))
+                  ((Some #\t)
+                   (match (%internal::json-word s p "true" (std::json::Json::Bool true))
+                     ((Ok v) (Option::Some v))
+                     ((Err e) (return-from json-read-at (Result::Err e)))))
+                  ((Some #\f)
+                   (match (%internal::json-word s p "false" (std::json::Json::Bool false))
+                     ((Ok v) (Option::Some v))
+                     ((Err e) (return-from json-read-at (Result::Err e)))))
+                  ((Some #\n)
+                   (match (%internal::json-word s p "null" (std::json::Json::Null))
+                     ((Ok v) (Option::Some v))
+                     ((Err e) (return-from json-read-at (Result::Err e)))))
+                  ((Some x)
+                   (if (or (digitp x) (equal x #\-))
+                       (match (%internal::json-number s p)
+                         ((Ok v) (Option::Some v))
+                         ((Err e) (return-from json-read-at (Result::Err e))))
+                       (return-from json-read-at (%internal::json-unexpected p c "a value"))))
+                  ((None) (return-from json-read-at (%internal::json-unexpected p c "a value"))))))
+            (more true))
+        (while more
+          (match done
+            ((None) (setf more false) ())
+            ((Some x)
+             (when (= (len stack) 0) (return-from json-read-at (Result::Ok x)))
+             (let ((top (get stack (- (len stack) 1))))
+               (if top::object (push top::members (tuple top::key x)) (push top::items x))
+               (let ((c (%internal::json-ws s p)))
+                 (cond
+                   ((equal c (Option::Some #\,))
+                    (%internal::json-next s p)
+                    (when top::object
+                      (let ((c (%internal::json-ws s p)))
+                        (unless (equal c (Option::Some #\")) (return-from json-read-at (%internal::json-unexpected p c "a string key")))
+                        (%internal::json-next s p)
+                        (match (%internal::json-key s p)
+                          ((Ok k) (setf top::key k) ())
+                          ((Err e) (return-from json-read-at (Result::Err e))))))
+                    (setf done (Option::None))
+                    ())
+                   ((and top::object (equal c (Option::Some #\})))
+                    (%internal::json-next s p)
+                    (pop stack)
+                    (setf done (Option::Some (std::json::Json::Object top::members)))
+                    ())
+                   ((and (not top::object) (equal c (Option::Some #\])))
+                    (%internal::json-next s p)
+                    (pop stack)
+                    (setf done (Option::Some (std::json::Json::Array top::items)))
+                    ())
+                   (:else (return-from json-read-at (%internal::json-unexpected p c (if top::object "`,` or `}`" "`,` or `]`")))))))))))))))
+
+(module %internal (pub defun json-start () JsonPos (make-instance 'JsonPos :line 1 :col 1)))
+
+(module %internal (pub defun json-write-string ((out string-output-stream) (text string)) ()
+  (write-char out #\")
+  (let ((in (make-string-input-stream text)))
+    (loop
+      (match (read-char in)
+        ((None) (return))
+        ((Some #\") (write-string out "\\\""))
+        ((Some #\\) (write-string out "\\\\"))
+        ((Some #\newline) (write-string out "\\n"))
+        ((Some #\return) (write-string out "\\r"))
+        ((Some #\tab) (write-string out "\\t"))
+        ((Some c)
+         (let ((n (char->int c)))
+           (cond
+             ((= n 8) (write-string out "\\b"))
+             ((= n 12) (write-string out "\\f"))
+             ((< n 32) (write-string out (format false "\\u~4,'0x" n)))
+             (:else (write-char out c)))))))
+    (close in))
+  (write-char out #\")))
+
+;; A line break and the indentation of `level`, when the text is laid out.
+(module %internal (pub defun json-break ((out string-output-stream) (pretty bool) (level int)) ()
+  (when pretty
+    (write-char out #\newline)
+    (write-string out (string::filled (* 2 level) #\space)))))
+
+(module %internal (pub defun json-emit ((out string-output-stream) (j std::json::Json) (pretty bool) (level int)) ()
+  (match j
+    ((Null) (write-string out "null"))
+    ((Bool b) (write-string out (if b "true" "false")))
+    ((Int n) (write-string out (to-string n)))
+    ;; Infinity minus itself is NaN, as NaN minus anything is.
+    ((Float x)
+     (if (= (- x x) 0.0)
+         (write-string out (to-string x))
+         (panic (format false "JSON has no number ~a" x))))
+    ((Str text) (%internal::json-write-string out text))
+    ((Array xs)
+     (if (= (len xs) 0)
+         (write-string out "[]")
+         (let ((first true))
+           (write-char out #\[)
+           (doiter (x (iter xs))
+             (unless first (write-char out #\,))
+             (setf first false)
+             (%internal::json-break out pretty (+ level 1))
+             (json-emit out x pretty (+ level 1)))
+           (%internal::json-break out pretty level)
+           (write-char out #\]))))
+    ((Object ms)
+     (if (= (len ms) 0)
+         (write-string out "{}")
+         (let ((first true))
+           (write-char out #\{)
+           (doiter (m (iter ms))
+             (unless first (write-char out #\,))
+             (setf first false)
+             (%internal::json-break out pretty (+ level 1))
+             (%internal::json-write-string out m::0)
+             (write-char out #\:)
+             (when pretty (write-char out #\space))
+             (json-emit out m::1 pretty (+ level 1)))
+           (%internal::json-break out pretty level)
+           (write-char out #\})))))))
+
+(module %internal (pub defun json-text ((j std::json::Json) (pretty bool)) string
+  (let ((out (make-string-output-stream)))
+    (%internal::json-emit out j pretty 0)
+    (get-output-stream-string out))))
+
+;; What kind of value `j` is, for a `from-json` that wanted another.
+(module %internal (pub defun json-kind ((j std::json::Json)) string
+  (match j
+    ((Null) "null")
+    ((Bool _) "a boolean")
+    ((Int _) "an integer")
+    ((Float _) "a number with a fraction or an exponent")
+    ((Str _) "a string")
+    ((Array _) "an array")
+    ((Object _) "an object"))))
+
+(module %internal (pub defun json-mismatch<T> ((wanted string) (j std::json::Json)) Result<T, std::json::JsonError>
+  (Result::Err (std::json::JsonError::JsonError (format false "expected ~a, found ~a" wanted (%internal::json-kind j))))))
+
+;; The error `e` of the element `at` (`[3]`, `.name`), named where it is.
+(module %internal (pub defun json-inside<T> ((at string) (e std::json::JsonError)) Result<T, std::json::JsonError>
+  (Result::Err (std::json::JsonError::JsonError (format false "~a: ~a" at (message e))))))
+
+(module json
+(pub deftrait ToJson ()
+  "A type whose values can be written as JSON."
+  (defmethod to-json (self) Json))
+(pub deftrait FromJson ()
+  "A type whose values can be read from JSON: `(T::from-json j)`."
+  (defmethod from-json ((j Json)) Result<Self, JsonError>))
+
+(pub defun read-json<S> ((s S)) Result<Json, JsonError> (:where (PeekInput S))
+  "Read one JSON value from `s`, leaving what follows it unread: whitespace
+   after it, and the character that ended a number at the top."
+  (std::%internal::json-read-at s (std::%internal::json-start)))
+
+(impl Json
+  (pub defmethod parse ((text string)) Result<Json, JsonError>
+    "Read `text`, which is one JSON value with only whitespace around it."
+    (let ((s (make-string-input-stream text)) (p (std::%internal::json-start)))
+      (let ((r (match (std::%internal::json-read-at s p)
+                 ((Err e) (Result::Err e))
+                 ((Ok v)
+                  (match (std::%internal::json-ws s p)
+                    ((None) (Result::Ok v))
+                    ((Some c) (std::%internal::json-fail p (format false "unexpected `~a` after the value" c))))))))
+        (close s)
+        r)))
+  (pub defmethod to-string (self) string
+    "The JSON text of the value, with no whitespace. Panics on a `Float`
+   that is NaN or an infinity, which JSON has no number for."
+    (std::%internal::json-text self false))
+  (pub defmethod to-string-pretty (self) string
+    "`to-string`, laid out: each element of an array or an object on a line
+   of its own, indented by two spaces for each level."
+    (std::%internal::json-text self true))
+  (pub defmethod get (self (key string)) Option<Json>
+    "The value of the member `key` of an object (the first, when the key is
+   written twice). `None` for a key the object does not have, and for a
+   value that is no object."
+    (match self
+      ((Object ms)
+       (doiter (m (iter ms)) (when (equal m::0 key) (return-from get (Option::Some m::1))))
+       (Option::None))
+      (_ (Option::None))))
+  (pub defmethod at (self (i int)) Option<Json>
+    "The element `i` of an array. `None` for an index out of its range, and
+   for a value that is no array."
+    (match self
+      ((Array xs) (if (and (>= i 0) (< i (len xs))) (Option::Some (get xs i)) (Option::None)))
+      (_ (Option::None))))
+  (pub defmethod is-null (self) bool
+    "Whether the value is `null`."
+    (match self ((Null) true) (_ false)))
+  (pub defmethod as-bool (self) Option<bool>
+    "The value of a `Bool`."
+    (match self ((Bool b) (Option::Some b)) (_ (Option::None))))
+  (pub defmethod as-int (self) Option<int>
+    "The value of an `Int`."
+    (match self ((Int n) (Option::Some n)) (_ (Option::None))))
+  (pub defmethod as-f64 (self) Option<f64>
+    "The value of a `Float`, or of an `Int` as an `f64`."
+    (match self ((Float x) (Option::Some x)) ((Int n) (Option::Some (int->float n))) (_ (Option::None))))
+  (pub defmethod as-str (self) Option<string>
+    "The value of a `Str`."
+    (match self ((Str t) (Option::Some t)) (_ (Option::None))))
+  (pub defmethod as-array (self) Option<Vector<Json>>
+    "The elements of an `Array`."
+    (match self ((Array xs) (Option::Some xs)) (_ (Option::None))))
+  (pub defmethod as-object (self) Option<Vector<#{string Json}>>
+    "The members of an `Object`, in order."
+    (match self ((Object ms) (Option::Some ms)) (_ (Option::None))))
+  (pub defmethod field<T> (self (key string)) Result<T, JsonError> (:where (FromJson T))
+    "The member `key` of an object, read as a `T`: a `from-json` of a record
+   is written with it. A missing member is what `T` makes of `null` (an
+   `Option` makes `None` of it), and an error if `T` makes nothing of it."
+    (match self
+      ((Object _)
+       (match (get self key)
+         ((Some v)
+          (match (T::from-json v)
+            ((Ok x) (Result::Ok x))
+            ((Err e) (std::%internal::json-inside (format false "~s" key) e))))
+         ((None)
+          (match (T::from-json (Json::Null))
+            ((Ok x) (Result::Ok x))
+            ((Err _) (Result::Err (JsonError::JsonError (format false "missing member ~s" key))))))))
+      (_ (std::%internal::json-mismatch "an object" self)))))
+(impl print-object Json
+  (defmethod print-object (self (escape bool)) string (std::%internal::json-text self false)))
+
+(impl ToJson Json (defmethod to-json (self) Json self))
+(impl ToJson bool (defmethod to-json (self) Json (Json::Bool self)))
+(impl ToJson int (defmethod to-json (self) Json (Json::Int self)))
+(impl ToJson f64 (defmethod to-json (self) Json (Json::Float self)))
+(impl ToJson string (defmethod to-json (self) Json (Json::Str self)))
+(impl<T> ToJson Vector<T> (:where (ToJson T))
+  (defmethod to-json (self) Json
+    (let ((out (the Vector<Json> (Vector::new))))
+      (doiter (x (iter self)) (push out (to-json x)))
+      (Json::Array out))))
+(impl<T> ToJson Option<T> (:where (ToJson T))
+  (defmethod to-json (self) Json
+    (match self ((Some x) (to-json x)) ((None) (Json::Null)))))
+
+(impl FromJson Json (defmethod from-json ((j Json)) Result<Json, JsonError> (Result::Ok j)))
+(impl FromJson bool
+  (defmethod from-json ((j Json)) Result<bool, JsonError>
+    (match j ((Bool b) (Result::Ok b)) (_ (std::%internal::json-mismatch "a boolean" j)))))
+(impl FromJson int
+  (defmethod from-json ((j Json)) Result<int, JsonError>
+    (match j ((Int n) (Result::Ok n)) (_ (std::%internal::json-mismatch "an integer" j)))))
+(impl FromJson f64
+  (defmethod from-json ((j Json)) Result<f64, JsonError>
+    (match j
+      ((Float x) (Result::Ok x))
+      ((Int n) (Result::Ok (int->float n)))
+      (_ (std::%internal::json-mismatch "a number" j)))))
+(impl FromJson string
+  (defmethod from-json ((j Json)) Result<string, JsonError>
+    (match j ((Str t) (Result::Ok t)) (_ (std::%internal::json-mismatch "a string" j)))))
+(impl<T> FromJson Vector<T> (:where (FromJson T))
+  (defmethod from-json ((j Json)) Result<Vector<T>, JsonError>
+    (match j
+      ((Array xs)
+       (let ((out (the Vector<T> (Vector::new))) (i 0))
+         (doiter (x (iter xs))
+           (match (T::from-json x)
+             ((Ok v) (push out v))
+             ((Err e) (return-from from-json (std::%internal::json-inside (format false "[~a]" i) e))))
+           (setf i (+ i 1)))
+         (Result::Ok out)))
+      (_ (std::%internal::json-mismatch "an array" j)))))
+(impl<T> FromJson Option<T> (:where (FromJson T))
+  (defmethod from-json ((j Json)) Result<Option<T>, JsonError>
+    (match j
+      ((Null) (Result::Ok (Option::None)))
+      (_ (match (T::from-json j)
+           ((Ok v) (Result::Ok (Option::Some v)))
+           ((Err e) (Result::Err e))))))))
+
 "##;
 
 /// Read, check, and `exec` [`SOURCE`] against `heap`/`chk`/`interp`,

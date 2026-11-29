@@ -983,6 +983,28 @@ REPL でも逐次 `load` でも決定的に判定できる唯一の形で、Rust
 境界が正当化する呼び出し（`(:where (Ord T))` 下の `(< self other)` 等）は、ジェネリック
 `defun` の本体と同じ扱いで通る。
 
+**静的メソッド**: `self` を取らないメソッドもトレイトに書ける（Rust の関連関数）。具体型では
+`(Type::name args...)` で呼び、トレイトが境界になっている型変数では `(T::name args...)` で呼ぶ。
+どの `impl` のメソッドになるかは、単型化で `T` が決まったときに決まる。デフォルト実装の中では
+`(Self::name args...)` と書く。
+
+```lisp
+(deftrait Zero ()
+  (defmethod zero () Self))
+(impl Zero int (defmethod zero () int 0))
+(impl<T> Zero Vector<T> (defmethod zero () Vector<T> (Vector::new)))
+
+(defun zeros<T> ((n int)) Vector<T> (:where (Zero T))
+  (let ((v (the Vector<T> (Vector::new))))
+    (dotimes (i n) (push v (T::zero)))
+    v))
+
+(the Vector<int> (zeros 3))   ; => #(0 0 0)
+```
+
+静的メソッドは値から選ばれない（`(zero x)` とは書けない）。静的メソッドを持つトレイトは `:dyn`
+にできない。
+
 **docstring**: `deftrait` は継承リストの直後、アイテム列の前に文字列リテラルを置くとトレイト全体に1つ
 docstring を持てる（`(deftrait Name () "doc" (:type ...) (method ...)...)`）。本体を持たないシグネチャに
 docstring は書けない——末尾の文字列はそれ自体がデフォルト実装の戻り値になるので、両者を区別できない。

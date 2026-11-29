@@ -91,6 +91,8 @@ pub(crate) struct BoundMethod<'r> {
     /// spells (`=` is `Equal`'s `equal`).
     pub(crate) method: typelisp_mem::SymRef,
     pub(crate) sig: &'r FnDef,
+    /// Whether the method has no `self` receiver.
+    pub(crate) is_static: bool,
     /// The trait's `Self` and associated types at the bound; `None` for an
     /// associated type the bound does not pin.
     pub(crate) at: Vec<Option<Type>>,
@@ -125,7 +127,7 @@ fn find_method(reg: &Registry, trait_path: Path, at: Vec<Option<Type>>, name: ty
     assert!(depth < 64, "the supertraits of `{}` do not end", trait_path);
     let tdef = trait_def(reg, &trait_path)?;
     if let Some(sig) = tdef.method(name) {
-        return Some(BoundMethod { trait_path, method: name, sig, at });
+        return Some(BoundMethod { trait_path, method: name, sig, is_static: tdef.is_static(name), at });
     }
     for sup in &tdef.supertraits {
         let sup_at = supertrait_at(reg, tdef, &at, sup)?;

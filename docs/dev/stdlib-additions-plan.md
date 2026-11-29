@@ -41,18 +41,8 @@
 
 ### 段階 2: JSON（`std::json`）
 
-API の案:
-
-| 名前 | 型 | 意味 |
-|---|---|---|
-| `Json` | `defenum` | `Null` `Bool` `Number` `Str` `Array` `Object` |
-| `parse` | `(string)→Result<Json,JsonError>` | 文字列を読む。エラーは行と桁を含む |
-| `to-string` / `to-string-pretty` | `(Json)→string` | 書き出す |
-| `get` / `ref` 相当 | `(Json,string)→Option<Json>` など | オブジェクトのキー、配列の添字 |
-| `ToJson` / `FromJson` | トレイト | ユーザー定義型との変換 |
-
-`ToJson`/`FromJson` は `print-object` と同じく「`impl` を書けば効く」形にする。`defstruct` から
-自動で導く仕組み（Rust の `derive`）は、この段階では作らない。
+2026-11-29 に完了（[implementation-log.md](implementation-log.md) の同日の節）。`FromJson` のために
+言語へトレイトの静的メソッドを型引数ごしに呼ぶ `(T::name ...)` を足した（ユーザー決定）。
 
 ### 段階 3: 日時（`std::time`）
 

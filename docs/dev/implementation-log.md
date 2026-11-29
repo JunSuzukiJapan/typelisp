@@ -12653,3 +12653,33 @@ SOURCE しか見ていないため。ダンプの検査済みの状態は、組�
 
 テストは `tests/process_test.rs`（インタプリタと compile の両方、AOT の実行ファイル 1 本）と、
 `compile_file_test` の `a_write_to_a_closed_peer_does_not_end_the_executable`。
+
+## JSON std::json とトレイトの静的メソッドの呼び出し（2026-11-29）
+
+[stdlib-additions-plan.md](stdlib-additions-plan.md) の段階 2。Rust の組み込みは足さず、prelude に
+typelisp で書いた。
+
+- `Json` は `Null`/`Bool`/`Int`/`Float`/`Str`/`Array`/`Object` の `defenum`。計画の `Number` は
+  決定 C（整数は `int`、それ以外は `f64`）を型で分けるために `Int` と `Float` の 2 つにした。
+  `Object` は `Vector<#{string Json}>`（決定 D、読んだ順を保つ）。
+- **読み取りは開いている入れ物のスタックを持つループ 1 本。** 再帰下降にしなかったのは、
+  ストリームについて総称の関数どうしの相互再帰が書けないから（`defsignature` は総称の関数を
+  宣言できない）。結果として深い入れ子でもスタックを使わない。書き出しは `Json` だけを取る
+  総称でない関数なので再帰で書いた。
+- 1 文字ずつ読むのは `string-input-stream` の `read-char`/`peek-char`。`string` の `ref` は
+  先頭から数えるので、添字で読むと全体が文字数の 2 乗になる。読み取りの本体は `PeekInput` の
+  総称なので、ファイルやソケットから読む `read-json` も同じ関数になる。
+- **`FromJson` のために、型引数ごしにトレイトの静的メソッドを呼べるようにした。** それまでは
+  `self` の無いトレイトのメソッドを書けても、総称の本体から呼ぶ手段が無く、`Vector<T>` の
+  `from-json` が書けなかった。ユーザーが「言語に足す」を選んだ。
+  - `TraitDef` に `statics`（受け手の無いメソッド）を持たせた。`:dyn` にできるかの判定
+    （`object_safe`）も「最初の引数が `Self` か」でなくこれを見る。`((x Self))` を取る静的
+    メソッドは前の判定では受け手ありに見えていた。
+  - `T::name` は読み込みで `(%value-member T name)` になる。呼び出しの頭がこの形で、`T` が
+    変数でなく範囲内の型引数なら、境界のトレイトの静的メソッドを探す（`check_static_trait_call`）。
+  - 木は `TraitCall` に `static_self`（呼んだ型引数）を足した。lowering は受け手の型の代わりに
+    これを単型化した型から `impl` を選び、静的な呼び出しの形にする。
+  - 静的メソッドは値の型からは選ばない（`bound_method` の結果に `is_static`）。
+  - ダンプの形が変わったので `FORMAT_VERSION` 42、ABI 0.3.96。
+
+テストは `tests/json_test.rs` と `tests/static_trait_method_test.rs`。

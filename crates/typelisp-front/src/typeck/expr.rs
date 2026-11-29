@@ -3,7 +3,7 @@
 
 use std::cell::{Cell, RefCell};
 
-use crate::types::{Path, Type};
+use crate::types::{Path, Type, TypeParam};
 use crate::{wk, Error, Heap, Loc, Value};
 use typelisp_mem::symbols::NsId;
 
@@ -245,7 +245,7 @@ impl<'a> Cx<'a> {
             return Ok(Some(found));
         }
         let own = match &ty {
-            Type::Param(p) => bound_method(self.reg, self.scope, *p, name).is_some(),
+            Type::Param(p) => bound_method(self.reg, self.scope, *p, name).is_some_and(|b| !b.is_static),
             Type::Dyn(trait_path, _) => dyn_trait::has_method(self.reg, trait_path, name),
             _ => false,
         };
@@ -625,7 +625,7 @@ fn check_symbol(cx: &Cx, heap: &mut Heap, locals: &Locals, id: SymRef, expected:
                     return lambda::method_value(cx, owner, member, def, expected, loc);
                 }
                 if let Type::Param(p) = cx.resolve(receiver) {
-                    if bound_method(cx.reg, cx.scope, p, member).is_some() {
+                    if bound_method(cx.reg, cx.scope, p, member).is_some_and(|b| !b.is_static) {
                         return Err(Error::TypeError(format!(
                             "`{}` is here a trait method of the receiver, which cannot be taken as a value",
                             heap.symbol_spelling(id)
@@ -664,6 +664,61 @@ fn check_symbol(cx: &Cx, heap: &mut Heap, locals: &Locals, id: SymRef, expected:
     }
 }
 
+/// `T::name` as a call's head, read as `(%value-member T name)`, where `T`
+/// is a type parameter here and no variable: the parameter and the member.
+fn type_param_member(cx: &Cx, heap: &Heap, locals: &Locals, head: Value) -> Result<Option<(TypeParam, SymRef)>, Error> {
+    if !matches!(head, Value::Cons(_)) || !matches!(heap.car(head), Ok(Value::Symbol(id)) if id.is(wk::VALUE_MEMBER)) {
+        return Ok(None);
+    }
+    let parts = heap.list_to_vec(head)?;
+    let [_, Value::Symbol(recv), Value::Symbol(member)] = parts.as_slice() else {
+        return Ok(None);
+    };
+    if locals.lookup(*recv)?.is_some() || matches!(value_named(cx.reg, cx.ns, *recv), Some((_, ValueDef::Var(_)))) {
+        return Ok(None);
+    }
+    match cx.scope.lookup_type(*recv) {
+        Some(Type::Param(p)) => Ok(Some((p, member_symbol(member.name())))),
+        _ => Ok(None),
+    }
+}
+
+/// `(T::name arg...)`: the static method `name` of a trait bounding the type
+/// parameter `p`, which the specialization's type implements.
+#[allow(clippy::too_many_arguments)]
+fn check_static_trait_call(
+    cx: &Cx,
+    heap: &mut Heap,
+    locals: &Locals,
+    p: TypeParam,
+    member: SymRef,
+    args: &[(Value, Option<Loc>)],
+    expected: Option<&Type>,
+    loc: Option<Loc>,
+) -> Result<Typed, Error> {
+    match bound_method(cx.reg, cx.scope, p, member) {
+        Some(bound) if bound.is_static => {
+            let method = bound.method;
+            method::check_trait_call(cx, heap, locals, bound, method, None, args, expected, loc)
+        }
+        Some(bound) => Err(Error::TypeError(format!(
+            "`{}::{}`: `{}`'s `{}` takes `self`, so it is called on a value, as `({} x ...)`",
+            p.name.name(),
+            member.name(),
+            bound.trait_path,
+            member.name(),
+            member.name()
+        ))),
+        None => Err(Error::TypeError(format!(
+            "`{}::{}`: no trait bounding the type parameter `{}` has a static method `{}` (a `:where` bound names the trait)",
+            p.name.name(),
+            member.name(),
+            p.name.name(),
+            member.name()
+        ))),
+    }
+}
+
 /// A list form: a special form, or a call.
 ///
 /// A call `(name arg...)` is resolved in this order
@@ -673,6 +728,9 @@ fn check_symbol(cx: &Cx, heap: &mut Heap, locals: &Locals, id: SymRef, expected:
 fn check_list(cx: &Cx, heap: &mut Heap, locals: &Locals, v: Value, expected: Option<&Type>, loc: Option<Loc>) -> Result<Typed, Error> {
     let elems = heap.list_to_vec_locs(v)?;
     let args = &elems[1..];
+    if let Some((p, member)) = type_param_member(cx, heap, locals, elems[0].0)? {
+        return check_static_trait_call(cx, heap, locals, p, member, args, expected, loc);
+    }
     let head = match elems[0].0 {
         Value::Symbol(head) => head,
         Value::Path(id) => return path_call::check_path_call(cx, heap, locals, id, elems[0].1.as_ref(), args, expected, loc),
@@ -882,9 +940,10 @@ fn check_list(cx: &Cx, heap: &mut Heap, locals: &Locals, v: Value, expected: Opt
             heap.pop_root();
             return checked;
         }
-        if let Some(bound) = bound_method(cx.reg, cx.scope, p, member) {
+        // A static method is called through the type, never on a value.
+        if let Some(bound) = bound_method(cx.reg, cx.scope, p, member).filter(|b| !b.is_static) {
             let method = bound.method;
-            return method::check_trait_call(cx, heap, locals, bound, method, first, rest, expected, loc);
+            return method::check_trait_call(cx, heap, locals, bound, method, Some(first), rest, expected, loc);
         }
     }
     // A name that is a method of other types is no missing function: the

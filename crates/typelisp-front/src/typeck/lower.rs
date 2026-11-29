@@ -121,9 +121,11 @@ fn lower_node(heap: &mut Heap, lw: &mut Lowering, t: &Typed) -> Result<Value, Er
             }
             lower_method_call(heap, lw, owner, *method, *instance, targs, args, &t.ty)
         }
-        Node::TraitCall { trait_path, method, own, args } => {
-            // The receiver's type is the specialization's.
-            let recv = lw.settle(&args[0].ty);
+        Node::TraitCall { trait_path, method, own, static_self, args } => {
+            // The receiver's type is the specialization's; a static method's
+            // is the type it is called through.
+            let instance = static_self.is_none();
+            let recv = lw.settle(static_self.as_ref().unwrap_or_else(|| &args[0].ty));
             // A trait object, which meets the bound by its trait: the call is
             // through its table.
             let own: Vec<Type> = own.iter().map(|t| lw.settle(t)).collect();
@@ -160,7 +162,7 @@ fn lower_node(heap: &mut Heap, lw: &mut Lowering, t: &Typed) -> Result<Value, Er
                 }
                 let lowered: Vec<Arg> = lowered.iter().map(|(ty, form)| Arg { ty, form: *form }).collect();
                 let ret = lw.settle(&t.ty);
-                return lw.reg.assoc_form(heap, &owner, code, true, &ret, &lowered);
+                return lw.reg.assoc_form(heap, &owner, code, instance, &ret, &lowered);
             };
             // An `impl`'s methods have the type's parameters, in order; one
             // for one instantiation has code under that instantiation's name.
@@ -185,7 +187,7 @@ fn lower_node(heap: &mut Heap, lw: &mut Lowering, t: &Typed) -> Result<Value, Er
             }
             let lowered: Vec<Arg> = lowered.iter().map(|(ty, form)| Arg { ty, form: *form }).collect();
             let ret = lw.settle(&t.ty);
-            lw.reg.assoc_form(heap, &owner, method, true, &ret, &lowered)
+            lw.reg.assoc_form(heap, &owner, method, instance, &ret, &lowered)
         }
         Node::DynNew { trait_path, value } => {
             let concrete = lw.settle(&value.ty);

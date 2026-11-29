@@ -278,6 +278,11 @@ pub(crate) struct TraitDef {
     /// The methods the `deftrait` gave a body, which an `impl` may leave out.
     #[serde(with = "super::wire::syms")]
     pub(crate) defaults: Vec<SymRef>,
+    /// The methods written without a `self` receiver: static ones, called
+    /// through a type (`(Type::name ...)`, or `(T::name ...)` on a type
+    /// parameter the trait bounds) rather than on a value.
+    #[serde(with = "super::wire::syms")]
+    pub(crate) statics: Vec<SymRef>,
     /// The traits a type implementing this one implements too, written in
     /// this one's parameters.
     pub(crate) supertraits: Vec<TraitBound>,
@@ -288,6 +293,11 @@ impl TraitDef {
     /// The signature of the trait's own method `name`.
     pub(crate) fn method(&self, name: SymRef) -> Option<&FnDef> {
         self.methods.iter().find(|(n, _)| *n == name).map(|(_, d)| d)
+    }
+
+    /// Whether the trait's own method `name` has no `self` receiver.
+    pub(crate) fn is_static(&self, name: SymRef) -> bool {
+        self.statics.contains(&name)
     }
 }
 

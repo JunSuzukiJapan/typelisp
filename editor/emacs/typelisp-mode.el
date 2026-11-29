@@ -195,6 +195,9 @@ function types; `&optional' and `&key' are `defmacro'-only.")
     ;; child processes (`std::process'): the command's builder and the child
     "arg" "args" "env" "current-dir" "stdin" "output" "stdin-bytes"
     "stdout-bytes" "stderr-bytes" "id" "kill" "code" "signal" "success"
+    ;; JSON (`std::json'): reading, writing and looking into a value
+    "parse" "read-json" "to-string-pretty" "to-json" "from-json" "field"
+    "is-null" "as-bool" "as-int" "as-f64" "as-array" "as-object"
     ;; numeric helpers (§4)
     "abs" "gcd" "lcm" "signum" "random" "expt" "sqrt" "floor" "ceiling"
     "round" "truncate" "floor-div" "ceiling-div" "round-div" "truncate-div"
@@ -403,6 +406,8 @@ PRNG stream (CLHS 12.1.6).
     ;; child processes: the command, the child, its pipes and how it ended
     "Command" "Child" "Stdio" "ExitStatus" "ProcessOutput" "ProcessError"
     "pipe-stream" "pipe-byte-stream"
+    ;; JSON: the value, its error and the two conversions
+    "Json" "JsonError" "ToJson" "FromJson"
     ;; builtin generic/abstract types
     "Option" "Result" "Sexpr" "HashTable" "Vector" "Scope" "Self"
     ;; collections the prelude builds on `HashTable' and `Vector'
