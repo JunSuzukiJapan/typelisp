@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
 # Option, Result и типы ошибок
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -92,10 +92,11 @@ Clojure). `(-> x (f a) (g b))` превращается в `(g (f x a) b)`. Им
 | `RegexError` | `Regex::new` ([Регулярные выражения](regex.md)) |
 | `ProcessError` | Запуск внешнего процесса ([Внешние процессы](process.md)) |
 | `JsonError` | `Json::parse` / `read-json` / `from-json` ([JSON](json.md)) |
+| `TimeParseError` | `parse-rfc3339` ([Дата и время как текст](system.md#21-дата-и-время-как-текст)) |
 | `SimpleError` | `(SimpleError::new msg)` / `(simple-error msg)`. `simple-error` из CL: выбор по умолчанию, когда нужно просто сказать, что произошло |
 | `WrappedError` | `(wrap-error msg cause)`. Тип, несущий и ваше сообщение, и причину; из-за него у трейта `Error` есть `source` |
 
-`ParseIntError`–`JsonError` — каждый «перечисление с единственным вариантом, содержащим одну строку сообщения», и имя
+`ParseIntError`–`TimeParseError` — каждый «перечисление с единственным вариантом, содержащим одну строку сообщения», и имя
 типа совпадает с именем варианта (`(match e ((ParseIntError m) m))`, создаётся через
 `(ParseIntError::ParseIntError "...")`). В них нет ничего особенного: они обрабатываются точно так же, как ваши
 собственные типы ошибок, написанные через `(defstruct my-err (...))` / `(defenum my-err ...)`.

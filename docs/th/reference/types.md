@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
+<!-- translated-from: docs/ja/reference/types.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
 # ชนิด
 
 ชนิดที่ typelisp มี และ trait มาตรฐานที่แต่ละชนิด implement วิธีเขียนชนิดอยู่ใน
@@ -95,6 +95,7 @@
 | `RegexError` | `Regex::new` |
 | `ProcessError` | การเริ่มโปรเซสภายนอก |
 | `JsonError` | `Json::parse` / `read-json` / `from-json` |
+| `TimeParseError` | `parse-rfc3339` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

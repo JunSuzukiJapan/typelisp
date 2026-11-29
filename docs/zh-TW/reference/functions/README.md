@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/README.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
+<!-- translated-from: docs/ja/reference/functions/README.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
 # 內建函式
 
 內建函式、方法與標準函式庫的一覽。語法（特殊形式、定義方式）見[語法參考](../syntax.md)，型別一覽見[型別一覽](../types.md)。
@@ -53,7 +53,7 @@
 | `std::symbol` | `symbol->string` |
 | `std::sync` | `Chan`、`Context`、`Mutex`、`WaitGroup`、`after`、`with-lock` |
 | `std::thread` | `Task`、`Thread`、`yield` |
-| `std::time` | `internal-time-seconds`、`timezone-daylight-p`、`timezone-offset-seconds` |
+| `std::time` | `TimeParseError`、`format-rfc3339`、`format-time`、`internal-time-seconds`、`parse-rfc3339`、`timezone-daylight-p`、`timezone-offset-seconds` |
 
 ## 表格的讀法
 

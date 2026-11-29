@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
+<!-- translated-from: docs/ja/reference/types.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
 # Types
 
 De types die typelisp heeft en de standaardtraits die elk type implementeert. Hoe je types schrijft
@@ -97,6 +97,7 @@ om fouten van elke soort af te handelen.
 | `RegexError` | `Regex::new` |
 | `ProcessError` | Starten van een extern proces |
 | `JsonError` | `Json::parse` / `read-json` / `from-json` |
+| `TimeParseError` | `parse-rfc3339` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

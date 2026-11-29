@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/README.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
+<!-- translated-from: docs/ja/reference/functions/README.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
 # Fonctions intégrées
 
 La liste des fonctions intégrées, des méthodes et de la bibliothèque standard. Pour la syntaxe (formes spéciales et
@@ -58,7 +58,7 @@ chemin, `std::net::tcp-connect`. Le tableau donne ces noms et le module de chacu
 | `std::symbol` | `symbol->string` |
 | `std::sync` | `Chan`, `Context`, `Mutex`, `WaitGroup`, `after`, `with-lock` |
 | `std::thread` | `Task`, `Thread`, `yield` |
-| `std::time` | `internal-time-seconds`, `timezone-daylight-p`, `timezone-offset-seconds` |
+| `std::time` | `TimeParseError`, `format-rfc3339`, `format-time`, `internal-time-seconds`, `parse-rfc3339`, `timezone-daylight-p`, `timezone-offset-seconds` |
 
 ## Lire les tableaux
 

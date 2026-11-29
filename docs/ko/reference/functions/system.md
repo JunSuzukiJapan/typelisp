@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/system.md @ b01477a6134617bbcef066ff2065d17245132754 -->
+<!-- translated-from: docs/ja/reference/functions/system.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
 # 시간, 환경, 구현
 
 시간 함수, 실행 환경에 대한 질의, 구현 도구, 텍스트의 해석과 평가, 문서 문자열, 매크로.
@@ -47,6 +47,56 @@ saving time information is ignored*).
 
 서머타임 전환 안에 드는 지역 시간은 애초에 하나로 정해지지 않으며, CL도 어느 쪽을 택할지 말하지 않는다.
 `encode-universal-time`은 그런 시간에 대해 두 답 중 하나를 반환한다.
+
+### 2.1 문자열과의 변환
+
+`std::time`의 함수. 일시를 문자열로 쓰고, RFC 3339(`2026-11-29T10:00:00Z`) 문자열을 읽습니다.
+
+```lisp
+(use std::time::format-time std::time::format-rfc3339 std::time::parse-rfc3339)
+
+(let ((dt (decode-universal-time (encode-universal-time 0 30 10 29 11 2026 0) -9)))
+  (println "~a" (format-rfc3339 dt))                  ; 2026-11-29T19:30:00+09:00
+  (println "~a" (format-time dt "%Y/%m/%d %H:%M")))   ; 2026/11/29 19:30
+
+(match (parse-rfc3339 "2026-11-29T19:30:00+09:00")
+  ((Ok ut) (println "~a" (format-rfc3339 (decode-universal-time ut 0))))   ; 2026-11-29T10:30:00Z
+  ((Err e) (println "~a" (message e))))
+```
+
+| 이름 | 형식 | 타입 | 설명 |
+|---|---|---|---|
+| `format-time` | `(format-time dt fmt)` | `(decoded-time,string)→string` | `fmt`의 지시자를 `dt`의 성분으로 바꾼 문자열. 지시자는 아래 표 |
+| `format-rfc3339` | `(format-rfc3339 dt)` | `(decoded-time)→string` | RFC 3339의 형태. 시차가 0이면 끝은 `Z`, 그 밖에는 `+09:00` 같은 시차 |
+| `parse-rfc3339` | `(parse-rfc3339 s)` | `(string)→Result<universal-time,TimeParseError>` | RFC 3339 문자열이 가리키는 시각. 시차를 반영해 만국시로 만듭니다 |
+| `TimeParseError` | — | `defenum` | `parse-rfc3339`의 `Err`. `Error`를 구현합니다 |
+
+`format-time`의 지시자:
+
+| 지시자 | 의미 | 예 |
+|---|---|---|
+| `%Y` | 연(4자리) | `2026` |
+| `%m` | 월(2자리) | `11` |
+| `%d` | 일(2자리) | `29` |
+| `%H` | 시(2자리, 0~23) | `19` |
+| `%M` | 분(2자리) | `30` |
+| `%S` | 초(2자리) | `00` |
+| `%j` | 연중 일(3자리, 1월 1일이 `001`) | `333` |
+| `%a` | 요일의 약칭 | `Sun` |
+| `%b` | 월의 약칭 | `Nov` |
+| `%z` | 시차 | `+0900` |
+| `%:z` | 시차(콜론 포함) | `+09:00` |
+| `%%` | `%` 그 자체 | `%` |
+
+그 밖의 지시자는 panic합니다(서식은 쓴 사람의 실수이지 실행 시의 입력이 아니기 때문). 요일과 월의 이름은 영어
+약칭뿐이며, 언어에 따른 차이는 없습니다.
+
+시차는 `dt`가 가진 것입니다(`decode-universal-time`에 넘긴 `zone`, 생략하면 지방시).
+
+`parse-rfc3339`가 받는 형태는 `연-월-일T시:분:초` 뒤에 `Z`나 `+시:분`/`-시:분`의 시차가 이어지는 것입니다.
+`T`는 `t`나 공백이어도 되고, `Z`는 `z`여도 됩니다. 초 뒤에 소수(`.25`)가 있으면 읽고 버립니다(만국시는 초의 정수로
+셈). 존재하지 않는 날짜(`2023-02-29`), 범위 밖의 시·분·초, 윤초(`60`), 1900-01-01T00:00:00Z보다 앞선 시각은
+`Err`가 됩니다. 오류 메시지에는 몇 번째 문자인지가 들어 있습니다(1부터 셈).
 
 ## 3. 실행 환경
 

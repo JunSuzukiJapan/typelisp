@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
 # Option, Result und Fehlertypen
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -96,10 +96,11 @@ die Fehler darstellen, sind für jeden Zweck eigene, und jeder implementiert `Er
 | `RegexError` | `Regex::new` ([Reguläre Ausdrücke](regex.md)) |
 | `ProcessError` | Starten eines externen Prozesses ([Externe Prozesse](process.md)) |
 | `JsonError` | `Json::parse` / `read-json` / `from-json` ([JSON](json.md)) |
+| `TimeParseError` | `parse-rfc3339` ([Datum und Uhrzeit als Text](system.md#21-datum-und-uhrzeit-als-text)) |
 | `SimpleError` | `(SimpleError::new msg)` / `(simple-error msg)`. CLs `simple-error`: die Standardwahl, wenn man nur sagen will, was passiert ist |
 | `WrappedError` | `(wrap-error msg cause)`. Ein Typ, der sowohl die eigene Meldung als auch die Ursache trägt; deshalb hat der Trait `Error` `source` |
 
-`ParseIntError` bis `JsonError` sind jeweils „ein Enum mit einer einzigen Variante, die eine Meldungszeichenkette
+`ParseIntError` bis `TimeParseError` sind jeweils „ein Enum mit einer einzigen Variante, die eine Meldungszeichenkette
 hält“, und Typname und Variantenname sind gleich (`(match e ((ParseIntError m) m))`, erzeugt mit
 `(ParseIntError::ParseIntError "...")`). An ihnen ist nichts Besonderes: Sie werden genauso behandelt wie
 eigene Fehlertypen, die man mit `(defstruct my-err (...))` / `(defenum my-err ...)` schreibt.

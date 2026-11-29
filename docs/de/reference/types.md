@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
+<!-- translated-from: docs/ja/reference/types.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
 # Typen
 
 Die Typen, die typelisp hat, und die Standard-Traits, die jeder Typ implementiert. Wie man Typen schreibt,
@@ -95,6 +95,7 @@ zu behandeln, schreibt man `:dyn Error`.
 | `RegexError` | `Regex::new` |
 | `ProcessError` | Starten eines externen Prozesses |
 | `JsonError` | `Json::parse` / `read-json` / `from-json` |
+| `TimeParseError` | `parse-rfc3339` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/README.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
+<!-- translated-from: docs/ja/reference/functions/README.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
 # Funkcje wbudowane
 
 Lista funkcji wbudowanych, metod i biblioteki standardowej. Składnię (formy specjalne i sposoby
@@ -58,7 +58,7 @@ Każdą inną nazwę wprowadza się przez `use`, jak `(use std::net::tcp-connect
 | `std::symbol` | `symbol->string` |
 | `std::sync` | `Chan`, `Context`, `Mutex`, `WaitGroup`, `after`, `with-lock` |
 | `std::thread` | `Task`, `Thread`, `yield` |
-| `std::time` | `internal-time-seconds`, `timezone-daylight-p`, `timezone-offset-seconds` |
+| `std::time` | `TimeParseError`, `format-rfc3339`, `format-time`, `internal-time-seconds`, `parse-rfc3339`, `timezone-daylight-p`, `timezone-offset-seconds` |
 
 ## Jak czytać tabele
 

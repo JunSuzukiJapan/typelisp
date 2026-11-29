@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/system.md @ b01477a6134617bbcef066ff2065d17245132754 -->
+<!-- translated-from: docs/ja/reference/functions/system.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
 # Czas, środowisko i implementacja
 
 Funkcje do obsługi czasu, zapytania o środowisko uruchomieniowe, narzędzia implementacji, parsowanie i
@@ -49,6 +49,57 @@ Odczyt czasu przypadającego w czasie letnim bez `zone` daje `daylight-p` równe
 
 Czas lokalny wypadający w przejściu na czas letni nie jest w ogóle jednoznaczny, a CL
 nie mówi, który wybrać. `encode-universal-time` zwraca jedną z dwóch odpowiedzi dla takiego czasu.
+
+### 2.1 Daty i czas jako tekst
+
+Funkcje `std::time`. Zapisują datę i czas jako tekst i czytają tekst RFC 3339 (`2026-11-29T10:00:00Z`).
+
+```lisp
+(use std::time::format-time std::time::format-rfc3339 std::time::parse-rfc3339)
+
+(let ((dt (decode-universal-time (encode-universal-time 0 30 10 29 11 2026 0) -9)))
+  (println "~a" (format-rfc3339 dt))                  ; 2026-11-29T19:30:00+09:00
+  (println "~a" (format-time dt "%Y/%m/%d %H:%M")))   ; 2026/11/29 19:30
+
+(match (parse-rfc3339 "2026-11-29T19:30:00+09:00")
+  ((Ok ut) (println "~a" (format-rfc3339 (decode-universal-time ut 0))))   ; 2026-11-29T10:30:00Z
+  ((Err e) (println "~a" (message e))))
+```
+
+| Nazwa | Forma | Typ | Opis |
+|---|---|---|---|
+| `format-time` | `(format-time dt fmt)` | `(decoded-time,string)→string` | `fmt`, w którym każda dyrektywa zastąpiona jest częścią `dt`. Dyrektywy są w tabeli poniżej |
+| `format-rfc3339` | `(format-rfc3339 dt)` | `(decoded-time)→string` | Postać RFC 3339. Kończy się na `Z`, gdy przesunięcie wynosi 0, a w przeciwnym razie na przesunięcie takie jak `+09:00` |
+| `parse-rfc3339` | `(parse-rfc3339 s)` | `(string)→Result<universal-time,TimeParseError>` | Chwila, którą wskazuje tekst RFC 3339. Przesunięcie zostaje uwzględnione, co daje czas uniwersalny |
+| `TimeParseError` | — | `defenum` | `Err` funkcji `parse-rfc3339`. Implementuje `Error` |
+
+Dyrektywy `format-time`:
+
+| Dyrektywa | Znaczenie | Przykład |
+|---|---|---|
+| `%Y` | Rok (4 cyfry) | `2026` |
+| `%m` | Miesiąc (2 cyfry) | `11` |
+| `%d` | Dzień (2 cyfry) | `29` |
+| `%H` | Godzina (2 cyfry, od 0 do 23) | `19` |
+| `%M` | Minuta (2 cyfry) | `30` |
+| `%S` | Sekunda (2 cyfry) | `00` |
+| `%j` | Dzień roku (3 cyfry; 1 stycznia to `001`) | `333` |
+| `%a` | Skrót dnia tygodnia | `Sun` |
+| `%b` | Skrót miesiąca | `Nov` |
+| `%z` | Przesunięcie | `+0900` |
+| `%:z` | Przesunięcie z dwukropkiem | `+09:00` |
+| `%%` | Sam znak `%` | `%` |
+
+Każda inna dyrektywa powoduje panikę (format jest błędem tego, kto go napisał, a nie danymi wejściowymi w czasie
+wykonania). Nazwy dni tygodnia i miesięcy to tylko angielskie skróty, takie same w każdym języku.
+
+Przesunięcie to to, które ma `dt` (`zone` przekazane do `decode-universal-time`; czas lokalny, gdy go pominięto).
+
+`parse-rfc3339` przyjmuje `rok-miesiąc-dzieńTgodzina:minuta:sekunda`, po czym `Z` albo przesunięcie
+`+godziny:minuty`/`-godziny:minuty`. `T` może też być `t` lub spacją, a `Z` może być `z`. Ułamek po sekundach
+(`.25`) jest czytany i odrzucany (czas uniwersalny liczy pełne sekundy). Nieistniejąca data (`2023-02-29`),
+godzina, minuta lub sekunda poza zakresem, sekunda przestępna (`60`) i chwila przed 1900-01-01T00:00:00Z dają
+`Err`. Komunikat błędu zawiera kolumnę (liczoną od 1).
 
 ## 3. Środowisko uruchomieniowe
 

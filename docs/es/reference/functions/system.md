@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/system.md @ b01477a6134617bbcef066ff2065d17245132754 -->
+<!-- translated-from: docs/ja/reference/functions/system.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
 # Tiempo, entorno e implementación
 
 Funciones de tiempo, consultas sobre el entorno de ejecución, herramientas de la implementación, análisis y
@@ -49,6 +49,57 @@ Al leer una hora dentro del horario de verano omitiendo `zone`, `daylight-p` es 
 
 Una hora local que cae dentro de una transición de horario de verano no es única de entrada, y CL no dice
 cuál tomar. `encode-universal-time` devuelve una de las dos respuestas para esa hora.
+
+### 2.1 Fechas y horas como texto
+
+Funciones de `std::time`. Escriben una fecha y hora como texto y leen texto RFC 3339 (`2026-11-29T10:00:00Z`).
+
+```lisp
+(use std::time::format-time std::time::format-rfc3339 std::time::parse-rfc3339)
+
+(let ((dt (decode-universal-time (encode-universal-time 0 30 10 29 11 2026 0) -9)))
+  (println "~a" (format-rfc3339 dt))                  ; 2026-11-29T19:30:00+09:00
+  (println "~a" (format-time dt "%Y/%m/%d %H:%M")))   ; 2026/11/29 19:30
+
+(match (parse-rfc3339 "2026-11-29T19:30:00+09:00")
+  ((Ok ut) (println "~a" (format-rfc3339 (decode-universal-time ut 0))))   ; 2026-11-29T10:30:00Z
+  ((Err e) (println "~a" (message e))))
+```
+
+| Nombre | Forma | Tipo | Descripción |
+|---|---|---|---|
+| `format-time` | `(format-time dt fmt)` | `(decoded-time,string)→string` | `fmt` con cada directiva sustituida por una parte de `dt`. Las directivas están en la tabla de abajo |
+| `format-rfc3339` | `(format-rfc3339 dt)` | `(decoded-time)→string` | La forma RFC 3339. Termina en `Z` cuando el desfase es 0 y, si no, en un desfase como `+09:00` |
+| `parse-rfc3339` | `(parse-rfc3339 s)` | `(string)→Result<universal-time,TimeParseError>` | El instante que nombra un texto RFC 3339. El desfase se incorpora y se obtiene un tiempo universal |
+| `TimeParseError` | — | `defenum` | El `Err` de `parse-rfc3339`. Implementa `Error` |
+
+Las directivas de `format-time`:
+
+| Directiva | Significado | Ejemplo |
+|---|---|---|
+| `%Y` | Año (4 dígitos) | `2026` |
+| `%m` | Mes (2 dígitos) | `11` |
+| `%d` | Día (2 dígitos) | `29` |
+| `%H` | Hora (2 dígitos, de 0 a 23) | `19` |
+| `%M` | Minuto (2 dígitos) | `30` |
+| `%S` | Segundo (2 dígitos) | `00` |
+| `%j` | Día del año (3 dígitos; el 1 de enero es `001`) | `333` |
+| `%a` | Día de la semana abreviado | `Sun` |
+| `%b` | Mes abreviado | `Nov` |
+| `%z` | Desfase | `+0900` |
+| `%:z` | Desfase con dos puntos | `+09:00` |
+| `%%` | Un `%` en sí | `%` |
+
+Cualquier otra directiva provoca un pánico (un formato es un error de quien lo escribió, no una entrada en tiempo
+de ejecución). Los nombres de los días y los meses son solo abreviaturas en inglés, iguales en todos los idiomas.
+
+El desfase es el que tiene `dt` (la `zone` pasada a `decode-universal-time`; la hora local si se omite).
+
+`parse-rfc3339` acepta `año-mes-díaThora:minuto:segundo` seguido de `Z` o de un desfase `+horas:minutos`/
+`-horas:minutos`. `T` también puede ser `t` o un espacio, y `Z` puede ser `z`. Una fracción tras los segundos
+(`.25`) se lee y se descarta (un tiempo universal cuenta segundos enteros). Una fecha que no existe
+(`2023-02-29`), una hora, un minuto o un segundo fuera de rango, un segundo intercalar (`60`) y un instante anterior
+a 1900-01-01T00:00:00Z son un `Err`. El mensaje de un error incluye la columna (contada desde 1).
 
 ## 3. El entorno de ejecución
 

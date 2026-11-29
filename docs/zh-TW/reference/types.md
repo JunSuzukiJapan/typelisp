@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
+<!-- translated-from: docs/ja/reference/types.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
 # 型別一覽
 
 typelisp 中的型別，以及各型別實作的標準 trait 一覽。型別的寫法見[語法參考第 2 章](syntax.md#2-型別的寫法)，各型別的函式與方法見
@@ -92,6 +92,7 @@ typelisp 中的型別，以及各型別實作的標準 trait 一覽。型別的�
 | `RegexError` | `Regex::new` |
 | `ProcessError` | 啟動外部行程 |
 | `JsonError` | `Json::parse` / `read-json` / `from-json` |
+| `TimeParseError` | `parse-rfc3339` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

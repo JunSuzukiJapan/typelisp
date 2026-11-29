@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/system.md @ b01477a6134617bbcef066ff2065d17245132754 -->
+<!-- translated-from: docs/ja/reference/functions/system.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
 # Thời gian, môi trường và triển khai
 
 Các hàm về thời gian, truy vấn môi trường chạy, công cụ triển khai, phân tích và đánh giá văn bản, docstring
@@ -49,6 +49,56 @@ Khi đọc một thời điểm nằm trong giờ mùa hè mà bỏ `zone`, `day
 
 Một giờ địa phương rơi vào bên trong một lần chuyển giờ mùa hè vốn đã không duy nhất, và CL không nói phải
 chọn cái nào. `encode-universal-time` trả về một trong hai đáp án cho một thời điểm như vậy.
+
+### 2.1 Ngày giờ dưới dạng văn bản
+
+Các hàm của `std::time`. Chúng ghi ngày giờ thành văn bản và đọc văn bản RFC 3339 (`2026-11-29T10:00:00Z`).
+
+```lisp
+(use std::time::format-time std::time::format-rfc3339 std::time::parse-rfc3339)
+
+(let ((dt (decode-universal-time (encode-universal-time 0 30 10 29 11 2026 0) -9)))
+  (println "~a" (format-rfc3339 dt))                  ; 2026-11-29T19:30:00+09:00
+  (println "~a" (format-time dt "%Y/%m/%d %H:%M")))   ; 2026/11/29 19:30
+
+(match (parse-rfc3339 "2026-11-29T19:30:00+09:00")
+  ((Ok ut) (println "~a" (format-rfc3339 (decode-universal-time ut 0))))   ; 2026-11-29T10:30:00Z
+  ((Err e) (println "~a" (message e))))
+```
+
+| Tên | Dạng | Kiểu | Mô tả |
+|---|---|---|---|
+| `format-time` | `(format-time dt fmt)` | `(decoded-time,string)→string` | `fmt` với mỗi chỉ thị được thay bằng một phần của `dt`. Các chỉ thị ở bảng dưới |
+| `format-rfc3339` | `(format-rfc3339 dt)` | `(decoded-time)→string` | Dạng RFC 3339. Kết thúc bằng `Z` khi độ lệch là 0, và bằng một độ lệch như `+09:00` trong các trường hợp khác |
+| `parse-rfc3339` | `(parse-rfc3339 s)` | `(string)→Result<universal-time,TimeParseError>` | Thời điểm mà văn bản RFC 3339 chỉ ra. Độ lệch được tính vào, cho ra một thời gian quốc tế |
+| `TimeParseError` | — | `defenum` | `Err` của `parse-rfc3339`. Hiện thực `Error` |
+
+Các chỉ thị của `format-time`:
+
+| Chỉ thị | Ý nghĩa | Ví dụ |
+|---|---|---|
+| `%Y` | Năm (4 chữ số) | `2026` |
+| `%m` | Tháng (2 chữ số) | `11` |
+| `%d` | Ngày (2 chữ số) | `29` |
+| `%H` | Giờ (2 chữ số, 0 đến 23) | `19` |
+| `%M` | Phút (2 chữ số) | `30` |
+| `%S` | Giây (2 chữ số) | `00` |
+| `%j` | Ngày trong năm (3 chữ số; ngày 1 tháng 1 là `001`) | `333` |
+| `%a` | Tên viết tắt của thứ | `Sun` |
+| `%b` | Tên viết tắt của tháng | `Nov` |
+| `%z` | Độ lệch | `+0900` |
+| `%:z` | Độ lệch có dấu hai chấm | `+09:00` |
+| `%%` | Chính ký tự `%` | `%` |
+
+Mọi chỉ thị khác gây panic (định dạng là lỗi của người viết, không phải dữ liệu vào lúc chạy). Tên thứ và tháng chỉ
+là chữ viết tắt tiếng Anh, giống nhau ở mọi ngôn ngữ.
+
+Độ lệch là độ lệch mà `dt` có (`zone` truyền cho `decode-universal-time`; giờ địa phương nếu bỏ qua).
+
+`parse-rfc3339` nhận `năm-tháng-ngàyTgiờ:phút:giây` theo sau là `Z` hoặc độ lệch `+giờ:phút`/`-giờ:phút`. `T`
+cũng có thể là `t` hoặc dấu cách, và `Z` có thể là `z`. Phần lẻ sau giây (`.25`) được đọc rồi bỏ (thời gian quốc tế
+đếm giây nguyên). Một ngày không tồn tại (`2023-02-29`), giờ, phút hoặc giây ngoài phạm vi, giây nhuận (`60`) và thời
+điểm trước 1900-01-01T00:00:00Z là `Err`. Thông điệp lỗi có số cột (đếm từ 1).
 
 ## 3. Môi trường chạy
 

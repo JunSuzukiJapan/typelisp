@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
 # Option、Result 与错误类型
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -84,10 +84,11 @@
 | `RegexError` | `Regex::new`（[正则表达式](regex.md)） |
 | `ProcessError` | 启动外部进程（[外部进程](process.md)） |
 | `JsonError` | `Json::parse` / `read-json` / `from-json`（[JSON](json.md)） |
+| `TimeParseError` | `parse-rfc3339`（[与字符串的转换](system.md#21-与字符串的转换)） |
 | `SimpleError` | `(SimpleError::new msg)` / `(simple-error msg)`。CL 的 `simple-error`——"只想说明发生了什么"时的默认选择 |
 | `WrappedError` | `(wrap-error msg cause)`。同时携带自己的消息和原因的类型，也是 `Error` trait 有 `source` 的原因 |
 
-从 `ParseIntError` 到 `JsonError` 都是"持有一个消息字符串的单变体枚举"，类型名与变体名相同
+从 `ParseIntError` 到 `TimeParseError` 都是"持有一个消息字符串的单变体枚举"，类型名与变体名相同
 （`(match e ((ParseIntError m) m))`，构造为 `(ParseIntError::ParseIntError "...")`）。没有任何特殊处理，与用
 `(defstruct my-err (...))` / `(defenum my-err ...)` 编写自己的错误类型时完全一样。
 
