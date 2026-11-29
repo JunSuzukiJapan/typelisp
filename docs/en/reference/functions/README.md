@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/README.md @ b01477a6134617bbcef066ff2065d17245132754 -->
+<!-- translated-from: docs/ja/reference/functions/README.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
 # Built-in Functions
 
 The list of built-in functions, methods and the standard library. For syntax (special forms and how
@@ -51,6 +51,7 @@ path, `std::net::tcp-connect`. The table lists those names and the module each i
 | `std::process` | `exit` |
 | `std::random` | `seed-random-state` |
 | `std::reader` | `ReadOutcome`, `read-from-string-preserving-whitespace`, `read-sexpr`, `read-sexpr-preserving-whitespace` |
+| `std::regex` | `Captures`, `Regex`, `RegexError`, `RegexMatch` |
 | `std::repl` | `heap-info` |
 | `std::string` | `left-trim`, `right-trim`, `string->utf8`, `trim`, `utf8->string` |
 | `std::symbol` | `symbol->string` |
@@ -82,4 +83,5 @@ written as `(argument-type,...)→return-type`.
 | [streams-files.md](streams-files.md) | Streams, file operations, pathnames, readtable |
 | [concurrency.md](concurrency.md) | Tasks, channels, `WaitGroup`, `Mutex`, `Thread`, `Context` |
 | [network.md](network.md) | TCP, TLS, Unix domain sockets, UDP |
+| [regex.md](regex.md) | Regular expressions |
 | [system.md](system.md) | Time, the runtime environment, implementation tools, `read`/`eval`, docstrings, macro-related functions |

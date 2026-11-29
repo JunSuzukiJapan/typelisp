@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 676864f7e6cf8e950e51aadacecd49695c8545a8 -->
+<!-- translated-from: docs/ja/reference/types.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
 # टाइप
 
 typelisp में मौजूद टाइप, और हर टाइप द्वारा लागू किए गए स्टैंडर्ड trait। टाइप कैसे लिखें यह [सिंटैक्स संदर्भ अध्याय 2](syntax.md#2-टाइप-लिखना) में है; हर टाइप के फ़ंक्शन और मेथड [बिल्ट-इन फ़ंक्शन](functions/README.md) में हैं।
@@ -69,6 +69,7 @@ typelisp में मौजूद टाइप, और हर टाइप द�
 | `file-stream` `binary-file-stream` `string-input-stream` `string-output-stream` `standard-stream` | स्ट्रीम | [स्ट्रीम](functions/streams-files.md#3-ठोस-स्ट्रीम-टाइप) |
 | `broadcast-stream` `two-way-stream` `echo-stream` `concatenated-stream` `peek-stream` | संयुक्त स्ट्रीम | [संयुक्त स्ट्रीम](functions/streams-files.md#4-संयुक्त-स्ट्रीम) |
 | `socket-stream` `socket-byte-stream` `socket-listener` `udp-socket` `datagram` | नेटवर्किंग | [नेटवर्किंग](functions/network.md#1-टाइप) |
+| `Regex` `RegexMatch` `Captures` | रेगुलर एक्सप्रेशन | [रेगुलर एक्सप्रेशन](functions/regex.md#1-टाइप) |
 | `ReadOutcome` | `read-sexpr` का परिणाम। `Datum` / `Eof` | [स्ट्रीम](functions/streams-files.md#6-जेनेरिक-फ़ंक्शन-और-फ़ाइल-ऑपरेशन) |
 | `universal-time` `internal-time` `decoded-time` | समय | [समय](functions/system.md#1-समय) |
 | `heap-info` | हीप की वर्तमान अवस्था | [इम्प्लीमेंटेशन उपकरण](functions/system.md#51-heap-info-के-फ़ील्ड) |
@@ -85,6 +86,7 @@ typelisp में मौजूद टाइप, और हर टाइप द�
 | `EvalError` | `eval` / `macroexpand` |
 | `FileError` | फ़ाइल और स्ट्रीम ऑपरेशन |
 | `NetError` | नेटवर्क ऑपरेशन |
+| `RegexError` | `Regex::new` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 676864f7e6cf8e950e51aadacecd49695c8545a8 -->
+<!-- translated-from: docs/ja/reference/types.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
 # Tipi
 
 I tipi che typelisp possiede e i trait standard che ciascun tipo implementa. Come si scrivono i tipi è
@@ -74,6 +74,7 @@ essi.
 | `file-stream` `binary-file-stream` `string-input-stream` `string-output-stream` `standard-stream` | Stream | [Stream](functions/streams-files.md#3-tipi-di-stream-concreti) |
 | `broadcast-stream` `two-way-stream` `echo-stream` `concatenated-stream` `peek-stream` | Stream compositi | [Stream compositi](functions/streams-files.md#4-stream-compositi) |
 | `socket-stream` `socket-byte-stream` `socket-listener` `udp-socket` `datagram` | Rete | [Rete](functions/network.md#1-tipi) |
+| `Regex` `RegexMatch` `Captures` | Espressioni regolari | [Espressioni regolari](functions/regex.md#1-tipi) |
 | `ReadOutcome` | Il risultato di `read-sexpr`. `Datum` / `Eof` | [Stream](functions/streams-files.md#6-funzioni-generiche-e-operazioni-sui-file) |
 | `universal-time` `internal-time` `decoded-time` | Tempo | [Tempo](functions/system.md#1-tempo) |
 | `heap-info` | Lo stato corrente dello heap | [Strumenti di implementazione](functions/system.md#51-campi-di-heap-info) |
@@ -91,6 +92,7 @@ genere, scrivi `:dyn Error`.
 | `EvalError` | `eval` / `macroexpand` |
 | `FileError` | Operazioni su file e stream |
 | `NetError` | Operazioni di rete |
+| `RegexError` | `Regex::new` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

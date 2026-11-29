@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 676864f7e6cf8e950e51aadacecd49695c8545a8 -->
+<!-- translated-from: docs/ja/reference/types.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
 # Typy
 
 Typy, które ma typelisp, oraz standardowe traity implementowane przez każdy typ. Sposób zapisu typów opisano w
@@ -72,6 +72,7 @@ samo jak typy, które piszesz sam, i wszystko, co można zrobić z `defstruct`, 
 | `file-stream` `binary-file-stream` `string-input-stream` `string-output-stream` `standard-stream` | Strumienie | [Strumienie](functions/streams-files.md#3-konkretne-typy-strumieni) |
 | `broadcast-stream` `two-way-stream` `echo-stream` `concatenated-stream` `peek-stream` | Strumienie złożone | [Strumienie złożone](functions/streams-files.md#4-strumienie-złożone) |
 | `socket-stream` `socket-byte-stream` `socket-listener` `udp-socket` `datagram` | Sieć | [Sieć](functions/network.md#1-typy) |
+| `Regex` `RegexMatch` `Captures` | Wyrażenia regularne | [Wyrażenia regularne](functions/regex.md#1-typy) |
 | `ReadOutcome` | Wynik `read-sexpr`. `Datum` / `Eof` | [Strumienie](functions/streams-files.md#6-funkcje-generyczne-i-operacje-na-plikach) |
 | `universal-time` `internal-time` `decoded-time` | Czas | [Czas](functions/system.md#1-czas) |
 | `heap-info` | Bieżący stan sterty | [Narzędzia implementacji](functions/system.md#51-pola-heap-info) |
@@ -89,6 +90,7 @@ rodzaju, zapisz `:dyn Error`.
 | `EvalError` | `eval` / `macroexpand` |
 | `FileError` | Operacje na plikach i strumieniach |
 | `NetError` | Operacje sieciowe |
+| `RegexError` | `Regex::new` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

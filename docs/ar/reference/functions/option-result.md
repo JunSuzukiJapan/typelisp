@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ dff3b51792f6d9c49bb8802bd3d3fb6e168edd92 -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
 # Option وResult وأنواع الأخطاء
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -89,10 +89,11 @@
 | `EvalError` | `eval` / `macroexpand` |
 | `FileError` | عمليات الملفات والتدفقات ([التدفقات والملفات](streams-files.md)) |
 | `NetError` | عمليات الشبكة ([الشبكات](network.md)) |
+| `RegexError` | `Regex::new` ([التعابير النمطية](regex.md)) |
 | `SimpleError` | `(SimpleError::new msg)` / `(simple-error msg)`. وهو `simple-error` في CL: الخيار الافتراضي عندما تريد فقط أن تقول ما حدث |
 | `WrappedError` | `(wrap-error msg cause)`. نوع يحمل رسالتك الخاصة والسبب معًا؛ وهو سبب وجود `source` في السمة `Error` |
 
-كل من `ParseIntError` إلى `NetError` هو "تعداد بمتغاير واحد يحمل سلسلة رسالة واحدة"، واسم النوع واسم
+كل من `ParseIntError` إلى `RegexError` هو "تعداد بمتغاير واحد يحمل سلسلة رسالة واحدة"، واسم النوع واسم
 المتغاير واحد (`(match e ((ParseIntError m) m))`، ويُبنى بـ `(ParseIntError::ParseIntError "...")`). وليس
 فيها ما هو خاص: فهي تُعامَل تمامًا كأنواع الأخطاء الخاصة بك المكتوبة بـ `(defstruct my-err (...))` /
 `(defenum my-err ...)`.

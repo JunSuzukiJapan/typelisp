@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/README.md @ b01477a6134617bbcef066ff2065d17245132754 -->
+<!-- translated-from: docs/ja/reference/functions/README.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
 # الدوال المضمنة
 
 قائمة الدوال المضمنة والتوابع (methods) والمكتبة القياسية. وللصياغة (الصيغ الخاصة وطريقة التعريف) انظر
@@ -49,6 +49,7 @@
 | `std::process` | `exit` |
 | `std::random` | `seed-random-state` |
 | `std::reader` | `ReadOutcome`، `read-from-string-preserving-whitespace`، `read-sexpr`، `read-sexpr-preserving-whitespace` |
+| `std::regex` | `Captures`، `Regex`، `RegexError`، `RegexMatch` |
 | `std::repl` | `heap-info` |
 | `std::string` | `left-trim`، `right-trim`، `string->utf8`، `trim`، `utf8->string` |
 | `std::symbol` | `symbol->string` |
@@ -80,4 +81,5 @@
 | [streams-files.md](streams-files.md) | التدفقات وعمليات الملفات والمسارات وreadtable |
 | [concurrency.md](concurrency.md) | المهام والقنوات و`WaitGroup` و`Mutex` و`Thread` و`Context` |
 | [network.md](network.md) | TCP وTLS ومقابس نطاق Unix وUDP |
+| [regex.md](regex.md) | التعابير النمطية |
 | [system.md](system.md) | الزمن وبيئة التشغيل وأدوات التنفيذ و`read`/`eval` والسلاسل التوثيقية والدوال المتعلقة بالماكرو |

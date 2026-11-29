@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ dff3b51792f6d9c49bb8802bd3d3fb6e168edd92 -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
 # Option, Result och feltyper
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -91,10 +91,11 @@ representerar fel är separata för varje syfte, och var och en implementerar `E
 | `EvalError` | `eval` / `macroexpand` |
 | `FileError` | Fil- och strömoperationer ([Strömmar och filer](streams-files.md)) |
 | `NetError` | Nätverksoperationer ([Nätverk](network.md)) |
+| `RegexError` | `Regex::new` ([Reguljära uttryck](regex.md)) |
 | `SimpleError` | `(SimpleError::new msg)` / `(simple-error msg)`. CL:s `simple-error`: standardvalet när du bara vill säga vad som hände |
 | `WrappedError` | `(wrap-error msg cause)`. En typ som bär både ditt eget meddelande och orsaken; det är därför traitet `Error` har `source` |
 
-`ParseIntError` till `NetError` är var och en "en enum med en enda variant som håller en
+`ParseIntError` till `RegexError` är var och en "en enum med en enda variant som håller en
 meddelandesträng", och typnamnet och variantnamnet är desamma (`(match e ((ParseIntError m) m))`, byggs
 med `(ParseIntError::ParseIntError "...")`). Det är inget speciellt med dem: de behandlas precis som
 dina egna feltyper skrivna med `(defstruct my-err (...))` / `(defenum my-err ...)`.

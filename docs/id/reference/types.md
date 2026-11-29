@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 676864f7e6cf8e950e51aadacecd49695c8545a8 -->
+<!-- translated-from: docs/ja/reference/types.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
 # Tipe
 
 Tipe yang dimiliki typelisp, dan trait standar yang diimplementasikan setiap tipe. Cara menulis tipe
@@ -74,6 +74,7 @@ diperlakukan sama seperti tipe yang Anda tulis sendiri, dan semua yang dapat dil
 | `file-stream` `binary-file-stream` `string-input-stream` `string-output-stream` `standard-stream` | Stream | [Stream](functions/streams-files.md#3-tipe-stream-konkret) |
 | `broadcast-stream` `two-way-stream` `echo-stream` `concatenated-stream` `peek-stream` | Stream komposit | [Stream komposit](functions/streams-files.md#4-stream-komposit) |
 | `socket-stream` `socket-byte-stream` `socket-listener` `udp-socket` `datagram` | Jaringan | [Jaringan](functions/network.md#1-tipe) |
+| `Regex` `RegexMatch` `Captures` | Ekspresi reguler | [Ekspresi reguler](functions/regex.md#1-tipe) |
 | `ReadOutcome` | Hasil `read-sexpr`. `Datum` / `Eof` | [Stream](functions/streams-files.md#6-fungsi-generik-dan-operasi-berkas) |
 | `universal-time` `internal-time` `decoded-time` | Waktu | [Waktu](functions/system.md#1-waktu) |
 | `heap-info` | Keadaan heap saat ini | [Alat implementasi](functions/system.md#51-field-heap-info) |
@@ -91,6 +92,7 @@ kesalahan jenis apa pun, tulis `:dyn Error`.
 | `EvalError` | `eval` / `macroexpand` |
 | `FileError` | Operasi berkas dan stream |
 | `NetError` | Operasi jaringan |
+| `RegexError` | `Regex::new` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ dff3b51792f6d9c49bb8802bd3d3fb6e168edd92 -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
 # Option, Result, dan Tipe Kesalahan
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -92,10 +92,11 @@ mewakili kesalahan terpisah untuk setiap tujuan, dan masing-masing mengimplement
 | `EvalError` | `eval` / `macroexpand` |
 | `FileError` | Operasi berkas dan stream ([Stream dan Berkas](streams-files.md)) |
 | `NetError` | Operasi jaringan ([Jaringan](network.md)) |
+| `RegexError` | `Regex::new` ([Ekspresi reguler](regex.md)) |
 | `SimpleError` | `(SimpleError::new msg)` / `(simple-error msg)`. `simple-error` pada CL: pilihan bawaan ketika Anda hanya ingin menyatakan apa yang terjadi |
 | `WrappedError` | `(wrap-error msg cause)`. Tipe yang membawa pesan Anda sendiri dan penyebabnya; inilah alasan trait `Error` memiliki `source` |
 
-`ParseIntError` sampai `NetError` masing-masing adalah "enum dengan satu varian yang menyimpan satu
+`ParseIntError` sampai `RegexError` masing-masing adalah "enum dengan satu varian yang menyimpan satu
 string pesan", dan nama tipe dan nama varian sama (`(match e ((ParseIntError m) m))`, dibangun dengan
 `(ParseIntError::ParseIntError "...")`). Tidak ada yang istimewa pada tipe-tipe itu: semuanya
 diperlakukan persis seperti tipe kesalahan Anda sendiri yang ditulis dengan

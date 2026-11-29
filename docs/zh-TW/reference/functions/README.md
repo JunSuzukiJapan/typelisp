@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/README.md @ b01477a6134617bbcef066ff2065d17245132754 -->
+<!-- translated-from: docs/ja/reference/functions/README.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
 # 內建函式
 
 內建函式、方法與標準函式庫的一覽。語法（特殊形式、定義方式）見[語法參考](../syntax.md)，型別一覽見[型別一覽](../types.md)。
@@ -46,6 +46,7 @@
 | `std::process` | `exit` |
 | `std::random` | `seed-random-state` |
 | `std::reader` | `ReadOutcome`、`read-from-string-preserving-whitespace`、`read-sexpr`、`read-sexpr-preserving-whitespace` |
+| `std::regex` | `Captures`、`Regex`、`RegexError`、`RegexMatch` |
 | `std::repl` | `heap-info` |
 | `std::string` | `left-trim`、`right-trim`、`string->utf8`、`trim`、`utf8->string` |
 | `std::symbol` | `symbol->string` |
@@ -76,4 +77,5 @@
 | [streams-files.md](streams-files.md) | 串流、檔案操作、路徑名稱、readtable |
 | [concurrency.md](concurrency.md) | 任務、通道、`WaitGroup`、`Mutex`、`Thread`、`Context` |
 | [network.md](network.md) | TCP、TLS、Unix 網域 socket、UDP |
+| [regex.md](regex.md) | 正規表示式 |
 | [system.md](system.md) | 時間、執行環境、實作工具、`read`/`eval`、文件字串、巨集相關 |

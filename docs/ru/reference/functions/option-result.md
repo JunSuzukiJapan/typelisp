@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ dff3b51792f6d9c49bb8802bd3d3fb6e168edd92 -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
 # Option, Result и типы ошибок
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -89,10 +89,11 @@ Clojure). `(-> x (f a) (g b))` превращается в `(g (f x a) b)`. Им
 | `EvalError` | `eval` / `macroexpand` |
 | `FileError` | Операции с файлами и потоками ([Потоки и файлы](streams-files.md)) |
 | `NetError` | Сетевые операции ([Сеть](network.md)) |
+| `RegexError` | `Regex::new` ([Регулярные выражения](regex.md)) |
 | `SimpleError` | `(SimpleError::new msg)` / `(simple-error msg)`. `simple-error` из CL: выбор по умолчанию, когда нужно просто сказать, что произошло |
 | `WrappedError` | `(wrap-error msg cause)`. Тип, несущий и ваше сообщение, и причину; из-за него у трейта `Error` есть `source` |
 
-`ParseIntError`–`NetError` — каждый «перечисление с единственным вариантом, содержащим одну строку сообщения», и имя
+`ParseIntError`–`RegexError` — каждый «перечисление с единственным вариантом, содержащим одну строку сообщения», и имя
 типа совпадает с именем варианта (`(match e ((ParseIntError m) m))`, создаётся через
 `(ParseIntError::ParseIntError "...")`). В них нет ничего особенного: они обрабатываются точно так же, как ваши
 собственные типы ошибок, написанные через `(defstruct my-err (...))` / `(defenum my-err ...)`.

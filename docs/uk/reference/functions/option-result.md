@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ dff3b51792f6d9c49bb8802bd3d3fb6e168edd92 -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
 # Option, Result і типи помилок
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -92,10 +92,11 @@
 | `EvalError` | `eval` / `macroexpand` |
 | `FileError` | Операції з файлами та потоками ([Потоки та файли](streams-files.md)) |
 | `NetError` | Мережеві операції ([Мережа](network.md)) |
+| `RegexError` | `Regex::new` ([Регулярні вирази](regex.md)) |
 | `SimpleError` | `(SimpleError::new msg)` / `(simple-error msg)`. `simple-error` з CL: типовий вибір, коли просто треба сказати, що сталося |
 | `WrappedError` | `(wrap-error msg cause)`. Тип, що несе і ваше повідомлення, і причину; саме через нього в трейті `Error` є `source` |
 
-Від `ParseIntError` до `NetError` кожен — це «перелік з одним варіантом, що містить один рядок
+Від `ParseIntError` до `RegexError` кожен — це «перелік з одним варіантом, що містить один рядок
 повідомлення», а назва типу й назва варіанта збігаються (`(match e ((ParseIntError m) m))`, створюється
 через `(ParseIntError::ParseIntError "...")`). Нічого особливого в них немає: вони трактуються точно так
 само, як ваші власні типи помилок, написані через `(defstruct my-err (...))` / `(defenum my-err ...)`.

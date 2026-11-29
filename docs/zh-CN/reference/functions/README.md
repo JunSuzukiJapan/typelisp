@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/README.md @ b01477a6134617bbcef066ff2065d17245132754 -->
+<!-- translated-from: docs/ja/reference/functions/README.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
 # 内置函数
 
 内置函数、方法和标准库的一览。语法（特殊形式、定义方法）见[语法参考](../syntax.md)，类型一览见[类型一览](../types.md)。
@@ -46,6 +46,7 @@
 | `std::process` | `exit` |
 | `std::random` | `seed-random-state` |
 | `std::reader` | `ReadOutcome`、`read-from-string-preserving-whitespace`、`read-sexpr`、`read-sexpr-preserving-whitespace` |
+| `std::regex` | `Captures`、`Regex`、`RegexError`、`RegexMatch` |
 | `std::repl` | `heap-info` |
 | `std::string` | `left-trim`、`right-trim`、`string->utf8`、`trim`、`utf8->string` |
 | `std::symbol` | `symbol->string` |
@@ -76,4 +77,5 @@
 | [streams-files.md](streams-files.md) | 流、文件操作、路径名、readtable |
 | [concurrency.md](concurrency.md) | 任务、通道、`WaitGroup`、`Mutex`、`Thread`、`Context` |
 | [network.md](network.md) | TCP、TLS、Unix 域套接字、UDP |
+| [regex.md](regex.md) | 正则表达式 |
 | [system.md](system.md) | 时间、运行环境、实现工具、`read`/`eval`、文档字符串、宏相关 |

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 676864f7e6cf8e950e51aadacecd49695c8545a8 -->
+<!-- translated-from: docs/ja/reference/types.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
 # ชนิด
 
 ชนิดที่ typelisp มี และ trait มาตรฐานที่แต่ละชนิด implement วิธีเขียนชนิดอยู่ใน
@@ -72,6 +72,7 @@
 | `file-stream` `binary-file-stream` `string-input-stream` `string-output-stream` `standard-stream` | สตรีม | [สตรีม](functions/streams-files.md#3-ชนิดสตรีมที่เป็นรูปธรรม) |
 | `broadcast-stream` `two-way-stream` `echo-stream` `concatenated-stream` `peek-stream` | สตรีมแบบประกอบ | [สตรีมแบบประกอบ](functions/streams-files.md#4-สตรีมแบบประกอบ) |
 | `socket-stream` `socket-byte-stream` `socket-listener` `udp-socket` `datagram` | เครือข่าย | [เครือข่าย](functions/network.md#1-ชนิด) |
+| `Regex` `RegexMatch` `Captures` | นิพจน์ปกติ | [นิพจน์ปกติ](functions/regex.md#1-ชนิด) |
 | `ReadOutcome` | ผลลัพธ์ของ `read-sexpr` `Datum` / `Eof` | [สตรีม](functions/streams-files.md#6-ฟังก์ชัน-generic-และการดำเนินการกับไฟล์) |
 | `universal-time` `internal-time` `decoded-time` | เวลา | [เวลา](functions/system.md#1-เวลา) |
 | `heap-info` | สถานะปัจจุบันของฮีป | [เครื่องมือของการ implement](functions/system.md#51-ฟิลด์ของ-heap-info) |
@@ -89,6 +90,7 @@
 | `EvalError` | `eval` / `macroexpand` |
 | `FileError` | การดำเนินการกับไฟล์และสตรีม |
 | `NetError` | การดำเนินการเครือข่าย |
+| `RegexError` | `Regex::new` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

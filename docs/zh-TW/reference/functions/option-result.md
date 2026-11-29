@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ dff3b51792f6d9c49bb8802bd3d3fb6e168edd92 -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
 # Option、Result 與錯誤型別
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -79,10 +79,11 @@
 | `EvalError` | `eval` / `macroexpand` |
 | `FileError` | 檔案／串流操作（[串流與檔案](streams-files.md)） |
 | `NetError` | 網路操作（[網路](network.md)） |
+| `RegexError` | `Regex::new`（[正規表示式](regex.md)） |
 | `SimpleError` | `(SimpleError::new msg)` / `(simple-error msg)`。CL 的 `simple-error`——「只想說明發生了什麼」時的預設選擇 |
 | `WrappedError` | `(wrap-error msg cause)`。同時攜帶自己的訊息與原因的型別，也是 `Error` trait 有 `source` 的原因 |
 
-從 `ParseIntError` 到 `NetError` 都是「持有一個訊息字串的單一變體列舉」，型別名稱與變體名稱相同（`(match e ((ParseIntError m) m))`，建立為
+從 `ParseIntError` 到 `RegexError` 都是「持有一個訊息字串的單一變體列舉」，型別名稱與變體名稱相同（`(match e ((ParseIntError m) m))`，建立為
 `(ParseIntError::ParseIntError "...")`）。沒有任何特殊處理，與以 `(defstruct my-err (...))` / `(defenum my-err ...)` 撰寫自己的錯誤型別時
 完全一樣。
 
