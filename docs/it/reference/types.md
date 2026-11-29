@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 4da4e11443525b8f311507bd799279a3ef3711c3 -->
+<!-- translated-from: docs/ja/reference/types.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
 # Tipi
 
 I tipi che typelisp possiede e i trait standard che ciascun tipo implementa. Come si scrivono i tipi è
@@ -76,6 +76,7 @@ essi.
 | `socket-stream` `socket-byte-stream` `socket-listener` `udp-socket` `datagram` | Rete | [Rete](functions/network.md#1-tipi) |
 | `Regex` `RegexMatch` `Captures` | Espressioni regolari | [Espressioni regolari](functions/regex.md#1-tipi) |
 | `Command` `Child` `Stdio` `ExitStatus` `ProcessOutput` `pipe-stream` `pipe-byte-stream` | Processi esterni | [Processi esterni](functions/process.md#1-tipi) |
+| `Json` | Un valore JSON | [JSON](functions/json.md#1-tipi) |
 | `ReadOutcome` | Il risultato di `read-sexpr`. `Datum` / `Eof` | [Stream](functions/streams-files.md#6-funzioni-generiche-e-operazioni-sui-file) |
 | `universal-time` `internal-time` `decoded-time` | Tempo | [Tempo](functions/system.md#1-tempo) |
 | `heap-info` | Lo stato corrente dello heap | [Strumenti di implementazione](functions/system.md#51-campi-di-heap-info) |
@@ -95,6 +96,7 @@ genere, scrivi `:dyn Error`.
 | `NetError` | Operazioni di rete |
 | `RegexError` | `Regex::new` |
 | `ProcessError` | Avvio di un processo esterno |
+| `JsonError` | `Json::parse` / `read-json` / `from-json` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/syntax.md @ 8c1712373ea704e08417e1fe1eafb4ea4a7f41a2 -->
+<!-- translated-from: docs/ja/reference/syntax.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
 # typelisp Sözdizimi Başvurusu
 
 typelisp, S-ifadelerle yazılan, statik tür denetimli bir Lisp'tir. Yerleşik fonksiyonların ve metotların
@@ -1023,6 +1023,27 @@ bir kez, **hedef bir tür değişkeni olarak bırakılarak** (Rust'taki gibi) ya
 kullanılmayan bir gerçekleştirmenin bile, bildirilen sınırlar altında her hedef için başarısız olacak
 hataları orada yakalanır. Sınırların haklı kıldığı çağrılar (`(:where (Ord T))` altında `(< self other)`
 vb.), jenerik bir `defun`'un gövdesinde olduğu gibi geçer.
+
+**Statik metotlar**: bir trait, `self` almayan metotlara sahip olabilir (Rust'ın ilişkili fonksiyonları). Somut bir
+türde `(Type::name args...)` ile, trait'in sınırladığı bir tür değişkeninde `(T::name args...)` ile çağrılır.
+Hangi `impl`'in metodu olduğu, tek biçimleme (monomorphization) `T`'yi belirlediğinde belirlenir. Varsayılan bir
+gerçeklemenin içinde `(Self::name args...)` yazılır.
+
+```lisp
+(deftrait Zero ()
+  (defmethod zero () Self))
+(impl Zero int (defmethod zero () int 0))
+(impl<T> Zero Vector<T> (defmethod zero () Vector<T> (Vector::new)))
+
+(defun zeros<T> ((n int)) Vector<T> (:where (Zero T))
+  (let ((v (the Vector<T> (Vector::new))))
+    (dotimes (i n) (push v (T::zero)))
+    v))
+
+(the Vector<int> (zeros 3))   ; => #(0 0 0)
+```
+
+Statik bir metot bir değerden seçilmez (`(zero x)` yazılamaz). Statik metodu olan bir trait `:dyn` olamaz.
 
 **Docstring'ler**: bir `deftrait`, üst trait listesinin hemen ardından, öğelerden önce bir string sabiti
 olarak tüm trait için bir docstring'e sahip olabilir (`(deftrait Name () "doc" (:type ...) (method ...)...)`).

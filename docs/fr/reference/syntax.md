@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/syntax.md @ 8c1712373ea704e08417e1fe1eafb4ea4a7f41a2 -->
+<!-- translated-from: docs/ja/reference/syntax.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
 # Référence de la syntaxe de typelisp
 
 typelisp est un Lisp à typage statique, écrit en S-expressions. Pour la liste des fonctions et méthodes intégrées,
@@ -1036,6 +1036,28 @@ se fait une fois à l'endroit de la déclaration, **avec la cible laissée comme
 même une implémentation jamais utilisée voit donc ses erreurs détectées là si elles échoueraient pour toute cible
 sous les bornes déclarées. Les appels justifiés par les bornes (`(< self other)` sous `(:where (Ord T))`, etc.)
 passent, comme dans le corps d'un `defun` générique.
+
+**Méthodes statiques** : un trait peut avoir des méthodes sans `self` (les fonctions associées de Rust). Sur un
+type concret, on les appelle `(Type::name args...)` ; sur une variable de type que le trait borne,
+`(T::name args...)`. La méthode de quel `impl` est appelée se décide quand la monomorphisation fixe `T`. Dans
+une implémentation par défaut, écrivez `(Self::name args...)`.
+
+```lisp
+(deftrait Zero ()
+  (defmethod zero () Self))
+(impl Zero int (defmethod zero () int 0))
+(impl<T> Zero Vector<T> (defmethod zero () Vector<T> (Vector::new)))
+
+(defun zeros<T> ((n int)) Vector<T> (:where (Zero T))
+  (let ((v (the Vector<T> (Vector::new))))
+    (dotimes (i n) (push v (T::zero)))
+    v))
+
+(the Vector<int> (zeros 3))   ; => #(0 0 0)
+```
+
+Une méthode statique n'est pas choisie d'après une valeur (on ne peut pas écrire `(zero x)`). Un trait qui a une
+méthode statique ne peut pas être un `:dyn`.
 
 **Docstrings** : un `deftrait` peut avoir une docstring pour l'ensemble du trait, sous forme de littéral chaîne juste
 après la liste des super-traits, avant les éléments (`(deftrait Name () "doc" (:type ...) (method ...)...)`). Une

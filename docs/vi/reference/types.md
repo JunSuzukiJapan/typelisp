@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 4da4e11443525b8f311507bd799279a3ef3711c3 -->
+<!-- translated-from: docs/ja/reference/types.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
 # Kiểu
 
 Các kiểu mà typelisp có, và các trait chuẩn mà mỗi kiểu triển khai. Cách viết kiểu nằm ở
@@ -74,6 +74,7 @@ như các kiểu bạn tự viết, và mọi thứ bạn làm được với m�
 | `socket-stream` `socket-byte-stream` `socket-listener` `udp-socket` `datagram` | Mạng | [Mạng](functions/network.md#1-kiểu) |
 | `Regex` `RegexMatch` `Captures` | Biểu thức chính quy | [Biểu thức chính quy](functions/regex.md#1-kiểu) |
 | `Command` `Child` `Stdio` `ExitStatus` `ProcessOutput` `pipe-stream` `pipe-byte-stream` | Tiến trình bên ngoài | [Tiến trình bên ngoài](functions/process.md#1-kiểu) |
+| `Json` | Một giá trị JSON | [JSON](functions/json.md#1-kiểu) |
 | `ReadOutcome` | Kết quả của `read-sexpr`. `Datum` / `Eof` | [Stream](functions/streams-files.md#6-hàm-generic-và-thao-tác-tệp) |
 | `universal-time` `internal-time` `decoded-time` | Thời gian | [Thời gian](functions/system.md#1-thời-gian) |
 | `heap-info` | Trạng thái hiện tại của heap | [Công cụ triển khai](functions/system.md#51-các-trường-của-heap-info) |
@@ -93,6 +94,7 @@ bất kỳ, hãy viết `:dyn Error`.
 | `NetError` | Các thao tác mạng |
 | `RegexError` | `Regex::new` |
 | `ProcessError` | Khởi động tiến trình bên ngoài |
+| `JsonError` | `Json::parse` / `read-json` / `from-json` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

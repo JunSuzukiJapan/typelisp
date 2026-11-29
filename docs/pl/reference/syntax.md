@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/syntax.md @ 8c1712373ea704e08417e1fe1eafb4ea4a7f41a2 -->
+<!-- translated-from: docs/ja/reference/syntax.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
 # Referencja składni typelisp
 
 typelisp to statycznie typowany Lisp zapisywany w S-wyrażeniach. Listę funkcji wbudowanych i
@@ -1022,6 +1022,28 @@ raz w miejscu deklaracji, **z celem pozostawionym jako zmienna typowa** (jak w R
 implementacja, która nigdy nie jest używana, ma tam wychwytywane błędy, jeśli zawiodłyby dla każdego celu
 przy zadeklarowanych ograniczeniach. Wywołania uzasadnione ograniczeniami (`(< self other)` przy `(:where (Ord T))`
 i tak dalej) przechodzą, jak w ciele funkcji generycznej `defun`.
+
+**Metody statyczne**: cecha może mieć metody, które nie przyjmują `self` (funkcje powiązane z Rusta). Na typie
+konkretnym wywołuje się je przez `(Type::name args...)`, na zmiennej typu ograniczonej przez cechę przez
+`(T::name args...)`. O tym, której `impl` jest to metoda, decyduje monomorfizacja, gdy ustala `T`. Wewnątrz
+implementacji domyślnej pisze się `(Self::name args...)`.
+
+```lisp
+(deftrait Zero ()
+  (defmethod zero () Self))
+(impl Zero int (defmethod zero () int 0))
+(impl<T> Zero Vector<T> (defmethod zero () Vector<T> (Vector::new)))
+
+(defun zeros<T> ((n int)) Vector<T> (:where (Zero T))
+  (let ((v (the Vector<T> (Vector::new))))
+    (dotimes (i n) (push v (T::zero)))
+    v))
+
+(the Vector<int> (zeros 3))   ; => #(0 0 0)
+```
+
+Metoda statyczna nie jest wybierana na podstawie wartości (nie da się napisać `(zero x)`). Cecha z metodą
+statyczną nie może być `:dyn`.
 
 **Docstringi**: `deftrait` może mieć jeden docstring dla całego traitu, jako literał łańcuchowy zaraz po
 liście supertraitów, przed pozycjami (`(deftrait Name () "doc" (:type ...) (method ...)...)`). Sygnatura

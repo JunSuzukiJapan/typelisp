@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 4da4e11443525b8f311507bd799279a3ef3711c3 -->
+<!-- translated-from: docs/ja/reference/types.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
 # 型別一覽
 
 typelisp 中的型別，以及各型別實作的標準 trait 一覽。型別的寫法見[語法參考第 2 章](syntax.md#2-型別的寫法)，各型別的函式與方法見
@@ -72,6 +72,7 @@ typelisp 中的型別，以及各型別實作的標準 trait 一覽。型別的�
 | `socket-stream` `socket-byte-stream` `socket-listener` `udp-socket` `datagram` | 網路 | [網路](functions/network.md#1-型別) |
 | `Regex` `RegexMatch` `Captures` | 正規表示式 | [正規表示式](functions/regex.md#1-型別) |
 | `Command` `Child` `Stdio` `ExitStatus` `ProcessOutput` `pipe-stream` `pipe-byte-stream` | 外部行程 | [外部行程](functions/process.md#1-型別) |
+| `Json` | JSON 值 | [JSON](functions/json.md#1-型別) |
 | `ReadOutcome` | `read-sexpr` 的結果。`Datum` / `Eof` | [串流](functions/streams-files.md#6-泛型函式與檔案操作) |
 | `universal-time` `internal-time` `decoded-time` | 時間 | [時間](functions/system.md#1-時間) |
 | `heap-info` | 堆積的現況 | [實作工具](functions/system.md#51-heap-info-的欄位) |
@@ -90,6 +91,7 @@ typelisp 中的型別，以及各型別實作的標準 trait 一覽。型別的�
 | `NetError` | 網路操作 |
 | `RegexError` | `Regex::new` |
 | `ProcessError` | 啟動外部行程 |
+| `JsonError` | `Json::parse` / `read-json` / `from-json` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

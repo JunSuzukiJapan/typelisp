@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ 4da4e11443525b8f311507bd799279a3ef3711c3 -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
 # Option, Result ve Hata Türleri
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -93,10 +93,11 @@ eden somut türler her amaç için ayrıdır ve her biri `Error`'ı gerçekleşt
 | `NetError` | Ağ işlemleri ([Ağ](network.md)) |
 | `RegexError` | `Regex::new` ([Düzenli ifadeler](regex.md)) |
 | `ProcessError` | Harici bir süreç başlatma ([Harici süreçler](process.md)) |
+| `JsonError` | `Json::parse` / `read-json` / `from-json` ([JSON](json.md)) |
 | `SimpleError` | `(SimpleError::new msg)` / `(simple-error msg)`. CL'nin `simple-error`'ı: yalnızca ne olduğunu söylemek istediğinizde varsayılan seçim |
 | `WrappedError` | `(wrap-error msg cause)`. Hem kendi mesajınızı hem nedeni taşıyan bir tür; `Error` trait'inde `source` olmasının nedeni budur |
 
-`ParseIntError`'dan `ProcessError`'a kadar her biri "tek bir mesaj string'i tutan tek varyantlı bir enum"dur
+`ParseIntError`'dan `JsonError`'a kadar her biri "tek bir mesaj string'i tutan tek varyantlı bir enum"dur
 ve tür adı ile varyant adı aynıdır (`(match e ((ParseIntError m) m))`, `(ParseIntError::ParseIntError "...")`
 ile oluşturulur). Bunlarda özel bir şey yoktur: `(defstruct my-err (...))` / `(defenum my-err ...)` ile
 yazdığınız kendi hata türleriniz gibi aynen ele alınırlar.

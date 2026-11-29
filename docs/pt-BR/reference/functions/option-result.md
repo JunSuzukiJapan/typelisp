@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ 4da4e11443525b8f311507bd799279a3ef3711c3 -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
 # Option, Result e tipos de erro
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -93,10 +93,11 @@ representam erros são separados para cada propósito, e cada um implementa `Err
 | `NetError` | Operações de rede ([Rede](network.md)) |
 | `RegexError` | `Regex::new` ([Expressões regulares](regex.md)) |
 | `ProcessError` | Início de um processo externo ([Processos externos](process.md)) |
+| `JsonError` | `Json::parse` / `read-json` / `from-json` ([JSON](json.md)) |
 | `SimpleError` | `(SimpleError::new msg)` / `(simple-error msg)`. O `simple-error` do CL: a escolha padrão quando você só quer dizer o que aconteceu |
 | `WrappedError` | `(wrap-error msg cause)`. Um tipo que carrega ao mesmo tempo sua própria mensagem e a causa; é o motivo de o trait `Error` ter `source` |
 
-De `ParseIntError` a `ProcessError`, cada um é "uma enumeração com uma única variante que contém uma string de
+De `ParseIntError` a `JsonError`, cada um é "uma enumeração com uma única variante que contém uma string de
 mensagem", e o nome do tipo e o nome da variante são iguais (`(match e ((ParseIntError m) m))`, construído com
 `(ParseIntError::ParseIntError "...")`). Não há nada de especial neles: são tratados exatamente como os seus
 próprios tipos de erro escritos com `(defstruct my-err (...))` / `(defenum my-err ...)`.

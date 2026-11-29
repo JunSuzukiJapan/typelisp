@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/README.md @ 4da4e11443525b8f311507bd799279a3ef3711c3 -->
+<!-- translated-from: docs/ja/reference/functions/README.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
 # 内置函数
 
 内置函数、方法和标准库的一览。语法（特殊形式、定义方法）见[语法参考](../syntax.md)，类型一览见[类型一览](../types.md)。
@@ -40,6 +40,7 @@
 | `std::fs` | `direction-append`、`direction-input`、`direction-output`、`directory-p`、`open-binary`、`open-binary-input`、`open-binary-output`、`open-file`、`open-input`、`open-output`、`read-file-lines`、`read-file-string`、`write-file-string` |
 | `std::hash` | `*sxhash-mask*`、`sxhash-string` |
 | `std::io` | `ByteInput`、`ByteOutput`、`PeekInput`、`binary-file-stream`、`copy-stream`、`make-peek-stream`、`peek-stream`、`read-lines`、`write-lines` |
+| `std::json` | `FromJson`、`Json`、`JsonError`、`ToJson`、`read-json` |
 | `std::net` | `NetError`、`byte-stream-of`、`char-stream-of`、`datagram`、`socket-byte-stream`、`socket-listener`、`socket-stream`、`tcp-connect`、`tcp-listen`、`tls-connect`、`tls-listen`、`udp-bind`、`udp-socket`、`unix-connect`、`unix-listen`、`with-connection` |
 | `std::num` | `ParseFloatError`、`ParseIntError`、`atan2`、`parse-float`、`parse-int` |
 | `std::path` | `Pathish`、`pathname-absolute-p` |
@@ -79,4 +80,5 @@
 | [network.md](network.md) | TCP、TLS、Unix 域套接字、UDP |
 | [regex.md](regex.md) | 正则表达式 |
 | [process.md](process.md) | 外部进程 |
+| [json.md](json.md) | JSON |
 | [system.md](system.md) | 时间、运行环境、实现工具、`read`/`eval`、文档字符串、宏相关 |

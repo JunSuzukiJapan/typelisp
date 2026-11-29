@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ 4da4e11443525b8f311507bd799279a3ef3711c3 -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
 # Option, Result และชนิดข้อผิดพลาด
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -89,10 +89,11 @@
 | `NetError` | การดำเนินการเครือข่าย ([เครือข่าย](network.md)) |
 | `RegexError` | `Regex::new` ([นิพจน์ปกติ](regex.md)) |
 | `ProcessError` | การเริ่มโปรเซสภายนอก ([โปรเซสภายนอก](process.md)) |
+| `JsonError` | `Json::parse` / `read-json` / `from-json` ([JSON](json.md)) |
 | `SimpleError` | `(SimpleError::new msg)` / `(simple-error msg)` `simple-error` ของ CL: ตัวเลือกเริ่มต้นเมื่อคุณเพียงต้องการบอกว่าเกิดอะไรขึ้น |
 | `WrappedError` | `(wrap-error msg cause)` ชนิดที่พาทั้งข้อความของคุณเองและสาเหตุ เป็นเหตุผลที่ trait `Error` มี `source` |
 
-`ParseIntError` ถึง `ProcessError` แต่ละตัวเป็น "enum ที่มี variant เดียวเก็บสตริงข้อความหนึ่ง
+`ParseIntError` ถึง `JsonError` แต่ละตัวเป็น "enum ที่มี variant เดียวเก็บสตริงข้อความหนึ่ง
 สตริง" และชื่อชนิดกับชื่อ variant เหมือนกัน (`(match e ((ParseIntError m) m))` สร้างด้วย
 `(ParseIntError::ParseIntError "...")`) ไม่มีอะไรพิเศษ: ถูกปฏิบัติเหมือนกับ
 ชนิดข้อผิดพลาดของคุณเองที่เขียนด้วย `(defstruct my-err (...))` / `(defenum my-err ...)`

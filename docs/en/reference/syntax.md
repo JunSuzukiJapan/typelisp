@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/syntax.md @ 8c1712373ea704e08417e1fe1eafb4ea4a7f41a2 -->
+<!-- translated-from: docs/ja/reference/syntax.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
 # typelisp Syntax Reference
 
 typelisp is a statically typed Lisp, written in S-expressions. For the list of built-in functions and
@@ -1023,6 +1023,28 @@ once at the point of declaration, **with the target left as a type variable** (a
 implementation that is never used has its mistakes caught there if they would fail for every target
 under the declared bounds. Calls justified by the bounds (`(< self other)` under `(:where (Ord T))`
 and so on) pass, as in the body of a generic `defun`.
+
+**Static methods**: a trait can have methods that take no `self` (Rust's associated functions). On a concrete
+type they are called `(Type::name args...)`; on a type variable the trait bounds, `(T::name args...)`. Which
+`impl`'s method it is is decided when monomorphization decides `T`. Inside a default implementation, write
+`(Self::name args...)`.
+
+```lisp
+(deftrait Zero ()
+  (defmethod zero () Self))
+(impl Zero int (defmethod zero () int 0))
+(impl<T> Zero Vector<T> (defmethod zero () Vector<T> (Vector::new)))
+
+(defun zeros<T> ((n int)) Vector<T> (:where (Zero T))
+  (let ((v (the Vector<T> (Vector::new))))
+    (dotimes (i n) (push v (T::zero)))
+    v))
+
+(the Vector<int> (zeros 3))   ; => #(0 0 0)
+```
+
+A static method is not chosen from a value (`(zero x)` cannot be written). A trait that has a static method
+cannot be a `:dyn`.
 
 **Docstrings**: a `deftrait` can have one docstring for the whole trait, as a string literal right after
 the supertrait list, before the items (`(deftrait Name () "doc" (:type ...) (method ...)...)`). A signature

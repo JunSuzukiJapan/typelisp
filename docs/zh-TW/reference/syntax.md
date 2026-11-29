@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/syntax.md @ 8c1712373ea704e08417e1fe1eafb4ea4a7f41a2 -->
+<!-- translated-from: docs/ja/reference/syntax.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
 # typelisp 語法參考
 
 typelisp 是一種靜態型別的 Lisp，語法採用 S 運算式。內建函式與方法的一覽見[內建函式](functions/README.md)，型別一覽見 [types.md](types.md)，
@@ -809,6 +809,26 @@ trait 的 `impl` 的方法即使不寫 `pub` 也總是公開的。trait 在泛�
 **在具體型別實際使用之前不會產生程式碼**（每種型別一次，與一般單型化相同的機制）。一個 trait 最多一個全面實作。同一型別有明確的 `impl` 時，那個
 優先。本體的型別檢查與產生是分開的，在宣告時**保持對象為型別變數**進行一次（與 Rust 相同）——即使是一次也沒被使用的實作，在宣告的約束下對任何
 對象都通不過的錯誤也會在那裡被排除。約束所允許的呼叫（`(:where (Ord T))` 下的 `(< self other)` 等）與泛型 `defun` 的本體同樣對待，可以通過。
+
+**靜態方法**：trait 中也可以寫不接受 `self` 的方法（Rust 的關聯函式）。在具體型別上以 `(Type::name args...)`
+呼叫，在以該 trait 為約束的型別變數上以 `(T::name args...)` 呼叫。是哪個 `impl` 的方法，在單型化決定 `T` 時決定。
+在預設實作中寫 `(Self::name args...)`。
+
+```lisp
+(deftrait Zero ()
+  (defmethod zero () Self))
+(impl Zero int (defmethod zero () int 0))
+(impl<T> Zero Vector<T> (defmethod zero () Vector<T> (Vector::new)))
+
+(defun zeros<T> ((n int)) Vector<T> (:where (Zero T))
+  (let ((v (the Vector<T> (Vector::new))))
+    (dotimes (i n) (push v (T::zero)))
+    v))
+
+(the Vector<int> (zeros 3))   ; => #(0 0 0)
+```
+
+靜態方法不會依值來選擇（不能寫 `(zero x)`）。有靜態方法的 trait 不能做成 `:dyn`。
 
 **文件字串**：`deftrait` 在繼承清單之後、項目清單之前放置字串字面值，整個 trait 就能有一個文件字串（`(deftrait Name () "doc" (:type ...)
 (method ...)...)`）。沒有本體的簽章不能寫文件字串——結尾的字串本身會成為預設實作的回傳值，兩者無法區分。

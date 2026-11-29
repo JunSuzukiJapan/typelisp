@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 4da4e11443525b8f311507bd799279a3ef3711c3 -->
+<!-- translated-from: docs/ja/reference/types.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
 # Типи
 
 Типи, які є в typelisp, і стандартні трейти, що їх реалізує кожен тип. Як записувати типи, описано в
@@ -74,6 +74,7 @@
 | `socket-stream` `socket-byte-stream` `socket-listener` `udp-socket` `datagram` | Мережа | [Мережа](functions/network.md#1-типи) |
 | `Regex` `RegexMatch` `Captures` | Регулярні вирази | [Регулярні вирази](functions/regex.md#1-типи) |
 | `Command` `Child` `Stdio` `ExitStatus` `ProcessOutput` `pipe-stream` `pipe-byte-stream` | Зовнішні процеси | [Зовнішні процеси](functions/process.md#1-типи) |
+| `Json` | Значення JSON | [JSON](functions/json.md#1-типи) |
 | `ReadOutcome` | Результат `read-sexpr`. `Datum` / `Eof` | [Потоки](functions/streams-files.md#6-узагальнені-функції-та-файлові-операції) |
 | `universal-time` `internal-time` `decoded-time` | Час | [Час](functions/system.md#1-час) |
 | `heap-info` | Поточний стан купи | [Засоби реалізації](functions/system.md#51-поля-heap-info) |
@@ -93,6 +94,7 @@
 | `NetError` | Мережеві операції |
 | `RegexError` | `Regex::new` |
 | `ProcessError` | Запуск зовнішнього процесу |
+| `JsonError` | `Json::parse` / `read-json` / `from-json` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

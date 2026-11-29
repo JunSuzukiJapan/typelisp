@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 4da4e11443525b8f311507bd799279a3ef3711c3 -->
+<!-- translated-from: docs/ja/reference/types.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
 # الأنواع
 
 الأنواع الموجودة في typelisp، والسمات القياسية التي ينفّذها كل نوع. وطريقة كتابة الأنواع في
@@ -74,6 +74,7 @@
 | `socket-stream` `socket-byte-stream` `socket-listener` `udp-socket` `datagram` | الشبكات | [الشبكات](functions/network.md#1-الأنواع) |
 | `Regex` `RegexMatch` `Captures` | التعابير النمطية | [التعابير النمطية](functions/regex.md#1-الأنواع) |
 | `Command` `Child` `Stdio` `ExitStatus` `ProcessOutput` `pipe-stream` `pipe-byte-stream` | العمليات الخارجية | [العمليات الخارجية](functions/process.md#1-الأنواع) |
+| `Json` | قيمة JSON | [JSON](functions/json.md#1-الأنواع) |
 | `ReadOutcome` | نتيجة `read-sexpr`. `Datum` / `Eof` | [التدفقات](functions/streams-files.md#6-الدوال-العامة-وعمليات-الملفات) |
 | `universal-time` `internal-time` `decoded-time` | الزمن | [الزمن](functions/system.md#1-الزمن) |
 | `heap-info` | الحالة الراهنة للـ heap | [أدوات التنفيذ](functions/system.md#51-حقول-heap-info) |
@@ -92,6 +93,7 @@
 | `NetError` | عمليات الشبكة |
 | `RegexError` | `Regex::new` |
 | `ProcessError` | بدء عملية خارجية |
+| `JsonError` | `Json::parse` / `read-json` / `from-json` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

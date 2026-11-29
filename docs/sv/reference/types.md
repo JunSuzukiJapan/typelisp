@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 4da4e11443525b8f311507bd799279a3ef3711c3 -->
+<!-- translated-from: docs/ja/reference/types.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
 # Typer
 
 De typer typelisp har, och de standardtraits som varje typ implementerar. Hur typer skrivs finns i
@@ -74,6 +74,7 @@ sätt som typer du skriver själv, och allt du kan göra med en `defstruct` kan 
 | `socket-stream` `socket-byte-stream` `socket-listener` `udp-socket` `datagram` | Nätverk | [Nätverk](functions/network.md#1-typer) |
 | `Regex` `RegexMatch` `Captures` | Reguljära uttryck | [Reguljära uttryck](functions/regex.md#1-typer) |
 | `Command` `Child` `Stdio` `ExitStatus` `ProcessOutput` `pipe-stream` `pipe-byte-stream` | Externa processer | [Externa processer](functions/process.md#1-typer) |
+| `Json` | Ett JSON-värde | [JSON](functions/json.md#1-typer) |
 | `ReadOutcome` | Resultatet av `read-sexpr`. `Datum` / `Eof` | [Strömmar](functions/streams-files.md#6-generiska-funktioner-och-filoperationer) |
 | `universal-time` `internal-time` `decoded-time` | Tid | [Tid](functions/system.md#1-tid) |
 | `heap-info` | Heapens aktuella tillstånd | [Implementationsverktyg](functions/system.md#51-fält-i-heap-info) |
@@ -93,6 +94,7 @@ vilket slag som helst skriver man `:dyn Error`.
 | `NetError` | Nätverksoperationer |
 | `RegexError` | `Regex::new` |
 | `ProcessError` | Start av en extern process |
+| `JsonError` | `Json::parse` / `read-json` / `from-json` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

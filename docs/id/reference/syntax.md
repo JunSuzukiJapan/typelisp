@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/syntax.md @ 8c1712373ea704e08417e1fe1eafb4ea4a7f41a2 -->
+<!-- translated-from: docs/ja/reference/syntax.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
 # Referensi Sintaks typelisp
 
 typelisp adalah Lisp dengan tipe statis, ditulis dalam S-expression. Untuk daftar fungsi bawaan dan
@@ -1060,6 +1060,28 @@ dibiarkan sebagai variabel tipe** (seperti di Rust), sehingga bahkan implementas
 dipakai pun kesalahannya tertangkap di sana jika akan gagal untuk setiap sasaran di bawah batas yang
 dideklarasikan. Pemanggilan yang dibenarkan oleh batas (`(< self other)` di bawah
 `(:where (Ord T))` dan sebagainya) lolos, seperti pada badan `defun` generik.
+
+**Metode statis**: trait dapat memiliki metode yang tidak menerima `self` (fungsi terkait di Rust). Pada tipe
+konkret metode itu dipanggil dengan `(Type::name args...)`; pada variabel tipe yang dibatasi trait, dengan
+`(T::name args...)`. Metode `impl` mana yang dipakai ditentukan ketika monomorfisasi menetapkan `T`. Di dalam
+implementasi bawaan, tulis `(Self::name args...)`.
+
+```lisp
+(deftrait Zero ()
+  (defmethod zero () Self))
+(impl Zero int (defmethod zero () int 0))
+(impl<T> Zero Vector<T> (defmethod zero () Vector<T> (Vector::new)))
+
+(defun zeros<T> ((n int)) Vector<T> (:where (Zero T))
+  (let ((v (the Vector<T> (Vector::new))))
+    (dotimes (i n) (push v (T::zero)))
+    v))
+
+(the Vector<int> (zeros 3))   ; => #(0 0 0)
+```
+
+Metode statis tidak dipilih dari sebuah nilai (`(zero x)` tidak dapat ditulis). Trait yang memiliki metode statis
+tidak dapat menjadi `:dyn`.
 
 **Docstring**: `deftrait` dapat memiliki satu docstring untuk seluruh trait, sebagai literal string
 tepat setelah daftar supertrait, sebelum butir-butir

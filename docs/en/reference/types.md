@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 4da4e11443525b8f311507bd799279a3ef3711c3 -->
+<!-- translated-from: docs/ja/reference/types.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
 # Types
 
 The types typelisp has, and the standard traits each type implements. How to write types is in
@@ -74,6 +74,7 @@ same as types you write yourself, and everything you can do with a `defstruct` c
 | `socket-stream` `socket-byte-stream` `socket-listener` `udp-socket` `datagram` | Networking | [Networking](functions/network.md#1-types) |
 | `Regex` `RegexMatch` `Captures` | Regular expressions | [Regular expressions](functions/regex.md#1-types) |
 | `Command` `Child` `Stdio` `ExitStatus` `ProcessOutput` `pipe-stream` `pipe-byte-stream` | External processes | [External processes](functions/process.md#1-types) |
+| `Json` | A JSON value | [JSON](functions/json.md#1-types) |
 | `ReadOutcome` | The result of `read-sexpr`. `Datum` / `Eof` | [Streams](functions/streams-files.md#6-generic-functions-and-file-operations) |
 | `universal-time` `internal-time` `decoded-time` | Time | [Time](functions/system.md#1-time) |
 | `heap-info` | The current state of the heap | [Implementation tools](functions/system.md#51-fields-of-heap-info) |
@@ -93,6 +94,7 @@ kind, write `:dyn Error`.
 | `NetError` | Network operations |
 | `RegexError` | `Regex::new` |
 | `ProcessError` | Starting an external process |
+| `JsonError` | `Json::parse` / `read-json` / `from-json` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

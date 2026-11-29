@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ 4da4e11443525b8f311507bd799279a3ef3711c3 -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
 # Option, Result và các kiểu lỗi
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -93,10 +93,11 @@ biểu diễn lỗi tách riêng cho từng mục đích, và mỗi kiểu tri�
 | `NetError` | Các thao tác mạng ([Mạng](network.md)) |
 | `RegexError` | `Regex::new` ([Biểu thức chính quy](regex.md)) |
 | `ProcessError` | Khởi động tiến trình bên ngoài ([Tiến trình bên ngoài](process.md)) |
+| `JsonError` | `Json::parse` / `read-json` / `from-json` ([JSON](json.md)) |
 | `SimpleError` | `(SimpleError::new msg)` / `(simple-error msg)`. `simple-error` của CL: lựa chọn mặc định khi bạn chỉ muốn nói điều gì đã xảy ra |
 | `WrappedError` | `(wrap-error msg cause)`. Một kiểu mang cả thông điệp của riêng bạn lẫn nguyên nhân; đó là lý do trait `Error` có `source` |
 
-`ParseIntError` đến `ProcessError` mỗi kiểu là "một enum với một variant duy nhất giữ một chuỗi thông điệp",
+`ParseIntError` đến `JsonError` mỗi kiểu là "một enum với một variant duy nhất giữ một chuỗi thông điệp",
 và tên kiểu và tên variant giống nhau (`(match e ((ParseIntError m) m))`, được tạo bằng
 `(ParseIntError::ParseIntError "...")`). Không có gì đặc biệt ở chúng: chúng được đối xử y hệt các kiểu
 lỗi của riêng bạn viết bằng `(defstruct my-err (...))` / `(defenum my-err ...)`.

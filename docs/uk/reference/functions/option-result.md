@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ 4da4e11443525b8f311507bd799279a3ef3711c3 -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
 # Option, Result і типи помилок
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -94,10 +94,11 @@
 | `NetError` | Мережеві операції ([Мережа](network.md)) |
 | `RegexError` | `Regex::new` ([Регулярні вирази](regex.md)) |
 | `ProcessError` | Запуск зовнішнього процесу ([Зовнішні процеси](process.md)) |
+| `JsonError` | `Json::parse` / `read-json` / `from-json` ([JSON](json.md)) |
 | `SimpleError` | `(SimpleError::new msg)` / `(simple-error msg)`. `simple-error` з CL: типовий вибір, коли просто треба сказати, що сталося |
 | `WrappedError` | `(wrap-error msg cause)`. Тип, що несе і ваше повідомлення, і причину; саме через нього в трейті `Error` є `source` |
 
-Від `ParseIntError` до `ProcessError` кожен — це «перелік з одним варіантом, що містить один рядок
+Від `ParseIntError` до `JsonError` кожен — це «перелік з одним варіантом, що містить один рядок
 повідомлення», а назва типу й назва варіанта збігаються (`(match e ((ParseIntError m) m))`, створюється
 через `(ParseIntError::ParseIntError "...")`). Нічого особливого в них немає: вони трактуються точно так
 само, як ваші власні типи помилок, написані через `(defstruct my-err (...))` / `(defenum my-err ...)`.

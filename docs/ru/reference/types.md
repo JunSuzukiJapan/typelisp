@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 4da4e11443525b8f311507bd799279a3ef3711c3 -->
+<!-- translated-from: docs/ja/reference/types.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
 # Типы
 
 Типы typelisp и стандартные трейты, которые реализует каждый тип. Как записывать типы, описано в
@@ -74,6 +74,7 @@
 | `socket-stream` `socket-byte-stream` `socket-listener` `udp-socket` `datagram` | Сеть | [Сеть](functions/network.md#1-типы) |
 | `Regex` `RegexMatch` `Captures` | Регулярные выражения | [Регулярные выражения](functions/regex.md#1-типы) |
 | `Command` `Child` `Stdio` `ExitStatus` `ProcessOutput` `pipe-stream` `pipe-byte-stream` | Внешние процессы | [Внешние процессы](functions/process.md#1-типы) |
+| `Json` | Значение JSON | [JSON](functions/json.md#1-типы) |
 | `ReadOutcome` | Результат `read-sexpr`. `Datum` / `Eof` | [Потоки](functions/streams-files.md#6-обобщённые-функции-и-операции-с-файлами) |
 | `universal-time` `internal-time` `decoded-time` | Время | [Время](functions/system.md#1-время) |
 | `heap-info` | Текущее состояние кучи | [Инструменты реализации](functions/system.md#51-поля-heap-info) |
@@ -93,6 +94,7 @@
 | `NetError` | Сетевые операции |
 | `RegexError` | `Regex::new` |
 | `ProcessError` | Запуск внешнего процесса |
+| `JsonError` | `Json::parse` / `read-json` / `from-json` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

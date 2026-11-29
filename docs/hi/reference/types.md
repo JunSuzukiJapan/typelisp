@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 4da4e11443525b8f311507bd799279a3ef3711c3 -->
+<!-- translated-from: docs/ja/reference/types.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
 # टाइप
 
 typelisp में मौजूद टाइप, और हर टाइप द्वारा लागू किए गए स्टैंडर्ड trait। टाइप कैसे लिखें यह [सिंटैक्स संदर्भ अध्याय 2](syntax.md#2-टाइप-लिखना) में है; हर टाइप के फ़ंक्शन और मेथड [बिल्ट-इन फ़ंक्शन](functions/README.md) में हैं।
@@ -71,6 +71,7 @@ typelisp में मौजूद टाइप, और हर टाइप द�
 | `socket-stream` `socket-byte-stream` `socket-listener` `udp-socket` `datagram` | नेटवर्किंग | [नेटवर्किंग](functions/network.md#1-टाइप) |
 | `Regex` `RegexMatch` `Captures` | रेगुलर एक्सप्रेशन | [रेगुलर एक्सप्रेशन](functions/regex.md#1-टाइप) |
 | `Command` `Child` `Stdio` `ExitStatus` `ProcessOutput` `pipe-stream` `pipe-byte-stream` | बाहरी प्रोसेस | [बाहरी प्रोसेस](functions/process.md#1-टाइप) |
+| `Json` | एक JSON मान | [JSON](functions/json.md#1-टाइप) |
 | `ReadOutcome` | `read-sexpr` का परिणाम। `Datum` / `Eof` | [स्ट्रीम](functions/streams-files.md#6-जेनेरिक-फ़ंक्शन-और-फ़ाइल-ऑपरेशन) |
 | `universal-time` `internal-time` `decoded-time` | समय | [समय](functions/system.md#1-समय) |
 | `heap-info` | हीप की वर्तमान अवस्था | [इम्प्लीमेंटेशन उपकरण](functions/system.md#51-heap-info-के-फ़ील्ड) |
@@ -89,6 +90,7 @@ typelisp में मौजूद टाइप, और हर टाइप द�
 | `NetError` | नेटवर्क ऑपरेशन |
 | `RegexError` | `Regex::new` |
 | `ProcessError` | बाहरी प्रोसेस शुरू करना |
+| `JsonError` | `Json::parse` / `read-json` / `from-json` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 
