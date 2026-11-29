@@ -370,12 +370,14 @@ pub struct Sockets<'a>(pub &'a mut StreamTable);
 
 /// A fresh stream for a connected socket, before anything has crossed it.
 fn tcp_entry(sock: Sock, tls: Option<TlsConn>) -> StreamObj {
+    crate::os::ignore_sigpipe();
     let backend = NetBackend::Tcp { sock, tls, rbuf: VecDeque::new(), wbuf: VecDeque::new(), failed: None };
     StreamObj::ext(Box::new(backend), true, true, None)
 }
 
 /// A stream for a socket that is neither read nor written as a stream.
 fn other_entry(backend: NetBackend) -> StreamObj {
+    crate::os::ignore_sigpipe();
     StreamObj::ext(Box::new(backend), false, false, None)
 }
 

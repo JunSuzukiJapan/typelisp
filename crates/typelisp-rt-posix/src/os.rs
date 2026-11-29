@@ -219,6 +219,27 @@ pub fn dl_sym(_handle: usize, _symbol: &str) -> Option<usize> {
 
 use typelisp_rt::sched::Interest;
 
+/// Make a write to a socket or pipe whose other end has gone an `EPIPE`
+/// error instead of a `SIGPIPE`, whose default action ends the process.
+///
+/// The peer going away is not this program's failure, so it is reported on
+/// the stream (`socket-error`) and must not end it. `typl` gets this from
+/// Rust's own startup, which ignores `SIGPIPE` before `main`; an executable
+/// `typl -c` writes starts from a `main` of its own and does not, so the
+/// first stream that can meet a closed peer asks for it here. Once per
+/// process; the disposition is the process's, not a thread's.
+#[cfg(unix)]
+pub fn ignore_sigpipe() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        // SAFETY: `signal` with `SIG_IGN` installs no handler of ours, so
+        // there is no code to be async-signal-safe.
+        unsafe {
+            libc::signal(libc::SIGPIPE, libc::SIG_IGN);
+        }
+    });
+}
+
 /// The scheduler's way to watch the descriptors its tasks wait on
 /// ([`typelisp_rt::sched::Poller`]): [`poll_ready`].
 pub struct OsPoller;
