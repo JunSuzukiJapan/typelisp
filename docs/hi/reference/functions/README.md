@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/README.md @ b01477a6134617bbcef066ff2065d17245132754 -->
+<!-- translated-from: docs/ja/reference/functions/README.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
 # बिल्ट-इन फ़ंक्शन
 
 बिल्ट-इन फ़ंक्शन, मेथड और स्टैंडर्ड लाइब्रेरी की सूची। सिंटैक्स (विशेष फ़ॉर्म और चीज़ें कैसे परिभाषित करें) के लिए [सिंटैक्स संदर्भ](../syntax.md) देखें; टाइप की सूची के लिए [टाइप](../types.md) देखें।
@@ -48,6 +48,7 @@
 | `std::process` | `exit` |
 | `std::random` | `seed-random-state` |
 | `std::reader` | `ReadOutcome`, `read-from-string-preserving-whitespace`, `read-sexpr`, `read-sexpr-preserving-whitespace` |
+| `std::regex` | `Captures`, `Regex`, `RegexError`, `RegexMatch` |
 | `std::repl` | `heap-info` |
 | `std::string` | `left-trim`, `right-trim`, `string->utf8`, `trim`, `utf8->string` |
 | `std::symbol` | `symbol->string` |
@@ -78,4 +79,5 @@
 | [streams-files.md](streams-files.md) | स्ट्रीम, फ़ाइल ऑपरेशन, पाथनेम, readtable |
 | [concurrency.md](concurrency.md) | टास्क, चैनल, `WaitGroup`, `Mutex`, `Thread`, `Context` |
 | [network.md](network.md) | TCP, TLS, Unix डोमेन सॉकेट, UDP |
+| [regex.md](regex.md) | रेगुलर एक्सप्रेशन |
 | [system.md](system.md) | समय, रनटाइम पर्यावरण, इम्प्लीमेंटेशन उपकरण, `read`/`eval`, डॉकस्ट्रिंग, macro-संबंधित फ़ंक्शन |

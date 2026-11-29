@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/README.md @ b01477a6134617bbcef066ff2065d17245132754 -->
+<!-- translated-from: docs/ja/reference/functions/README.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
 # Hàm dựng sẵn
 
 Danh sách các hàm dựng sẵn, phương thức và thư viện chuẩn. Về cú pháp (các dạng đặc biệt và cách định
@@ -49,6 +49,7 @@ Mọi tên khác được đưa vào bằng `use`, như `(use std::net::tcp-conn
 | `std::process` | `exit` |
 | `std::random` | `seed-random-state` |
 | `std::reader` | `ReadOutcome`, `read-from-string-preserving-whitespace`, `read-sexpr`, `read-sexpr-preserving-whitespace` |
+| `std::regex` | `Captures`, `Regex`, `RegexError`, `RegexMatch` |
 | `std::repl` | `heap-info` |
 | `std::string` | `left-trim`, `right-trim`, `string->utf8`, `trim`, `utf8->string` |
 | `std::symbol` | `symbol->string` |
@@ -80,4 +81,5 @@ Các bảng trong mỗi chương có các cột "tên, dạng, kiểu, mô tả"
 | [streams-files.md](streams-files.md) | Stream, thao tác tệp, pathname, readtable |
 | [concurrency.md](concurrency.md) | Task, kênh, `WaitGroup`, `Mutex`, `Thread`, `Context` |
 | [network.md](network.md) | TCP, TLS, Unix domain socket, UDP |
+| [regex.md](regex.md) | Biểu thức chính quy |
 | [system.md](system.md) | Thời gian, môi trường chạy, công cụ triển khai, `read`/`eval`, docstring, các hàm liên quan đến macro |

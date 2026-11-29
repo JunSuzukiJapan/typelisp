@@ -16,7 +16,7 @@ use super::registry::{Registry, Since, ValueDef};
 /// every module can draw on: `std` imports each of their definitions, no two
 /// of them define one name, and `std::prelude` re-exports from them what
 /// [`prelude_offers`] says ([`reexport`]).
-pub(crate) const PRELUDE_MODULES: &[&str] = &["random", "time", "repl", "env", "net", "thread", "board", "dbg", "sync", "symbol", "process", "hash", "error", "cmp", "ops", "reader", "eval", "num", "char", "string", "control", "iter", "seq", "fmt", "path", "io", "fs", "collections", "array", "option", "result", "vec", "sexpr", "primitive"];
+pub(crate) const PRELUDE_MODULES: &[&str] = &["random", "time", "repl", "env", "net", "regex", "thread", "board", "dbg", "sync", "symbol", "process", "hash", "error", "cmp", "ops", "reader", "eval", "num", "char", "string", "control", "iter", "seq", "fmt", "path", "io", "fs", "collections", "array", "option", "result", "vec", "sexpr", "primitive"];
 
 /// The modules of [`PRELUDE_MODULES`] `std::prelude` offers whole: the
 /// primitive types, `Option`, `Result`, `Vector`, iteration, S-expressions
@@ -97,6 +97,35 @@ pub(crate) fn reexport(reg: &mut Registry) {
             reg.imports.insert(key, path);
         }
     }
+}
+
+/// A digest of what a checker holds before any unit is loaded: every built-in
+/// definition with the library's imports of them, and the three lists above
+/// that decide what `std` and `std::prelude` bring in of the definitions a
+/// unit adds. Written into every dump unit and compared when one is read
+/// ([`crate::dump::read_state`]): a unit's checked state is a delta over this,
+/// and over a different one it is stale even when its source is unchanged.
+///
+/// Computed once per process, from a registry of its own.
+///
+/// The same on every target: a dump made on the host is read by a WebAssembly
+/// executable's `eval`. So everything is written into one byte string — the
+/// registry as `bincode` writes it, which gives `usize` eight bytes everywhere
+/// — and handed to the hasher whole, never through `Hash` for a slice or a
+/// `Vec`, which mixes in the length at the target's pointer width.
+pub(crate) fn builtins_digest() -> u64 {
+    use std::hash::Hasher;
+    static DIGEST: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
+    *DIGEST.get_or_init(|| {
+        let mut reg = Registry::default();
+        super::builtins::define(&mut reg);
+        let tables: (&[&str], &[&str], &[(&str, &str)]) = (PRELUDE_MODULES, PRELUDE_WHOLE_MODULES, PRELUDE_NAMED);
+        let mut written = bincode::serialize(&reg.changed_since(0)).expect("the built-in definitions serialize, as a dump writes them");
+        written.extend(bincode::serialize(&tables).expect("the library's tables serialize"));
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        h.write(&written);
+        h.finish()
+    })
 }
 
 /// Tell the session's names the imports and re-exports written since

@@ -30,6 +30,8 @@ typelisp-print = { workspace = true, features = ["std"] }
 typelisp-read = { workspace = true, features = ["std"] }
 typelisp-rt = { workspace = true, features = ["std"] }
 typelisp-rt-sys.workspace = true
+# Regular expressions, on every target with std (WebAssembly included).
+typelisp-rt-regex.workspace = true
 num-bigint = "0.4"
 num-rational = "0.4"
 num-traits = "0.2"

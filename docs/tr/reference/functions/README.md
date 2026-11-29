@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/README.md @ b01477a6134617bbcef066ff2065d17245132754 -->
+<!-- translated-from: docs/ja/reference/functions/README.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
 # Yerleşik Fonksiyonlar
 
 Yerleşik fonksiyonların, metotların ve standart kütüphanenin listesi. Sözdizimi (özel formlar ve
@@ -50,6 +50,7 @@ Başka her ad `(use std::net::tcp-connect)` gibi bir `use` ile içeri alınır y
 | `std::process` | `exit` |
 | `std::random` | `seed-random-state` |
 | `std::reader` | `ReadOutcome`, `read-from-string-preserving-whitespace`, `read-sexpr`, `read-sexpr-preserving-whitespace` |
+| `std::regex` | `Captures`, `Regex`, `RegexError`, `RegexMatch` |
 | `std::repl` | `heap-info` |
 | `std::string` | `left-trim`, `right-trim`, `string->utf8`, `trim`, `utf8->string` |
 | `std::symbol` | `symbol->string` |
@@ -81,4 +82,5 @@ Her bölümdeki tabloların "ad, biçim, tür, açıklama" sütunları vardır. 
 | [streams-files.md](streams-files.md) | Akışlar, dosya işlemleri, yol adları, readtable |
 | [concurrency.md](concurrency.md) | Task'ler, kanallar, `WaitGroup`, `Mutex`, `Thread`, `Context` |
 | [network.md](network.md) | TCP, TLS, Unix domain soketleri, UDP |
+| [regex.md](regex.md) | Düzenli ifadeler |
 | [system.md](system.md) | Zaman, çalışma zamanı ortamı, gerçekleştirim araçları, `read`/`eval`, docstring'ler, makroyla ilgili fonksiyonlar |

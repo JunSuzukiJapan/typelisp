@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/README.md @ b01477a6134617bbcef066ff2065d17245132754 -->
+<!-- translated-from: docs/ja/reference/functions/README.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
 # Inbyggda funktioner
 
 Listan över inbyggda funktioner, metoder och standardbiblioteket. För syntax (specialformer och hur man
@@ -51,6 +51,7 @@ Alla andra namn tas in med en `use`, som `(use std::net::tcp-connect)`, eller sk
 | `std::process` | `exit` |
 | `std::random` | `seed-random-state` |
 | `std::reader` | `ReadOutcome`, `read-from-string-preserving-whitespace`, `read-sexpr`, `read-sexpr-preserving-whitespace` |
+| `std::regex` | `Captures`, `Regex`, `RegexError`, `RegexMatch` |
 | `std::repl` | `heap-info` |
 | `std::string` | `left-trim`, `right-trim`, `string->utf8`, `trim`, `utf8->string` |
 | `std::symbol` | `symbol->string` |
@@ -82,4 +83,5 @@ Tabellerna i varje kapitel har kolumnerna "namn, form, typ, beskrivning". Typkol
 | [streams-files.md](streams-files.md) | Strömmar, filoperationer, pathnames, readtable |
 | [concurrency.md](concurrency.md) | Tasks, kanaler, `WaitGroup`, `Mutex`, `Thread`, `Context` |
 | [network.md](network.md) | TCP, TLS, Unix-domänsocketar, UDP |
+| [regex.md](regex.md) | Reguljära uttryck |
 | [system.md](system.md) | Tid, körmiljön, implementationsverktyg, `read`/`eval`, dokumentationssträngar, makrorelaterade funktioner |

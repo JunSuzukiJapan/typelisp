@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ dff3b51792f6d9c49bb8802bd3d3fb6e168edd92 -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
 # Option, Result and Error Types
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -91,10 +91,11 @@ represent errors are separate for each purpose, and each implements `Error`.
 | `EvalError` | `eval` / `macroexpand` |
 | `FileError` | File and stream operations ([Streams and Files](streams-files.md)) |
 | `NetError` | Network operations ([Networking](network.md)) |
+| `RegexError` | `Regex::new` ([Regular expressions](regex.md)) |
 | `SimpleError` | `(SimpleError::new msg)` / `(simple-error msg)`. CL's `simple-error`: the default choice when you just want to say what happened |
 | `WrappedError` | `(wrap-error msg cause)`. A type carrying both your own message and the cause; it is why the `Error` trait has `source` |
 
-`ParseIntError` through `NetError` are each "an enum with a single variant holding one message
+`ParseIntError` through `RegexError` are each "an enum with a single variant holding one message
 string", and the type name and variant name are the same (`(match e ((ParseIntError m) m))`, built
 with `(ParseIntError::ParseIntError "...")`). There is nothing special about them: they are treated
 exactly as your own error types written with `(defstruct my-err (...))` / `(defenum my-err ...)`.

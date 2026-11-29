@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/README.md @ b01477a6134617bbcef066ff2065d17245132754 -->
+<!-- translated-from: docs/ja/reference/functions/README.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
 # Вбудовані функції
 
 Перелік вбудованих функцій, методів і стандартної бібліотеки. Про синтаксис (спеціальні форми та способи
@@ -49,6 +49,7 @@
 | `std::process` | `exit` |
 | `std::random` | `seed-random-state` |
 | `std::reader` | `ReadOutcome`, `read-from-string-preserving-whitespace`, `read-sexpr`, `read-sexpr-preserving-whitespace` |
+| `std::regex` | `Captures`, `Regex`, `RegexError`, `RegexMatch` |
 | `std::repl` | `heap-info` |
 | `std::string` | `left-trim`, `right-trim`, `string->utf8`, `trim`, `utf8->string` |
 | `std::symbol` | `symbol->string` |
@@ -80,4 +81,5 @@
 | [streams-files.md](streams-files.md) | Потоки, файлові операції, шляхи, readtable |
 | [concurrency.md](concurrency.md) | Задачі, канали, `WaitGroup`, `Mutex`, `Thread`, `Context` |
 | [network.md](network.md) | TCP, TLS, доменні сокети Unix, UDP |
+| [regex.md](regex.md) | Регулярні вирази |
 | [system.md](system.md) | Час, середовище виконання, засоби реалізації, `read`/`eval`, рядки документації, функції, пов'язані з макросами |

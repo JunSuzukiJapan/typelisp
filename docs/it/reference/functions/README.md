@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/README.md @ b01477a6134617bbcef066ff2065d17245132754 -->
+<!-- translated-from: docs/ja/reference/functions/README.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
 # Funzioni predefinite
 
 L'elenco delle funzioni predefinite, dei metodi e della libreria standard. Per la sintassi (forme
@@ -51,6 +51,7 @@ suo percorso, `std::net::tcp-connect`. La tabella dà questi nomi e il modulo di
 | `std::process` | `exit` |
 | `std::random` | `seed-random-state` |
 | `std::reader` | `ReadOutcome`, `read-from-string-preserving-whitespace`, `read-sexpr`, `read-sexpr-preserving-whitespace` |
+| `std::regex` | `Captures`, `Regex`, `RegexError`, `RegexMatch` |
 | `std::repl` | `heap-info` |
 | `std::string` | `left-trim`, `right-trim`, `string->utf8`, `trim`, `utf8->string` |
 | `std::symbol` | `symbol->string` |
@@ -82,4 +83,5 @@ scrive come `(tipo-dell-argomento,...)→tipo-di-ritorno`.
 | [streams-files.md](streams-files.md) | Stream, operazioni sui file, pathname, readtable |
 | [concurrency.md](concurrency.md) | Task, canali, `WaitGroup`, `Mutex`, `Thread`, `Context` |
 | [network.md](network.md) | TCP, TLS, socket di dominio Unix, UDP |
+| [regex.md](regex.md) | Espressioni regolari |
 | [system.md](system.md) | Tempo, ambiente di esecuzione, strumenti di implementazione, `read`/`eval`, docstring, funzioni legate alle macro |

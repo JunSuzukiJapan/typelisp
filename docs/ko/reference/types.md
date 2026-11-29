@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/types.md @ 676864f7e6cf8e950e51aadacecd49695c8545a8 -->
+<!-- translated-from: docs/ja/reference/types.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
 # 타입 목록
 
 typelisp에 있는 타입과 각 타입이 구현하는 표준 트레이트. 타입 쓰는 법은
@@ -71,6 +71,7 @@ typelisp에 있는 타입과 각 타입이 구현하는 표준 트레이트. 타
 | `file-stream` `binary-file-stream` `string-input-stream` `string-output-stream` `standard-stream` | 스트림 | [스트림](functions/streams-files.md#3-구체적인-스트림-타입) |
 | `broadcast-stream` `two-way-stream` `echo-stream` `concatenated-stream` `peek-stream` | 합성 스트림 | [합성 스트림](functions/streams-files.md#4-합성-스트림) |
 | `socket-stream` `socket-byte-stream` `socket-listener` `udp-socket` `datagram` | 네트워크 | [네트워크](functions/network.md#1-타입) |
+| `Regex` `RegexMatch` `Captures` | 정규 표현식 | [정규 표현식](functions/regex.md#1-타입) |
 | `ReadOutcome` | `read-sexpr`의 결과. `Datum` / `Eof` | [스트림](functions/streams-files.md#6-제네릭-함수와-파일-조작) |
 | `universal-time` `internal-time` `decoded-time` | 시간 | [시간](functions/system.md#1-시간) |
 | `heap-info` | 힙의 현재 상태 | [구현 도구](functions/system.md#51-heap-info의-필드) |
@@ -87,6 +88,7 @@ typelisp에 있는 타입과 각 타입이 구현하는 표준 트레이트. 타
 | `EvalError` | `eval` / `macroexpand` |
 | `FileError` | 파일과 스트림 조작 |
 | `NetError` | 네트워크 조작 |
+| `RegexError` | `Regex::new` |
 | `SimpleError` | `simple-error` |
 | `WrappedError` | `wrap-error` |
 

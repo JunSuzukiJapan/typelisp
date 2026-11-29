@@ -11,7 +11,7 @@
 
 use typelisp::compile::llvm_context;
 use typelisp::compile::prelude_bootstrap::build_prelude_artifact;
-use typelisp::dump::{parse, read_state, sources_digest};
+use typelisp::dump::{builtins_digest, parse, read_state, sources_digest};
 
 use inkwell::memory_buffer::MemoryBuffer;
 use inkwell::module::Module;
@@ -43,6 +43,35 @@ fn prelude_artifacts_are_fresh() {
     let buffer = MemoryBuffer::create_from_memory_range_copy(unit.bitcode, "prelude");
     Module::parse_bitcode_from_buffer(&buffer, llvm_context())
         .unwrap_or_else(|_| panic!("the prelude dump's bitcode failed to parse — {}", REGEN));
+}
+
+/// The committed dump was made against this build's built-in definitions and
+/// library tables, and a unit made against others is refused when read.
+///
+/// `source_digest` covers only the source; what the checker holds before the
+/// unit loads is Rust (`typeck::builtins`, `typeck::library`), and the unit's
+/// checked state is a delta over it. The refusal is tested on the committed
+/// bytes with that one field changed: `bincode` writes the fields in order,
+/// a `u32` version, a length-prefixed label, two `Option<u64>`s (a tag byte,
+/// then the value when present), then the digest.
+#[test]
+fn a_unit_made_against_other_builtins_is_refused() {
+    let bytes = committed();
+    let units = parse(&bytes, "prelude").unwrap_or_else(|e| panic!("{} — {}", e, REGEN));
+    let unit = units.first().unwrap_or_else(|| panic!("the prelude dump holds no units — {}", REGEN));
+    let state = read_state(unit.types, "prelude").unwrap_or_else(|e| panic!("{} — {}", e, REGEN));
+    assert_eq!(state.builtins_digest, builtins_digest(), "the prelude dump was made against other built-ins — {}", REGEN);
+
+    let option_len = |o: Option<u64>| if o.is_some() { 9 } else { 1 };
+    let at = 4 + 8 + state.label.len() + option_len(state.source_digest) + option_len(state.forms_digest);
+    let mut changed = unit.types.to_vec();
+    assert_eq!(&changed[at..at + 8], &state.builtins_digest.to_le_bytes(), "the digest is not where the layout puts it");
+    changed[at] ^= 1;
+    let err = match read_state(&changed, "prelude") {
+        Ok(_) => panic!("a unit made against other built-ins was read"),
+        Err(e) => e,
+    };
+    assert!(err.contains("different built-in definitions"), "{}", err);
 }
 
 /// The committed dump must be what building it *now* produces.

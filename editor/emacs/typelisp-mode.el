@@ -189,6 +189,9 @@ function types; `&optional' and `&key' are `defmacro'-only.")
     "peer-subject" "requested-server-name" "set-keepalive" "set-keepalive-period"
     "set-nodelay" "shutdown-output" "socket-error" "wait-readable" "wait-writable"
     "send-to" "recv-from" "string->utf8" "utf8->string"
+    ;; regular expressions (`std::regex')
+    "is-match" "find-all" "captures" "captures-all" "replace-all" "as-str"
+    "start" "end"
     ;; numeric helpers (§4)
     "abs" "gcd" "lcm" "signum" "random" "expt" "sqrt" "floor" "ceiling"
     "round" "truncate" "floor-div" "ceiling-div" "round-div" "truncate-div"
@@ -392,6 +395,8 @@ PRNG stream (CLHS 12.1.6).
     ;; the network layer: the socket types and their error type
     "socket-stream" "socket-byte-stream" "socket-listener" "udp-socket"
     "datagram" "NetError"
+    ;; regular expressions: the compiled expression, a match, its groups
+    "Regex" "RegexMatch" "Captures" "RegexError"
     ;; builtin generic/abstract types
     "Option" "Result" "Sexpr" "HashTable" "Vector" "Scope" "Self"
     ;; collections the prelude builds on `HashTable' and `Vector'

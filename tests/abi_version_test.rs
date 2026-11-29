@@ -106,7 +106,7 @@ fn every_shared_constant_is_described() {
     // constants in them that are not part of what is shared.
     // `FILE_ERROR` is how the tables' rows spell the error type, and those
     // rows are described.
-    let files: [(&str, &[&str]); 11] = [
+    let files: [(&str, &[&str]); 12] = [
         ("crates/typelisp-abi/src/lib.rs", &["ABI_VERSION", "ABI_SYMBOL"]),
         ("crates/typelisp-mem/src/tagged.rs", &[]),
         ("crates/typelisp-rt/src/c_mem.rs", &[]),
@@ -118,6 +118,7 @@ fn every_shared_constant_is_described() {
         ("crates/typelisp-rt-sys/src/fs_builtin.rs", &[]),
         ("crates/typelisp-rt-sys/src/env.rs", &[]),
         ("crates/typelisp-rt-sys/src/dribble.rs", &[]),
+        ("crates/typelisp-rt-regex/src/regex_builtin.rs", &[]),
     ];
     let mut missing = Vec::new();
     for (file, excluded) in files {

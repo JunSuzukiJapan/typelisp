@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ dff3b51792f6d9c49bb8802bd3d3fb6e168edd92 -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
 # Option, Result और त्रुटि टाइप
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -76,10 +76,11 @@ Rust के `std::error::Error` का अनुसरण करते हुए
 | `EvalError` | `eval` / `macroexpand` |
 | `FileError` | फ़ाइल और स्ट्रीम ऑपरेशन ([स्ट्रीम और फ़ाइलें](streams-files.md)) |
 | `NetError` | नेटवर्क ऑपरेशन ([नेटवर्किंग](network.md)) |
+| `RegexError` | `Regex::new` ([रेगुलर एक्सप्रेशन](regex.md)) |
 | `SimpleError` | `(SimpleError::new msg)` / `(simple-error msg)`। CL का `simple-error`: जब आप बस यह बताना चाहें कि क्या हुआ तब डिफ़ॉल्ट चुनाव |
 | `WrappedError` | `(wrap-error msg cause)`। ऐसा टाइप जो आपका अपना संदेश और कारण दोनों रखता है; इसीलिए `Error` trait में `source` है |
 
-`ParseIntError` से `NetError` तक हर एक "एक संदेश स्ट्रिंग रखने वाले एकल variant का enum" है, और टाइप का नाम और variant का नाम एक ही हैं (`(match e ((ParseIntError m) m))`, `(ParseIntError::ParseIntError "...")` से बनाया जाता है)। इनमें कुछ विशेष नहीं है: इन्हें ठीक आपके अपने `(defstruct my-err (...))` / `(defenum my-err ...)` से लिखे त्रुटि टाइप की तरह माना जाता है।
+`ParseIntError` से `RegexError` तक हर एक "एक संदेश स्ट्रिंग रखने वाले एकल variant का enum" है, और टाइप का नाम और variant का नाम एक ही हैं (`(match e ((ParseIntError m) m))`, `(ParseIntError::ParseIntError "...")` से बनाया जाता है)। इनमें कुछ विशेष नहीं है: इन्हें ठीक आपके अपने `(defstruct my-err (...))` / `(defenum my-err ...)` से लिखे त्रुटि टाइप की तरह माना जाता है।
 
 | नाम | फ़ॉर्म | टाइप | विवरण |
 |---|---|---|---|

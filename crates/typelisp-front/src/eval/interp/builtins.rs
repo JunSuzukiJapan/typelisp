@@ -111,6 +111,12 @@ impl Interp {
                     Err(e) => Err(EvalError::Internal(e)),
                 })
             }
+            wk::F_REGEX_COMPILE | wk::F_REGEX_GROUP_COUNT | wk::F_REGEX_GROUP_INDEX | wk::F_REGEX_IS_MATCH | wk::F_REGEX_MATCH_ALL | wk::F_REGEX_MATCH_FIRST | wk::F_REGEX_REPLACE => {
+                Some(match typelisp_rt_regex::regex_builtin::regex_builtin(heap, name, args)? {
+                    Ok(v) => Ok(v),
+                    Err(e) => Err(EvalError::Internal(e)),
+                })
+            }
             wk::F_STREAM_AT_LINE_START | wk::F_STREAM_CLOSE | wk::F_STREAM_DESCRIBE | wk::F_STREAM_FINISH_OUTPUT | wk::F_STREAM_INPUT_P | wk::F_STREAM_LISTEN | wk::F_STREAM_OPEN_P | wk::F_STREAM_OUTPUT_P | wk::F_STREAM_POSITION | wk::F_STREAM_READ_BYTE | wk::F_STREAM_READ_CHAR | wk::F_STREAM_STDERR | wk::F_STREAM_STDIN | wk::F_STREAM_STDOUT | wk::F_STREAM_STRING_INPUT | wk::F_STREAM_STRING_OUTPUT | wk::F_STREAM_TAKE_OUTPUT_STRING | wk::F_STREAM_UNREAD_CHAR | wk::F_STREAM_WRITE_BYTE | wk::F_STREAM_WRITE_STRING => {
                 self.eval_stream_builtin(heap, name, args)
             }

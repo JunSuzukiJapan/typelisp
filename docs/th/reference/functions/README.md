@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/README.md @ b01477a6134617bbcef066ff2065d17245132754 -->
+<!-- translated-from: docs/ja/reference/functions/README.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
 # ฟังก์ชันที่มีให้ในตัว
 
 รายการฟังก์ชันที่มีให้ในตัว เมทอด และไลบรารีมาตรฐาน สำหรับไวยากรณ์ (ฟอร์มพิเศษและวิธีนิยามสิ่งต่าง ๆ)
@@ -50,6 +50,7 @@
 | `std::process` | `exit` |
 | `std::random` | `seed-random-state` |
 | `std::reader` | `ReadOutcome` `read-from-string-preserving-whitespace` `read-sexpr` `read-sexpr-preserving-whitespace` |
+| `std::regex` | `Captures` `Regex` `RegexError` `RegexMatch` |
 | `std::repl` | `heap-info` |
 | `std::string` | `left-trim` `right-trim` `string->utf8` `trim` `utf8->string` |
 | `std::symbol` | `symbol->string` |
@@ -81,4 +82,5 @@
 | [streams-files.md](streams-files.md) | สตรีม การดำเนินการกับไฟล์ pathname readtable |
 | [concurrency.md](concurrency.md) | Task, channel, `WaitGroup`, `Mutex`, `Thread`, `Context` |
 | [network.md](network.md) | TCP, TLS, Unix domain socket, UDP |
+| [regex.md](regex.md) | นิพจน์ปกติ |
 | [system.md](system.md) | เวลา สภาพแวดล้อมขณะรัน เครื่องมือของการ implement `read`/`eval` docstring ฟังก์ชันที่เกี่ยวกับแมโคร |

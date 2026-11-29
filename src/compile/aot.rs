@@ -442,7 +442,7 @@ impl Target {
             Target::Wasip1 => &[RuntimeCrate::Posix],
             Target::Wasm32Unknown => &[RuntimeCrate::Sys, RuntimeCrate::Posix],
             Target::Thumbv7em | Target::Thumbv8mMain | Target::Thumbv6m | Target::Riscv32imac | Target::AvrAtmega328p => {
-                &[RuntimeCrate::Sys, RuntimeCrate::Posix, RuntimeCrate::Front]
+                &[RuntimeCrate::Sys, RuntimeCrate::Regex, RuntimeCrate::Posix, RuntimeCrate::Front]
             }
         }
     }

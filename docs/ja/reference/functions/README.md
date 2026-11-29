@@ -47,6 +47,7 @@
 | `std::process` | `exit` |
 | `std::random` | `seed-random-state` |
 | `std::reader` | `ReadOutcome`、`read-from-string-preserving-whitespace`、`read-sexpr`、`read-sexpr-preserving-whitespace` |
+| `std::regex` | `Captures`、`Regex`、`RegexError`、`RegexMatch` |
 | `std::repl` | `heap-info` |
 | `std::string` | `left-trim`、`right-trim`、`string->utf8`、`trim`、`utf8->string` |
 | `std::symbol` | `symbol->string` |
@@ -77,4 +78,5 @@
 | [streams-files.md](streams-files.md) | ストリーム、ファイル操作、パス名、readtable |
 | [concurrency.md](concurrency.md) | タスク、チャネル、`WaitGroup`、`Mutex`、`Thread`、`Context` |
 | [network.md](network.md) | TCP、TLS、Unix ドメインソケット、UDP |
+| [regex.md](regex.md) | 正規表現 |
 | [system.md](system.md) | 時間、実行環境、処理系の道具、`read`/`eval`、docstring、マクロまわり |

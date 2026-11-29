@@ -46,7 +46,7 @@ use crate::types::Path;
 /// anyone has to migrate — the same stance SBCL takes with its core files
 /// ("there is absolutely no binary compatibility of core images between
 /// different runtime support programs").
-pub const FORMAT_VERSION: u32 = 40;
+pub const FORMAT_VERSION: u32 = 41;
 
 /// Where the checker's registry's writes were at some point: taken before a
 /// unit is loaded and handed to [`crate::typeck::checker::Checker::capture_delta`]
@@ -178,6 +178,12 @@ pub struct UnitState {
     /// whenever the forms are unchanged, so editing a comment does not cost a
     /// full recompilation of the prelude or the island.
     pub forms_digest: Option<u64>,
+    /// What the checker held before this unit was loaded: the built-in
+    /// definitions and the library's tables (`typeck::library::builtins_digest`).
+    /// Checked by [`read_state`] for every unit. `source_digest` cannot see
+    /// these — they are Rust, not the unit's source — and a unit's checked
+    /// state is written as a delta over them.
+    pub builtins_digest: u64,
     pub checker: CheckerDelta,
     /// Every checked top-level core form this unit defines, in declaration
     /// order. Re-executed on load, which is what fills the interpreter's
@@ -292,6 +298,7 @@ pub fn capture_types_with_abi(
         label: label.to_string(),
         source_digest,
         forms_digest,
+        builtins_digest: builtins_digest(),
         body_abi,
         emits_abi,
         body_layout,
@@ -397,7 +404,22 @@ pub fn read_state(bytes: &[u8], label: &str) -> Result<UnitState, String> {
             label, state.version, FORMAT_VERSION
         ));
     }
+    if state.builtins_digest != builtins_digest() {
+        return Err(format!(
+            "{}: the dump was made against different built-in definitions than this build's — \
+             the file and this build are from different sources (for the prelude, run \
+             scripts/regen-prelude-bitcode.sh; for the compiler island, \
+             scripts/regen-compiler-island.sh; for a dump of a session, make it again)",
+            label
+        ));
+    }
     Ok(state)
+}
+
+/// What [`UnitState::builtins_digest`] has to be for [`read_state`] to accept
+/// a unit in this build.
+pub fn builtins_digest() -> u64 {
+    crate::typeck::library::builtins_digest()
 }
 
 /// The staleness key for a unit whose source ships in the same binary as the

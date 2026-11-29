@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/README.md @ b01477a6134617bbcef066ff2065d17245132754 -->
+<!-- translated-from: docs/ja/reference/functions/README.md @ 8e1ad3a0908bf119cfc636ad76d40e34fc8427da -->
 # 내장 함수
 
 내장 함수, 메서드, 표준 라이브러리의 목록. 문법(특수 형식과 정의 방법)은 [문법 레퍼런스](../syntax.md), 타입 목록은
@@ -48,6 +48,7 @@
 | `std::process` | `exit` |
 | `std::random` | `seed-random-state` |
 | `std::reader` | `ReadOutcome`、`read-from-string-preserving-whitespace`、`read-sexpr`、`read-sexpr-preserving-whitespace` |
+| `std::regex` | `Captures`、`Regex`、`RegexError`、`RegexMatch` |
 | `std::repl` | `heap-info` |
 | `std::string` | `left-trim`、`right-trim`、`string->utf8`、`trim`、`utf8->string` |
 | `std::symbol` | `symbol->string` |
@@ -78,4 +79,5 @@
 | [streams-files.md](streams-files.md) | 스트림, 파일 조작, 경로명, readtable |
 | [concurrency.md](concurrency.md) | 태스크, 채널, `WaitGroup`, `Mutex`, `Thread`, `Context` |
 | [network.md](network.md) | TCP, TLS, Unix 도메인 소켓, UDP |
+| [regex.md](regex.md) | 정규 표현식 |
 | [system.md](system.md) | 시간, 실행 환경, 구현 도구, `read`/`eval`, 문서 문자열, 매크로 관련 함수 |
