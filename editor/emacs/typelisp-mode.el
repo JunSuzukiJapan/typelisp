@@ -201,7 +201,9 @@ function types; `&optional' and `&key' are `defmacro'-only.")
     ;; dates and times as text (`std::time')
     "format-time" "format-rfc3339" "parse-rfc3339"
     ;; Base64 (`std::encoding')
-    "base64-encode" "base64-decode"
+    "base64-encode" "base64-decode" "hex-encode"
+    ;; digests (`std::hash')
+    "sha256" "sha1" "md5"
     ;; numeric helpers (§4)
     "abs" "gcd" "lcm" "signum" "random" "expt" "sqrt" "floor" "ceiling"
     "round" "truncate" "floor-div" "ceiling-div" "round-div" "truncate-div"

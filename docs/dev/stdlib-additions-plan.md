@@ -54,8 +54,7 @@
 
 ### 段階 5: ハッシュ
 
-SHA-256、SHA-1、MD5。入力はバイト列、出力はバイト列と 16 進文字列。typelisp で書く前に
-`u32` の演算が折り返すかを確かめる（4 章 E）。SHA-1 と MD5 は安全でないことを文書に書く。
+2026-11-29 に完了（[implementation-log.md](implementation-log.md) の同日の節）。
 
 ### 段階 6: HTTP（`std::http`）
 

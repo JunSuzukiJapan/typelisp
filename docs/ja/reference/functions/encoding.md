@@ -19,6 +19,7 @@
 | `base64-encode` | `(base64-encode bytes &key url pad)` | `(Vector<int> &key bool bool)→string` | `bytes` を Base64 の文字列にする。0〜255 の外の要素は panic |
 | `base64-decode` | `(base64-decode s &key url pad)` | `(string &key bool bool)→Result<Vector<int>,Base64Error>` | Base64 の文字列 `s` が表すバイト列 |
 | `Base64Error` | — | `defenum` | `base64-decode` の `Err`。`Error` を実装する |
+| `hex-encode` | `(hex-encode bytes)` | `(Vector<int>)→string` | `bytes` を 16 進の文字列にする。1 バイトを小文字 2 桁で書く（`#(1 171)` は `"01ab"`）。0〜255 の外の要素は panic |
 
 キーワード引数は 2 つ。どちらも `base64-encode` と `base64-decode` で同じ意味を持つ。
 

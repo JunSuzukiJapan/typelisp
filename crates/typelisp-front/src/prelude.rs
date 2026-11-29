@@ -8741,6 +8741,150 @@ user-visible capacity."
                     (when (and (= k 3) (/= (mod w 256) 0)) (return-from base64-decode (std::%internal::base64-fail "the last digit has bits no byte uses"))))))
             (setf i (+ i 4)))
           (Result::Ok out)))))))
+
+
+;; ---------------------------------------------------------------------------
+;; Digests: SHA-256 (FIPS 180-4), SHA-1 and MD5 (RFC 1321), over bytes as
+;; `Vector<int>`. Written over `u32`, whose arithmetic wraps at 32 bits (as
+;; these algorithms need) and whose right shift is logical.
+
+(module %internal (pub defun hash-pad ((bytes Vector<int>) (big-endian bool) (who string)) Vector<int>
+  (let ((m (the Vector<int> (Vector::new))) (bits (* 8 (len bytes))))
+    (doiter (b (iter bytes))
+      (when (or (< b 0) (> b 255)) (panic (format false "~a: ~a is not a byte (0 to 255)" who b)))
+      (push m b))
+    (push m 128)
+    (while (/= (mod (len m) 64) 56) (push m 0))
+    (dotimes (i 8) (push m (mod (ash bits (* -8 (if big-endian (- 7 i) i))) 256)))
+    m)))
+
+(module %internal (pub defun hash-word-be ((m Vector<int>) (at int)) u32
+  (logior (ash (as u32 (get m at)) 24) (ash (as u32 (get m (+ at 1))) 16) (ash (as u32 (get m (+ at 2))) 8) (as u32 (get m (+ at 3))))))
+
+(module %internal (pub defun hash-word-le ((m Vector<int>) (at int)) u32
+  (logior (ash (as u32 (get m (+ at 3))) 24) (ash (as u32 (get m (+ at 2))) 16) (ash (as u32 (get m (+ at 1))) 8) (as u32 (get m at)))))
+
+(module %internal (pub defun u32-rotl ((x u32) (n int)) u32 (logior (ash x n) (ash x (- n 32)))))
+
+(module %internal (pub defun u32-rotr ((x u32) (n int)) u32 (logior (ash x (- n)) (ash x (- 32 n)))))
+
+(module %internal (pub defun hash-words-out ((ws Vector<u32>) (big-endian bool)) Vector<int>
+  (let ((out (the Vector<int> (Vector::new))))
+    (doiter (w (iter ws))
+      (dotimes (i 4)
+        (push out (as int (logand (ash w (* -8 (if big-endian (- 3 i) i))) (as u32 255))))))
+    out)))
+
+(module %internal (pub defun hash-u32s ((xs Vector<int>)) Vector<u32>
+  (let ((out (the Vector<u32> (Vector::new)))) (doiter (x (iter xs)) (push out (as u32 x))) out)))
+
+(module %internal (pub defun sha256-table () Vector<int>
+  #(#x428a2f98 #x71374491 #xb5c0fbcf #xe9b5dba5 #x3956c25b #x59f111f1 #x923f82a4 #xab1c5ed5
+    #xd807aa98 #x12835b01 #x243185be #x550c7dc3 #x72be5d74 #x80deb1fe #x9bdc06a7 #xc19bf174
+    #xe49b69c1 #xefbe4786 #x0fc19dc6 #x240ca1cc #x2de92c6f #x4a7484aa #x5cb0a9dc #x76f988da
+    #x983e5152 #xa831c66d #xb00327c8 #xbf597fc7 #xc6e00bf3 #xd5a79147 #x06ca6351 #x14292967
+    #x27b70a85 #x2e1b2138 #x4d2c6dfc #x53380d13 #x650a7354 #x766a0abb #x81c2c92e #x92722c85
+    #xa2bfe8a1 #xa81a664b #xc24b8b70 #xc76c51a3 #xd192e819 #xd6990624 #xf40e3585 #x106aa070
+    #x19a4c116 #x1e376c08 #x2748774c #x34b0bcb5 #x391c0cb3 #x4ed8aa4a #x5b9cca4f #x682e6ff3
+    #x748f82ee #x78a5636f #x84c87814 #x8cc70208 #x90befffa #xa4506ceb #xbef9a3f7 #xc67178f2)))
+
+(module hash
+(pub defun sha256 ((bytes Vector<int>)) Vector<int>
+  "The SHA-256 digest of `bytes`: 32 bytes."
+  (let ((m (std::%internal::hash-pad bytes true "sha256")) (k (std::%internal::hash-u32s (std::%internal::sha256-table)))
+        (h (std::%internal::hash-u32s #(#x6a09e667 #xbb67ae85 #x3c6ef372 #xa54ff53a #x510e527f #x9b05688c #x1f83d9ab #x5be0cd19)))
+        (w (Vector::filled 64 (as u32 0))) (off 0))
+    (while (< off (len m))
+      (dotimes (t 16) (set w t (std::%internal::hash-word-be m (+ off (* 4 t)))))
+      (let ((t 16))
+        (while (< t 64)
+          (let ((x (get w (- t 15))) (y (get w (- t 2))))
+            (set w t (+ (logxor (std::%internal::u32-rotr y 17) (std::%internal::u32-rotr y 19) (ash y -10)) (get w (- t 7))
+                        (logxor (std::%internal::u32-rotr x 7) (std::%internal::u32-rotr x 18) (ash x -3)) (get w (- t 16)))))
+          (setf t (+ t 1))))
+      (let ((a (get h 0)) (b (get h 1)) (c (get h 2)) (d (get h 3)) (e (get h 4)) (f (get h 5)) (g (get h 6)) (hh (get h 7)))
+        (dotimes (t 64)
+          (let ((t1 (+ hh (logxor (std::%internal::u32-rotr e 6) (std::%internal::u32-rotr e 11) (std::%internal::u32-rotr e 25)) (logxor (logand e f) (logand (lognot e) g)) (get k t) (get w t)))
+                (t2 (+ (logxor (std::%internal::u32-rotr a 2) (std::%internal::u32-rotr a 13) (std::%internal::u32-rotr a 22)) (logxor (logand a b) (logand a c) (logand b c)))))
+            (setf hh g) (setf g f) (setf f e) (setf e (+ d t1)) (setf d c) (setf c b) (setf b a) (setf a (+ t1 t2))))
+        (set h 0 (+ (get h 0) a)) (set h 1 (+ (get h 1) b)) (set h 2 (+ (get h 2) c)) (set h 3 (+ (get h 3) d))
+        (set h 4 (+ (get h 4) e)) (set h 5 (+ (get h 5) f)) (set h 6 (+ (get h 6) g)) (set h 7 (+ (get h 7) hh)))
+      (setf off (+ off 64)))
+    (std::%internal::hash-words-out h true))))
+
+(module hash
+(pub defun sha1 ((bytes Vector<int>)) Vector<int>
+  "The SHA-1 digest of `bytes`: 20 bytes. SHA-1 is broken for collisions; use it
+   only where an existing format asks for it (Git, older protocols)."
+  (let ((m (std::%internal::hash-pad bytes true "sha1"))
+        (h (std::%internal::hash-u32s #(#x67452301 #xEFCDAB89 #x98BADCFE #x10325476 #xC3D2E1F0)))
+        (w (Vector::filled 80 (as u32 0))) (off 0))
+    (while (< off (len m))
+      (dotimes (t 16) (set w t (std::%internal::hash-word-be m (+ off (* 4 t)))))
+      (let ((t 16))
+        (while (< t 80)
+          (set w t (std::%internal::u32-rotl (logxor (get w (- t 3)) (get w (- t 8)) (get w (- t 14)) (get w (- t 16))) 1))
+          (setf t (+ t 1))))
+      (let ((a (get h 0)) (b (get h 1)) (c (get h 2)) (d (get h 3)) (e (get h 4)))
+        (dotimes (t 80)
+          (let ((f (cond ((< t 20) (logior (logand b c) (logand (lognot b) d)))
+                         ((< t 40) (logxor b c d))
+                         ((< t 60) (logior (logand b c) (logand b d) (logand c d)))
+                         (:else (logxor b c d))))
+                (k (as u32 (cond ((< t 20) #x5A827999) ((< t 40) #x6ED9EBA1) ((< t 60) #x8F1BBCDC) (:else #xCA62C1D6)))))
+            (let ((tmp (+ (std::%internal::u32-rotl a 5) f e k (get w t))))
+              (setf e d) (setf d c) (setf c (std::%internal::u32-rotl b 30)) (setf b a) (setf a tmp))))
+        (set h 0 (+ (get h 0) a)) (set h 1 (+ (get h 1) b)) (set h 2 (+ (get h 2) c)) (set h 3 (+ (get h 3) d)) (set h 4 (+ (get h 4) e)))
+      (setf off (+ off 64)))
+    (std::%internal::hash-words-out h true))))
+
+(module %internal (pub defun md5-table () Vector<int>
+  #(#xd76aa478 #xe8c7b756 #x242070db #xc1bdceee #xf57c0faf #x4787c62a #xa8304613 #xfd469501
+    #x698098d8 #x8b44f7af #xffff5bb1 #x895cd7be #x6b901122 #xfd987193 #xa679438e #x49b40821
+    #xf61e2562 #xc040b340 #x265e5a51 #xe9b6c7aa #xd62f105d #x02441453 #xd8a1e681 #xe7d3fbc8
+    #x21e1cde6 #xc33707d6 #xf4d50d87 #x455a14ed #xa9e3e905 #xfcefa3f8 #x676f02d9 #x8d2a4c8a
+    #xfffa3942 #x8771f681 #x6d9d6122 #xfde5380c #xa4beea44 #x4bdecfa9 #xf6bb4b60 #xbebfbc70
+    #x289b7ec6 #xeaa127fa #xd4ef3085 #x04881d05 #xd9d4d039 #xe6db99e5 #x1fa27cf8 #xc4ac5665
+    #xf4292244 #x432aff97 #xab9423a7 #xfc93a039 #x655b59c3 #x8f0ccc92 #xffeff47d #x85845dd1
+    #x6fa87e4f #xfe2ce6e0 #xa3014314 #x4e0811a1 #xf7537e82 #xbd3af235 #x2ad7d2bb #xeb86d391)))
+
+(module %internal (pub defun md5-shifts () Vector<int>
+  #(7 12 17 22 7 12 17 22 7 12 17 22 7 12 17 22 5 9 14 20 5 9 14 20 5 9 14 20 5 9 14 20
+    4 11 16 23 4 11 16 23 4 11 16 23 4 11 16 23 6 10 15 21 6 10 15 21 6 10 15 21 6 10 15 21)))
+
+(module hash
+(pub defun md5 ((bytes Vector<int>)) Vector<int>
+  "The MD5 digest of `bytes`: 16 bytes. MD5 is broken for collisions; use it
+   only where an existing format asks for it."
+  (let ((m (std::%internal::hash-pad bytes false "md5")) (k (std::%internal::hash-u32s (std::%internal::md5-table))) (s (std::%internal::md5-shifts))
+        (h (std::%internal::hash-u32s #(#x67452301 #xefcdab89 #x98badcfe #x10325476)))
+        (x (Vector::filled 16 (as u32 0))) (off 0))
+    (while (< off (len m))
+      (dotimes (t 16) (set x t (std::%internal::hash-word-le m (+ off (* 4 t)))))
+      (let ((a (get h 0)) (b (get h 1)) (c (get h 2)) (d (get h 3)))
+        (dotimes (i 64)
+          (let ((f (cond ((< i 16) (logior (logand b c) (logand (lognot b) d)))
+                         ((< i 32) (logior (logand d b) (logand (lognot d) c)))
+                         ((< i 48) (logxor b c d))
+                         (:else (logxor c (logior b (lognot d))))))
+                (g (cond ((< i 16) i) ((< i 32) (mod (+ (* 5 i) 1) 16)) ((< i 48) (mod (+ (* 3 i) 5) 16)) (:else (mod (* 7 i) 16)))))
+            (let ((tmp d))
+              (setf d c) (setf c b)
+              (setf b (+ b (std::%internal::u32-rotl (+ a f (get k i) (get x g)) (get s i))))
+              (setf a tmp))))
+        (set h 0 (+ (get h 0) a)) (set h 1 (+ (get h 1) b)) (set h 2 (+ (get h 2) c)) (set h 3 (+ (get h 3) d)))
+      (setf off (+ off 64)))
+    (std::%internal::hash-words-out h false))))
+
+(module encoding
+(pub defun hex-encode ((bytes Vector<int>)) string
+  "`bytes` as lowercase hexadecimal, two digits a byte (`#(1 171)` is
+   `\"01ab\"`). An element outside 0..255 panics."
+  (let ((out (make-string-output-stream)))
+    (doiter (b (iter bytes))
+      (when (or (< b 0) (> b 255)) (panic (format false "hex-encode: ~a is not a byte (0 to 255)" b)))
+      (write-string out (format false "~(~2,'0x~)" b)))
+    (get-output-stream-string out))))
 "##;
 
 /// Read, check, and `exec` [`SOURCE`] against `heap`/`chk`/`interp`,

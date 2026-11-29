@@ -12712,3 +12712,17 @@ typelisp で書いた。
 
 テストは `tests/base64_test.rs`。
 
+## ダイジェスト sha256 / sha1 / md5（2026-11-29）
+
+[stdlib-additions-plan.md](stdlib-additions-plan.md) の段階 5。決定 E のとおり、先に `u32` の演算を
+確かめた。加算・乗算・減算は 32 ビットで折り返し、左シフトは幅で切れ、右シフトは論理シフトだった
+（インタプリタと compile の両方）。なので prelude に typelisp で書いた（`std::hash` の `sha256`、`sha1`、
+`md5`、`std::encoding` の `hex-encode`）。
+
+- 試作は普通のファイルに書き、`shasum`/`md5` と突き合わせてから prelude に移した。最初から一致した。
+- 定数の表は `#(...)` のリテラルを返す関数にした。`defvar` の大域にすると、prelude に書き換えられる
+  大域が増える。
+- SHA-1 と MD5 は安全でないことを章に書いた（決定 F）。
+
+テストは `tests/digest_test.rs`（公開の試験値と、ブロックの境目の長さ 55・56・63・64・65・1000）。
+
