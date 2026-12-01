@@ -523,15 +523,14 @@ fn sexpr_cons_as_value() {
 
 #[test]
 fn runtime_cons_cells_survive_gc_when_rooted() {
-    // One heap, with a collection before every allocation
-    // (`eval_under_gc_pressure`'s doc comment explains why the old two-heap,
-    // two-cell arrangement is no longer expressible). If `kept` weren't tracked
-    // as a GC root, one of those collections would reclaim and corrupt it
-    // instead of the loop's garbage.
+    // One heap, with a collection before every allocation. If `kept`'s
+    // binding weren't traced, the first of those collections would reclaim
+    // it and the loop's garbage would reuse its cells. More iterations add
+    // nothing: every one collects the same way.
     let mut src_heap = Heap::with_capacity(1 << 16);
     let r = Reader::new();
     let src = "(let ((kept (cons (Int 1) (the Option<Sexpr> ())))) \
-                 (dotimes (i 50) (cons (Int 2) (the Option<Sexpr> ()))) \
+                 (dotimes (i 3) (cons (Int 2) (the Option<Sexpr> ()))) \
                  (car kept))";
     let mut chk = Checker::new();
     let mut check_interp = Interp::new();
@@ -564,11 +563,6 @@ fn runtime_cons_cells_survive_gc_when_rooted() {
         }
     }
     assert_eq!(last, Value::Int(1));
-    // Nothing about the *program* is reclaimable — its cells are permanently
-    // rooted by `exec` — so a post-run `live_count() == 0` is no longer the
-    // right claim. What this test guards is `kept`'s survival *during* the
-    // loop, which the `(car kept)` assertion above already proves under a
-    // collection at every allocation.
 }
 
 // ---- global definitions: defvar / defconstant ------------------------------
@@ -785,15 +779,11 @@ fn todo_panics() {
 /// single `cons` — any binding not protected by its heap cell
 /// (`Heap::alloc_cell`'s registry) would be corrupted.
 ///
-/// `gc_stress` rather than a tiny arena. These tests used to read and check
-/// against a roomy heap and then execute against a two- or three-cell one, so
-/// that the churn forced repeated collections. That is no longer expressible:
-/// since the checker lowers code into cons cells, the checked program *is* cells
-/// in the heap it was checked against, and handing it to a second heap reads
-/// those cells through the wrong symbol/string tables. A three-cell heap could
-/// not hold the program at all. Stressing one heap is both the honest shape and
-/// strictly stronger pressure: a collection before *every* allocation, not just
-/// before the ones a small arena happens to block on.
+/// One heap, stressed: the checker lowers code into cons cells, so the checked
+/// program *is* cells in the heap it was checked against and has to run there.
+/// A collection before every allocation means a few allocations of churn are
+/// as strong as any number; each collection marks the whole prelude and island,
+/// so more only lengthens the run.
 ///
 /// Stress goes on *after* the prelude and island load, which are large and would
 /// otherwise dominate the runtime without testing anything this file is about.
@@ -817,13 +807,12 @@ fn eval_under_gc_pressure(src: &str) -> Value {
 }
 
 #[test]
-fn setf_on_a_sexpr_binding_survives_gc_and_releases_the_old_value() {
-    // `s` is rebound mid-loop; the *new* cons must survive every later
-    // collection and the old one must be reclaimable (with only 3 cells,
-    // the loop can't run at all unless the old value's cell is freed).
+fn setf_on_a_sexpr_binding_survives_gc() {
+    // `s` is rebound before the churn; the *new* cons must survive every
+    // later collection.
     let src = "(let ((s (cons (Int 1) (the Option<Sexpr> ())))) \
                  (setf s (cons (Int 5) (the Option<Sexpr> ()))) \
-                 (dotimes (i 40) (cons (Int 2) (the Option<Sexpr> ()))) \
+                 (dotimes (i 3) (cons (Int 2) (the Option<Sexpr> ()))) \
                  (car s))";
     assert_eq!(eval_under_gc_pressure(src), Value::Int(5));
 }
@@ -835,29 +824,25 @@ fn a_sexpr_car_bound_sexpr_survives_gc_pressure() {
     // same "a let-bound `Sexpr` local stays rooted across GC" path.
     let src = "(let ((s (sexpr-cons (Int 8) ()))) \
                  (let ((h (sexpr-car s))) \
-                   (dotimes (i 40) (sexpr-cons (Int 2) ())) h))";
+                   (dotimes (i 3) (sexpr-cons (Int 2) ())) h))";
     assert_eq!(eval_under_gc_pressure(src), Value::Int(8));
 }
 
 #[test]
 fn a_defvar_sexpr_global_survives_gc_pressure_across_forms() {
     let src = "(defvar (g Option<Sexpr>) (sexpr-cons (Int 3) ())) \
-               (dotimes (i 40) (sexpr-cons (Int 2) ())) \
+               (dotimes (i 3) (sexpr-cons (Int 2) ())) \
                (sexpr-car g)";
     assert_eq!(eval_under_gc_pressure(src), Value::Int(3));
 }
 
 #[test]
 fn a_lambda_captured_sexpr_binding_survives_gc_pressure() {
-    // 48 cells: since interp-closure removal the `lambda` is JIT-compiled at
-    // definition time, which itself allocates cons cells for the AST — the old
-    // 4-cell heap can't even hold that. 48 clears the JIT floor (~20) with
-    // margin; the churn count (200, far over the heap size) is what now forces
-    // the repeated collections the captured `s` must survive, so the test still
-    // fails if the capture isn't rooted through GC.
+    // `f` reaches `s` through the binding cell it captured, which the
+    // churn's collections must leave intact.
     let src = "(let ((s (cons (Int 6) (the Option<Sexpr> ())))) \
                  (let ((f (lambda () Sexpr (car s)))) \
-                   (dotimes (i 200) (cons (Int 2) (the Option<Sexpr> ()))) \
+                   (dotimes (i 3) (cons (Int 2) (the Option<Sexpr> ()))) \
                    (f)))";
     assert_eq!(eval_under_gc_pressure(src), Value::Int(6));
 }
@@ -868,29 +853,22 @@ fn a_lambda_captured_sexpr_binding_survives_gc_pressure() {
 fn an_unnamed_callee_survives_argument_evaluation_under_gc_pressure() {
     // `((f ...) arg)`-shaped calls bind the callee to nothing — only
     // `Expr::Apply`'s own anchor keeps the closure box alive while the
-    // argument churns allocations, which would sweep an unanchored callee. 48
-    // cells clears the definition-time JIT floor (interp-closure removal — the
-    // old 6-cell heap can't hold the compiled closures' AST); the 200-iteration
-    // churn, far over the heap size, is what forces the collections now.
+    // argument churns allocations, which would sweep an unanchored callee.
     let src = "(let ((mk (lambda ((s Option<Sexpr>)) (fn (int) Option<Sexpr>) \
                           (lambda ((n int)) Option<Sexpr> (sexpr-car s))))) \
                  (let ((f (mk (sexpr-cons (Int 4) ())))) \
-                   (dotimes (i 200) (sexpr-cons (Int 2) ())) \
+                   (dotimes (i 3) (sexpr-cons (Int 2) ())) \
                    (f 0)))";
     assert_eq!(eval_under_gc_pressure(src), Value::Int(4));
 }
 
 #[test]
 fn labels_siblings_mutually_recurse_under_gc_pressure() {
-    // 64 cells clears the definition-time JIT floor for the two `labels`
-    // siblings (interp-closure removal — the old 4-cell heap can't hold their
-    // compiled AST, and the two-member SCC keeps both siblings' AST sexprs
-    // live at once, measured floor ~51); the 200-iteration churn, far over
-    // the heap size, forces the collections the mutually-recursive closures
-    // must survive.
+    // The two `labels` siblings reach each other through the binding cells
+    // they capture, which the churn's collections must leave intact.
     let src = "(labels ((is-even ((n int)) bool (if (= n 0) true (is-odd (- n 1)))) \
                         (is-odd ((n int)) bool (if (= n 0) false (is-even (- n 1))))) \
-                 (dotimes (i 200) (cons (Int 2) (the Option<Sexpr> ()))) \
+                 (dotimes (i 3) (cons (Int 2) (the Option<Sexpr> ()))) \
                  (if (is-even 10) (Int 1) (Int 0)))";
     assert_eq!(eval_under_gc_pressure(src), Value::Int(1));
 }
