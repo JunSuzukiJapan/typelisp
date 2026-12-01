@@ -100,7 +100,7 @@ description: typelisp の新しい版(例 0.2.0)をリリースする。版上�
     確かめて止まる。公開済みの版は飛ばすので、途中で止まっても同じコマンドで続けられる)。
     Claude は流さず、このコマンドをユーザーに渡す。
     公開後は、読み取りだけで確かめる(`publish-crates.sh` は本番の公開を行うので確認には使わない):
-    11 クレートそれぞれ `curl -s -A "<名前>" https://crates.io/api/v1/crates/<crate>/<ver>` が
+    12 クレートそれぞれ `curl -s -A "<名前>" https://crates.io/api/v1/crates/<crate>/<ver>` が
     `"num":"<ver>"` を返し、`"yanked":false` であること。
 
 ## 版の出現箇所(0.1.1 → 0.2.0 と 0.2.0 → 0.2.1 で同じ)
