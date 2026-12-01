@@ -4,7 +4,7 @@
 
 extern crate typelisp;
 mod common;
-use common::{run_with_prelude_under_gc_stress, sexpr_to_string, type_error};
+use common::{run_with_prelude_under_gc_stress, type_error};
 use typelisp::{load_prelude, Checker, EvalError, Heap, Interp, Reader, Value};
 
 /// Read, type-check, and evaluate a program; return the last expression's
@@ -249,16 +249,15 @@ fn keys_values_entries_on_an_empty_table_are_empty() {
 
 #[test]
 fn sexpr_values_survive_gc_pressure() {
-    // A `HashTable<int,Sexpr>` holds `RtValue::Sexpr` values — these are
-    // cons-heap pointers that must stay rooted via `collect_sexpr_roots`'s new
-    // `RtValue::HashTable` case (see `Interp::sync_roots`), or a GC triggered
-    // while building a later quoted list (via `Heap::cons`, the same allocator
-    // the cons heap and `HashTable`'s own storage are unrelated to) could
-    // reclaim them out from under the table. Key 0 is set once, then key 1 is
-    // overwritten 500 times purely to churn the tiny heap and force repeated
-    // GCs; if key 0's cells aren't rooted they can be swept and recycled into
-    // one of those later allocations, corrupting (not just losing) the read
-    // back at the end.
+    // A table's values are kept alive only by the collector tracing the
+    // table's own box. Key 0 holds a list built at run time — a quoted list
+    // would stay alive through the function body that holds it, and the test
+    // would pass with the table's values untraced. Key 1 is then overwritten
+    // a few times; under GC stress every allocation collects first, so each
+    // overwrite already runs many collections, and cells of key 0 that were
+    // not traced are swept and reused, corrupting the read back at the end.
+    // Every collection marks the whole prelude, so more iterations only
+    // lengthen the run without testing anything more.
     // The value type is `Option<Sexpr>` (S-expression data), which makes
     // `(get h 0)` an `Option<Option<Sexpr>>` — the very nesting the empty
     // list's niche has to keep distinct, reached here for real rather than
@@ -267,13 +266,14 @@ fn sexpr_values_survive_gc_pressure() {
     let src = "(defun make-h () HashTable<int,Option<Sexpr>> (HashTable::new))
                (defun f () Option<Sexpr>
                  (let ((h (make-h)))
-                   (set h 0 (quote (a b c d e)))
-                   (dotimes (i 500)
+                   (set h 0 (cons (quote a) (quote (b c d e))))
+                   (dotimes (i 5)
                      (set h 1 (quote (x y z))))
                    (match (get h 0) ((Some v) v) ((None) (quote boom)))))
-               (f)";
+               (format false \"~S\" (f))";
     let (v, h) = run_with_prelude_under_gc_stress(src).expect("eval failed");
-    assert_eq!(sexpr_to_string(&h, v), "(a b c d e)");
+    let Value::Str(id) = v else { panic!("expected a string, got {v:?}") };
+    assert_eq!(&*h.string(id), "(a b c d e)");
 }
 
 // ---- :test ------------------------------------------------------------------
