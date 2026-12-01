@@ -63,19 +63,13 @@ fn quote_empty_list_is_nil() {
 
 #[test]
 fn quote_survives_gc_pressure() {
-    // A tiny heap forces `Interp::alloc_quoted`'s internal `cons` calls to
-    // trigger a real mark-sweep collection partway through building a nested
-    // quoted literal, repeatedly across many iterations — this is the
-    // regression test for the push_root/pop_root discipline guarding that
-    // recursive build (each iteration's literal becomes garbage as soon as
-    // the next iteration overwrites `last`, so the heap must actually reclaim
-    // and reuse cells to keep up).
+    // A quoted datum is the `quote` node's own field, so it lives exactly as
+    // long as the function body holding it. Under stress every allocation
+    // after the `defun` — checking `(build)`, calling it, printing the result —
+    // collects first, and the datum has to come through all of them.
     let (v, mut s) = run_with_prelude_under_gc_stress(
         "(defun build () Option<Sexpr> (quote (a (b c) (d (e f)) g)))
-         (let ((last (quote ())))
-           (dotimes (i 500)
-             (setf last (build)))
-           last)",
+         (build)",
     )
     .expect("eval failed");
     assert_eq!(s.printed(v), "(a (b c) (d (e f)) g)");
@@ -231,17 +225,14 @@ fn gensym_fixes_macro_hygiene() {
 
 #[test]
 fn macro_expansion_survives_gc_pressure() {
-    // A tiny heap forces a real GC mid-expansion (the macro call itself
-    // allocates via quasiquote's `Expr::Construct{Cons,..}` nodes, and the
-    // expansion result must stay rooted across that) — the regression test
-    // for `Interp::expand_macro`'s push_root/pop_root discipline.
+    // `listify` expands while `build` is checked, its quasiquote consing a
+    // fresh `(x y z)` that nothing in the source holds: it has to survive
+    // the rest of checking `build`, whose allocations each collect first
+    // under stress, to become the `quote` node's field in `build`'s body.
     let (v, mut s) = run_with_prelude_under_gc_stress(
-        "(defmacro listify (a b c) `(list ,a ,b ,c))
-         (defun build () Option<Sexpr> (listify (quote x) (quote y) (quote z)))
-         (let ((last (quote ())))
-           (dotimes (i 500)
-             (setf last (build)))
-           last)",
+        "(defmacro listify (a b c) `(quote (,a ,b ,c)))
+         (defun build () Option<Sexpr> (listify x y z))
+         (build)",
     )
     .expect("eval failed");
     assert_eq!(s.printed(v), "(x y z)");
@@ -312,20 +303,14 @@ fn rest_macro_too_few_fixed_args_is_a_type_error() {
 
 #[test]
 fn rest_arg_list_construction_survives_gc_pressure() {
-    // The `&rest` binding builds a fresh cons chain via `Heap::cons` inside
-    // `Interp::bind_macro_args` — a small heap forces a real GC mid-build,
-    // exercising that loop's push_root/pop_root discipline around the
-    // growing `list` accumulator (analogous to `macro_expansion_survives_gc_pressure`
-    // above, but targeting `&rest` collection specifically). The 5 trailing
-    // args are bare symbols (not `(quote x)` forms) so the captured list is
-    // a flat 5-cell spine, matching `listify`'s per-iteration cost above.
+    // The `&rest` list is consed by `Interp::build_sexpr_list` while `build`
+    // is checked, the growing tail rooted across each `cons`. Under stress
+    // every `cons` collects first, so an unrooted tail would be swept before
+    // the next cell points at it.
     let (v, mut s) = run_with_prelude_under_gc_stress(
         "(defmacro capture (a &rest rest) `(quote ,rest))
          (defun build () Option<Sexpr> (capture 0 a b c d e))
-         (let ((last (quote ())))
-           (dotimes (i 500)
-             (setf last (build)))
-           last)",
+         (build)",
     )
     .expect("eval failed");
     assert_eq!(s.printed(v), "(a b c d e)");
@@ -561,18 +546,16 @@ fn markers_must_appear_in_order() {
 
 #[test]
 fn optional_default_construction_survives_gc_pressure() {
-    // Each expansion evaluates the `&optional` default (a fresh `list` cons)
-    // under a tight heap, forcing a GC mid-bind that must not reclaim the
-    // partially-built binding environment (`Interp::bind_macro_args`' Heap
-    // cells) — the `&optional`/`&key` analogue of
-    // `rest_arg_list_construction_survives_gc_pressure`.
+    // `Interp::bind_macro_args` binds each omitted `&optional` to its
+    // default in a frame of the environment the next default is evaluated
+    // in. `xs`'s fresh list is held only by that frame while `ys`'s default
+    // allocates, and under stress that allocation collects first. Both
+    // defaults read `a`, so neither is folded into a constant.
     let (v, mut s) = run_with_prelude_under_gc_stress(
-        "(defmacro deflt (&optional (xs (quote (a b c)))) `(quote ,xs))
-         (defun build () Option<Sexpr> (deflt))
-         (let ((last (quote ())))
-           (dotimes (i 500)
-             (setf last (build)))
-           last)",
+        "(defmacro deflt (a &optional (xs (list a (quote b) (quote c))) (ys (list a)))
+           `(quote ,xs))
+         (defun build () Option<Sexpr> (deflt a))
+         (build)",
     )
     .expect("eval failed");
     assert_eq!(s.printed(v), "(a b c)");
