@@ -2,104 +2,63 @@
 
 extern crate typelisp;
 mod common;
-use common::{run_with_prelude_under_gc_stress, sexpr_to_string};
-use typelisp::{load_prelude, Checker, EvalError, Heap, Interp, Reader, Value};
+use common::{run_with_prelude_under_gc_stress, Load, Session};
+use typelisp::{Checker, EvalError, Heap, Interp, Reader, Value};
 
-/// Read, type-check, and evaluate a program; return the last expression's
-/// value alongside the heap (so `Sexpr` results can be inspected).
-fn run(src: &str) -> Result<(Value, Heap), EvalError> {
-    run_with_capacity(src, 1 << 16)
+/// Read, type-check, and evaluate a program with the prelude loaded; return
+/// the last expression's value alongside the session, so the result can be
+/// printed ([`Session::printed`] needs the printer variables the prelude
+/// defines). `,@` needs it too: it desugars to a call to the prelude's
+/// `append` (`typeck::quote`).
+fn run(src: &str) -> Result<(Value, Session), EvalError> {
+    let mut s = Session::new(Load::Prelude);
+    let v = s.eval_all(src)?;
+    Ok((v, s))
 }
 
-fn run_with_capacity(src: &str, capacity: usize) -> Result<(Value, Heap), EvalError> {
-    let mut h = Heap::with_capacity(capacity);
-    let r = Reader::new();
-    let mut chk = Checker::new();
-    chk.publish_names(&h);
-    let vs = r.read_all(&mut h, src).expect("read failed");
-    let interp = Interp::new();
-    let mut last = Value::Empty;
-    for v in vs {
-        let tl = chk.check_form(&mut h, &interp, v).expect("check failed");
-        if let Some(val) = interp.exec(&mut h, tl)? {
-            last = val;
-        }
-    }
-    Ok((last, h))
-}
-
-/// A `(value, heap)` pair's value as a `string`. A `string` is a heap
-/// `Value::Str` since the scalar unification, so reading one needs the heap
-/// the runner already hands back.
-fn assert_string((v, h): (Value, Heap), expected: &str) {
+/// A `(value, session)` pair's value as a `string`, read out of the
+/// session's heap.
+fn assert_string((v, s): (Value, Session), expected: &str) {
     match v {
-        Value::Str(id) => assert_eq!(&*h.string(id), expected),
+        Value::Str(id) => assert_eq!(&*s.heap.string(id), expected),
         other => panic!("expected a string, got {:?}", other),
     }
 }
 
-fn eval_ok(src: &str) -> (Value, Heap) {
+fn eval_ok(src: &str) -> (Value, Session) {
     run(src).expect("eval failed")
-}
-
-/// Like `run`, but with the prelude loaded first — `,@` (unquote-splicing)
-/// desugars to a call to the prelude's `append` (`typeck::quote`),
-/// so any test exercising it needs this instead of plain `run`.
-fn run_with_prelude(src: &str) -> Result<(Value, Heap), EvalError> {
-    let mut h = Heap::with_capacity(1 << 16);
-    let r = Reader::new();
-    let mut chk = Checker::new();
-    let mut interp = Interp::new();
-    load_prelude(&mut h, &mut chk, &mut interp);
-    let vs = r.read_all(&mut h, src).expect("read failed");
-    let mut last = Value::Empty;
-    for v in vs {
-        let tl = chk.check_form(&mut h, &interp, v).expect("check failed");
-        if let Some(val) = interp.exec(&mut h, tl)? {
-            last = val;
-        }
-    }
-    Ok((last, h))
-}
-
-fn eval_ok_with_prelude(src: &str) -> (Value, Heap) {
-    run_with_prelude(src).expect("eval failed")
-}
-
-fn as_sexpr_string(v: Value, h: &Heap) -> String {
-    sexpr_to_string(h, v)
 }
 
 // ---- Phase A: quote ---------------------------------------------------------
 
 #[test]
 fn quote_atom() {
-    let (v, h) = eval_ok("(quote 42)");
-    assert_eq!(as_sexpr_string(v, &h), "42");
+    let (v, mut s) = eval_ok("(quote 42)");
+    assert_eq!(s.printed(v), "42");
 }
 
 #[test]
 fn quote_list() {
-    let (v, h) = eval_ok("(quote (a b c))");
-    assert_eq!(as_sexpr_string(v, &h), "(a b c)");
+    let (v, mut s) = eval_ok("(quote (a b c))");
+    assert_eq!(s.printed(v), "(a b c)");
 }
 
 #[test]
 fn quote_nested_list() {
-    let (v, h) = eval_ok("(quote (a (b c) d))");
-    assert_eq!(as_sexpr_string(v, &h), "(a (b c) d)");
+    let (v, mut s) = eval_ok("(quote (a (b c) d))");
+    assert_eq!(s.printed(v), "(a (b c) d)");
 }
 
 #[test]
 fn quote_reader_shorthand() {
-    let (v, h) = eval_ok("'(1 \"hi\" true)");
-    assert_eq!(as_sexpr_string(v, &h), "(1 \"hi\" true)");
+    let (v, mut s) = eval_ok("'(1 \"hi\" true)");
+    assert_eq!(s.printed(v), "(1 \"hi\" true)");
 }
 
 #[test]
 fn quote_empty_list_is_nil() {
-    let (v, h) = eval_ok("(quote ())");
-    assert_eq!(as_sexpr_string(v, &h), "()");
+    let (v, mut s) = eval_ok("(quote ())");
+    assert_eq!(s.printed(v), "()");
 }
 
 #[test]
@@ -111,7 +70,7 @@ fn quote_survives_gc_pressure() {
     // recursive build (each iteration's literal becomes garbage as soon as
     // the next iteration overwrites `last`, so the heap must actually reclaim
     // and reuse cells to keep up).
-    let (v, h) = run_with_prelude_under_gc_stress(
+    let (v, mut s) = run_with_prelude_under_gc_stress(
         "(defun build () Option<Sexpr> (quote (a (b c) (d (e f)) g)))
          (let ((last (quote ())))
            (dotimes (i 500)
@@ -119,15 +78,15 @@ fn quote_survives_gc_pressure() {
            last)",
     )
     .expect("eval failed");
-    assert_eq!(as_sexpr_string(v, &h), "(a (b c) (d (e f)) g)");
+    assert_eq!(s.printed(v), "(a (b c) (d (e f)) g)");
 }
 
 // ---- Phase B: quasiquote / unquote -------------------------------------------
 
 #[test]
 fn quasiquote_no_unquote_behaves_like_quote() {
-    let (v, h) = eval_ok("`(a b c)");
-    assert_eq!(as_sexpr_string(v, &h), "(a b c)");
+    let (v, mut s) = eval_ok("`(a b c)");
+    assert_eq!(s.printed(v), "(a b c)");
 }
 
 #[test]
@@ -135,14 +94,14 @@ fn quasiquote_unquote_references_local() {
     // `,x` requires `x` to be `Sexpr`-typed (no implicit coercion from e.g.
     // `int`) — exactly the shape a `defmacro` parameter has, which is the
     // primary use case for unquote.
-    let (v, h) = eval_ok("(let ((x (quote (+ 1 2)))) `(a ,x c))");
-    assert_eq!(as_sexpr_string(v, &h), "(a (+ 1 2) c)");
+    let (v, mut s) = eval_ok("(let ((x (quote (+ 1 2)))) `(a ,x c))");
+    assert_eq!(s.printed(v), "(a (+ 1 2) c)");
 }
 
 #[test]
 fn quasiquote_unquote_at_head() {
-    let (v, h) = eval_ok("(let ((x (quote hello))) `(,x b))");
-    assert_eq!(as_sexpr_string(v, &h), "(hello b)");
+    let (v, mut s) = eval_ok("(let ((x (quote hello))) `(,x b))");
+    assert_eq!(s.printed(v), "(hello b)");
 }
 
 #[test]
@@ -150,37 +109,36 @@ fn quasiquote_dotted_unquote_tail() {
     // `(a . ,b)` — the unquote falls in the dotted-tail position, not inside
     // a sub-list; exercises that `check_qq_template` walks car/cdr generically
     // regardless of how the cons structure was originally written.
-    let (v, h) = eval_ok("(let ((b (quote (x y)))) `(a . ,b))");
-    assert_eq!(as_sexpr_string(v, &h), "(a x y)");
+    let (v, mut s) = eval_ok("(let ((b (quote (x y)))) `(a . ,b))");
+    assert_eq!(s.printed(v), "(a x y)");
 }
 
 // ---- Phase C: gensym ----------------------------------------------------------
 //
 // `gensym` is a prelude `defun` over the prelude global `*gensym-counter*`
-// (CL has the same variable), so these need `eval_ok_with_prelude`.
+// (CL has the same variable), which `eval_ok` loads.
 
 #[test]
 fn gensym_returns_a_symbol() {
-    let (v, h) = eval_ok_with_prelude("(gensym)");
+    let (v, _) = eval_ok("(gensym)");
     match v {
         Value::Symbol(_) => {}
         other => panic!("expected a Symbol, got {:?}", other),
     }
-    let _ = h;
 }
 
 #[test]
 fn gensym_is_fresh_each_call() {
-    let (v, h) = eval_ok_with_prelude("(let ((a (gensym)) (b (gensym))) (list a b))");
-    let a = h.car(v).unwrap();
-    let b = h.car(h.cdr(v).unwrap()).unwrap();
+    let (v, s) = eval_ok("(let ((a (gensym)) (b (gensym))) (list a b))");
+    let a = s.heap.car(v).unwrap();
+    let b = s.heap.car(s.heap.cdr(v).unwrap()).unwrap();
     assert_ne!(a, b, "two `gensym` calls produced the same symbol");
 }
 
 #[test]
 fn quasiquote_nested_list_with_unquote() {
-    let (v, h) = eval_ok("(let ((x (quote 1)) (y (quote 2))) `(a (,x ,y) b))");
-    assert_eq!(as_sexpr_string(v, &h), "(a (1 2) b)");
+    let (v, mut s) = eval_ok("(let ((x (quote 1)) (y (quote 2))) `(a (,x ,y) b))");
+    assert_eq!(s.printed(v), "(a (1 2) b)");
 }
 
 // ---- Phase D: defmacro ---------------------------------------------------------
@@ -256,7 +214,7 @@ fn macro_is_unhygienic_and_capture_is_observable() {
 
 #[test]
 fn gensym_fixes_macro_hygiene() {
-    let (v, _h) = eval_ok_with_prelude(
+    let (v, _h) = eval_ok(
         "(defmacro my-swap-fixed (a b)
            (let ((g (gensym)))
              `(let ((,g ,a))
@@ -277,7 +235,7 @@ fn macro_expansion_survives_gc_pressure() {
     // allocates via quasiquote's `Expr::Construct{Cons,..}` nodes, and the
     // expansion result must stay rooted across that) — the regression test
     // for `Interp::expand_macro`'s push_root/pop_root discipline.
-    let (v, h) = run_with_prelude_under_gc_stress(
+    let (v, mut s) = run_with_prelude_under_gc_stress(
         "(defmacro listify (a b c) `(list ,a ,b ,c))
          (defun build () Option<Sexpr> (listify (quote x) (quote y) (quote z)))
          (let ((last (quote ())))
@@ -286,7 +244,7 @@ fn macro_expansion_survives_gc_pressure() {
            last)",
     )
     .expect("eval failed");
-    assert_eq!(as_sexpr_string(v, &h), "(x y z)");
+    assert_eq!(s.printed(v), "(x y z)");
 }
 
 // ---- Phase E: defmacro &rest -------------------------------------------------
@@ -311,20 +269,20 @@ fn rest_args_bind_to_a_proper_list() {
     // forms, with `a`'s own argument excluded. (The expansion must itself be
     // a valid form, so `rest`'s *value* — not `rest` used bare, which would
     // try to run `(2 3)` as code — is wrapped in `quote`.)
-    let (v, h) = eval_ok(
+    let (v, mut s) = eval_ok(
         "(defmacro capture (a &rest rest) `(quote ,rest))
          (capture 1 2 3)",
     );
-    assert_eq!(as_sexpr_string(v, &h), "(2 3)");
+    assert_eq!(s.printed(v), "(2 3)");
 }
 
 #[test]
 fn rest_macro_can_be_called_with_no_extra_args() {
-    let (v, h) = eval_ok(
+    let (v, mut s) = eval_ok(
         "(defmacro capture (a &rest rest) `(quote ,rest))
          (capture 1)",
     );
-    assert_eq!(as_sexpr_string(v, &h), "()");
+    assert_eq!(s.printed(v), "()");
 }
 
 #[test]
@@ -361,7 +319,7 @@ fn rest_arg_list_construction_survives_gc_pressure() {
     // above, but targeting `&rest` collection specifically). The 5 trailing
     // args are bare symbols (not `(quote x)` forms) so the captured list is
     // a flat 5-cell spine, matching `listify`'s per-iteration cost above.
-    let (v, h) = run_with_prelude_under_gc_stress(
+    let (v, mut s) = run_with_prelude_under_gc_stress(
         "(defmacro capture (a &rest rest) `(quote ,rest))
          (defun build () Option<Sexpr> (capture 0 a b c d e))
          (let ((last (quote ())))
@@ -370,7 +328,7 @@ fn rest_arg_list_construction_survives_gc_pressure() {
            last)",
     )
     .expect("eval failed");
-    assert_eq!(as_sexpr_string(v, &h), "(a b c d e)");
+    assert_eq!(s.printed(v), "(a b c d e)");
 }
 
 #[test]
@@ -387,20 +345,20 @@ fn rest_must_be_the_last_parameter() {
 
 #[test]
 fn splice_in_the_middle_of_a_template() {
-    let (v, h) = eval_ok_with_prelude("(let ((xs (quote (2 3)))) `(1 ,@xs 4))");
-    assert_eq!(as_sexpr_string(v, &h), "(1 2 3 4)");
+    let (v, mut s) = eval_ok("(let ((xs (quote (2 3)))) `(1 ,@xs 4))");
+    assert_eq!(s.printed(v), "(1 2 3 4)");
 }
 
 #[test]
 fn splice_at_the_end_of_a_template() {
-    let (v, h) = eval_ok_with_prelude("(let ((xs (quote (2 3)))) `(1 ,@xs))");
-    assert_eq!(as_sexpr_string(v, &h), "(1 2 3)");
+    let (v, mut s) = eval_ok("(let ((xs (quote (2 3)))) `(1 ,@xs))");
+    assert_eq!(s.printed(v), "(1 2 3)");
 }
 
 #[test]
 fn splicing_an_empty_list_contributes_nothing() {
-    let (v, h) = eval_ok_with_prelude("(let ((xs (quote ()))) `(1 ,@xs 2))");
-    assert_eq!(as_sexpr_string(v, &h), "(1 2)");
+    let (v, mut s) = eval_ok("(let ((xs (quote ()))) `(1 ,@xs 2))");
+    assert_eq!(s.printed(v), "(1 2)");
 }
 
 #[test]
@@ -409,7 +367,7 @@ fn splice_without_a_surrounding_quote_requires_the_prelude() {
     // forms) splices into a template as multiple sibling forms, not as one
     // nested list — `my-progn`'s expansion is a flat `(progn 1 2 3)`, which
     // evaluates to the *last* form's value, not a single 3-element list.
-    let (v, _) = eval_ok_with_prelude(
+    let (v, _) = eval_ok(
         "(defmacro my-progn (&rest body) `(progn ,@body)) (my-progn 1 2 3)",
     );
     assert_eq!(v, Value::Int(3));
@@ -417,7 +375,7 @@ fn splice_without_a_surrounding_quote_requires_the_prelude() {
 
 #[test]
 fn splicing_the_same_rest_param_twice_runs_its_forms_twice() {
-    let (v, _) = eval_ok_with_prelude(
+    let (v, _) = eval_ok(
         "(defmacro twice (&rest body) `(progn ,@body ,@body))
          (let ((x 0)) (twice (setf x (+ x 1))) x)",
     );
@@ -457,12 +415,12 @@ fn if_let_binds_in_then_branch_and_falls_through_to_else() {
     // `then` branch — `-1` here is a normal *call argument*, checked
     // against `f`'s own declared `u16` parameter type, so it adopts `u16`
     // directly with no such conflict.
-    let (v, _) = eval_ok_with_prelude(
+    let (v, _) = eval_ok(
         "(defun f ((o Option<int>) (default int)) int (if-let ((Some x) o) (+ x 1) default))
          (f (Option::Some 41) -1)",
     );
     assert_eq!(v, Value::Int(42));
-    let (v2, _) = eval_ok_with_prelude(
+    let (v2, _) = eval_ok(
         "(defun f ((o Option<int>) (default int)) int (if-let ((Some x) o) (+ x 1) default))
          (f (Option::None) -1)",
     );
@@ -481,16 +439,16 @@ fn cond_with_several_clauses_selects_the_first_true_one() {
                        ((< n 10) \"small\")
                        ((< n 100) \"medium\")
                        (:else \"large\")))";
-    assert_string(eval_ok_with_prelude(&format!("{src} (band -1)")), "neg");
-    assert_string(eval_ok_with_prelude(&format!("{src} (band 0)")), "zero");
-    assert_string(eval_ok_with_prelude(&format!("{src} (band 5)")), "small");
-    assert_string(eval_ok_with_prelude(&format!("{src} (band 50)")), "medium");
-    assert_string(eval_ok_with_prelude(&format!("{src} (band 500)")), "large");
+    assert_string(eval_ok(&format!("{src} (band -1)")), "neg");
+    assert_string(eval_ok(&format!("{src} (band 0)")), "zero");
+    assert_string(eval_ok(&format!("{src} (band 5)")), "small");
+    assert_string(eval_ok(&format!("{src} (band 50)")), "medium");
+    assert_string(eval_ok(&format!("{src} (band 500)")), "large");
 }
 
 #[test]
 fn cond_with_no_matching_clause_and_no_else_is_unit() {
-    let (v, _) = eval_ok_with_prelude("(cond ((= 1 2) ()))");
+    let (v, _) = eval_ok("(cond ((= 1 2) ()))");
     assert_eq!(v, Value::Empty);
 }
 
@@ -522,29 +480,29 @@ fn run_expect_err(src: &str) -> Result<(), String> {
 #[test]
 fn optional_arg_supplied_and_omitted() {
     // `by` defaults to `1` when omitted, else takes the call argument.
-    let (v, h) = eval_ok("(defmacro pair (x &optional (by 1)) `(quote (,x ,by))) (pair 10)");
-    assert_eq!(as_sexpr_string(v, &h), "(10 1)");
-    let (v, h) = eval_ok("(defmacro pair (x &optional (by 1)) `(quote (,x ,by))) (pair 10 5)");
-    assert_eq!(as_sexpr_string(v, &h), "(10 5)");
+    let (v, mut s) = eval_ok("(defmacro pair (x &optional (by 1)) `(quote (,x ,by))) (pair 10)");
+    assert_eq!(s.printed(v), "(10 1)");
+    let (v, mut s) = eval_ok("(defmacro pair (x &optional (by 1)) `(quote (,x ,by))) (pair 10 5)");
+    assert_eq!(s.printed(v), "(10 5)");
 }
 
 #[test]
 fn optional_without_default_binds_nil() {
     // A bare `&optional y` (no default form) binds the empty list when omitted.
-    let (v, h) = eval_ok("(defmacro pair (x &optional y) `(quote (,x ,y))) (pair 1)");
-    assert_eq!(as_sexpr_string(v, &h), "(1 ())");
-    let (v, h) = eval_ok("(defmacro pair (x &optional y) `(quote (,x ,y))) (pair 1 2)");
-    assert_eq!(as_sexpr_string(v, &h), "(1 2)");
+    let (v, mut s) = eval_ok("(defmacro pair (x &optional y) `(quote (,x ,y))) (pair 1)");
+    assert_eq!(s.printed(v), "(1 ())");
+    let (v, mut s) = eval_ok("(defmacro pair (x &optional y) `(quote (,x ,y))) (pair 1 2)");
+    assert_eq!(s.printed(v), "(1 2)");
 }
 
 #[test]
 fn optional_default_may_reference_earlier_param() {
     // CL: an `&optional` default form is evaluated with the earlier params
     // bound, so `(y x)` copies `x` when `y` is omitted.
-    let (v, h) = eval_ok("(defmacro dup (x &optional (y x)) `(quote (,x ,y))) (dup 4)");
-    assert_eq!(as_sexpr_string(v, &h), "(4 4)");
-    let (v, h) = eval_ok("(defmacro dup (x &optional (y x)) `(quote (,x ,y))) (dup 4 5)");
-    assert_eq!(as_sexpr_string(v, &h), "(4 5)");
+    let (v, mut s) = eval_ok("(defmacro dup (x &optional (y x)) `(quote (,x ,y))) (dup 4)");
+    assert_eq!(s.printed(v), "(4 4)");
+    let (v, mut s) = eval_ok("(defmacro dup (x &optional (y x)) `(quote (,x ,y))) (dup 4 5)");
+    assert_eq!(s.printed(v), "(4 5)");
 }
 
 #[test]
@@ -557,8 +515,8 @@ fn keyword_args_match_by_name_in_any_order() {
 
 /// Convenience: eval a program and render its final `Sexpr` result.
 fn as_sexpr_string_of(src: &str) -> String {
-    let (v, h) = eval_ok(src);
-    as_sexpr_string(v, &h)
+    let (v, mut s) = eval_ok(src);
+    s.printed(v)
 }
 
 #[test]
@@ -608,7 +566,7 @@ fn optional_default_construction_survives_gc_pressure() {
     // partially-built binding environment (`Interp::bind_macro_args`' Heap
     // cells) — the `&optional`/`&key` analogue of
     // `rest_arg_list_construction_survives_gc_pressure`.
-    let (v, h) = run_with_prelude_under_gc_stress(
+    let (v, mut s) = run_with_prelude_under_gc_stress(
         "(defmacro deflt (&optional (xs (quote (a b c)))) `(quote ,xs))
          (defun build () Option<Sexpr> (deflt))
          (let ((last (quote ())))
@@ -617,5 +575,5 @@ fn optional_default_construction_survives_gc_pressure() {
            last)",
     )
     .expect("eval failed");
-    assert_eq!(as_sexpr_string(v, &h), "(a b c)");
+    assert_eq!(s.printed(v), "(a b c)");
 }

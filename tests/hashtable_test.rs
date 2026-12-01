@@ -270,10 +270,9 @@ fn sexpr_values_survive_gc_pressure() {
                    (dotimes (i 5)
                      (set h 1 (quote (x y z))))
                    (match (get h 0) ((Some v) v) ((None) (quote boom)))))
-               (format false \"~S\" (f))";
-    let (v, h) = run_with_prelude_under_gc_stress(src).expect("eval failed");
-    let Value::Str(id) = v else { panic!("expected a string, got {v:?}") };
-    assert_eq!(&*h.string(id), "(a b c d e)");
+               (f)";
+    let (v, mut s) = run_with_prelude_under_gc_stress(src).expect("eval failed");
+    assert_eq!(s.printed(v), "(a b c d e)");
 }
 
 // ---- :test ------------------------------------------------------------------

@@ -132,6 +132,21 @@ impl Session {
         }
     }
 
+    /// `v` as the language prints it (`~S`), through the interpreter's
+    /// renderer. A test compares this text rather than walking the value
+    /// itself: where an S-expression is expected, a value of any type with an
+    /// encoding may be held as one (a `cons-cell` struct, a float box, ...),
+    /// and only the renderer knows them all.
+    ///
+    /// `v` is rooted while it renders: rendering allocates, and `v` is the
+    /// last value of a run that nothing else holds.
+    pub fn printed(&mut self, v: Value) -> String {
+        self.heap.push_root(v);
+        let text = self.interp.render_readably(&mut self.heap, v, None);
+        self.heap.pop_root();
+        text.expect("render failed")
+    }
+
     /// [`Self::eval`] with the failure's source position stripped
     /// (`EvalError::into_kind`) — for a test that asserts on the error's own
     /// text rather than on where it was raised.

@@ -12,7 +12,9 @@
 //! semantics — that equivalence is the point.
 
 extern crate typelisp;
-use typelisp::{load_prelude, Checker, EvalError, Heap, Interp, Reader, Value};
+mod common;
+use common::run_with_prelude_under_gc_stress;
+use typelisp::{Checker, EvalError, Heap, Interp, Reader, Value};
 
 fn run(src: &str) -> Result<Value, EvalError> {
     let mut h = Heap::with_capacity(1 << 16);
@@ -33,61 +35,6 @@ fn run(src: &str) -> Result<Value, EvalError> {
 
 fn eval_ok(src: &str) -> Value {
     run(src).expect("eval failed")
-}
-
-/// Runs `src` with the prelude loaded and **a collection before every
-/// allocation** (`gc_stress`), returning the heap alongside the value so a
-/// `Sexpr` result can be read out of it.
-///
-/// There is no `capacity` parameter any more, and that absence is the point.
-/// These tests used to check against a roomy heap and then execute
-/// against a 96-cell one so the churn forced repeated collections; that is not
-/// expressible any more. Since the checker lowers code into cons cells, the
-/// checked program *is* cells in the heap it was checked against, and handing it
-/// to a second heap reads those cells through the wrong symbol/string tables
-/// (`sym_names` is empty there). A 96-cell heap could not hold the prelude, let
-/// alone the program. Stressing one heap is both the honest shape and strictly
-/// stronger pressure — a collection before *every* allocation, not only before
-/// the ones a small arena happens to block on. See `eval_test.rs`'s
-/// `eval_under_gc_pressure`, which this mirrors.
-///
-/// Stress goes on *after* the prelude loads: it is large, and collecting through
-/// it would dominate the runtime without testing anything these cases are about.
-fn run_with_prelude_under_gc_stress(src: &str) -> Result<(Value, Heap), EvalError> {
-    let mut h = Heap::with_capacity(1 << 16);
-    let mut chk = Checker::new();
-    let mut interp = Interp::new();
-    load_prelude(&mut h, &mut chk, &mut interp);
-    h.set_gc_stress(true);
-    let r = Reader::new();
-    let vs = r.read_all(&mut h, src).expect("read failed");
-    let mut last = Value::Empty;
-    for v in vs {
-        let tl = chk.check_form(&mut h, &interp, v).expect("check failed");
-        if let Some(val) = interp.exec(&mut h, tl).map_err(EvalError::into_kind)? {
-            last = val;
-        }
-    }
-    Ok((last, h))
-}
-
-/// Render a list-of-symbols `Sexpr` for assertions (a cut-down
-/// `hashtable_test.rs::sexpr_to_string` — the GC-pressure test's kept value
-/// only ever holds symbols and conses).
-fn sexpr_to_string(heap: &Heap, v: Value) -> String {
-    match v {
-        Value::Symbol(id) => heap.symbol_spelling(id).to_string(),
-        Value::Cons(_) => {
-            let mut parts = Vec::new();
-            let mut cur = v;
-            while let Value::Cons(_) = cur {
-                parts.push(sexpr_to_string(heap, heap.car(cur).unwrap()));
-                cur = heap.cdr(cur).unwrap();
-            }
-            format!("({})", parts.join(" "))
-        }
-        other => format!("{:?}", other),
-    }
 }
 
 #[test]
@@ -361,22 +308,23 @@ fn heap_scope_stores_a_boxed_struct_element_by_reference() {
 }
 
 /// The heap-scope GC contract end to end: values stored in a
-/// `Scope<Option<Sexpr>>`'s frames are cons-heap pointers that must survive
-/// collections triggered by later allocation churn — rooted through the
-/// binding's `Slot::Heap` cell (`heap_repr_kind`'s `Scope<V>` recursion) ->
-/// the scope box -> `StructPayload::Frames` -> the frame's values, all
-/// traced by the mark phase alone (no interpreter-side re-collection pass).
-/// Mirrors `hashtable_test.rs`'s `sexpr_values_survive_gc_pressure`.
+/// `Scope<Option<Sexpr>>`'s frames survive collections triggered by later
+/// allocations — kept alive through the binding's `Slot::Heap` cell, the
+/// scope box, `StructPayload::Frames` and the frame's values, all traced by
+/// the mark phase alone. Mirrors `hashtable_test.rs`'s
+/// `sexpr_values_survive_gc_pressure`: the kept list is built at run time,
+/// since a quoted one stays alive through the function body that holds it,
+/// and a few churning writes are enough under GC stress.
 #[test]
 fn heap_scope_sexpr_values_survive_gc_pressure() {
     let src = "(use std::collections::Scope) (defun make-s () Scope<Option<Sexpr>> (Scope::new))
                (defun f () Option<Sexpr>
                  (let ((s (make-s)))
-                   (set s \"keep\" (quote (a b c d e)))
-                   (dotimes (i 500)
+                   (set s \"keep\" (cons (quote a) (quote (b c d e))))
+                   (dotimes (i 5)
                      (set s \"churn\" (quote (x y z))))
                    (match (get s \"keep\") ((Some v) v) ((None) (quote boom)))))
                (f)";
-    let (v, h) = run_with_prelude_under_gc_stress(src).expect("eval failed");
-    assert_eq!(sexpr_to_string(&h, v), "(a b c d e)");
+    let (v, mut s) = run_with_prelude_under_gc_stress(src).expect("eval failed");
+    assert_eq!(s.printed(v), "(a b c d e)");
 }

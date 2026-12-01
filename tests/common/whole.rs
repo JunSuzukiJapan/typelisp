@@ -159,8 +159,8 @@ pub fn run_bare(src: &str) -> Result<Value, EvalError> {
 }
 
 /// Runs `src` with the prelude loaded and **a collection before every
-/// allocation** (`gc_stress`), returning the heap alongside the value so a
-/// `Sexpr` result can be read out of it.
+/// allocation** (`gc_stress`), returning the session alongside the value so
+/// the result can be printed ([`Session::printed`]).
 ///
 /// One heap, stressed, rather than checking against a roomy heap and
 /// executing against a small one: the checker lowers code into cons cells,
@@ -169,10 +169,10 @@ pub fn run_bare(src: &str) -> Result<Value, EvalError> {
 /// symbol/string tables. Stressing one heap is also the stronger pressure — a
 /// collection before *every* allocation, not only before the ones a small
 /// arena happens to block on.
-pub fn run_with_prelude_under_gc_stress(src: &str) -> Result<(Value, Heap), EvalError> {
+pub fn run_with_prelude_under_gc_stress(src: &str) -> Result<(Value, Session), EvalError> {
     let mut s = Session::new(Load::Prelude).stressed();
     let v = s.eval_all(src)?;
-    Ok((v, s.heap))
+    Ok((v, s))
 }
 
 /// Check every form of `src` with `load`, stopping at the first error;
@@ -301,33 +301,4 @@ pub fn with_shared_heap<R>(f: impl FnOnce(&Heap) -> R) -> R {
         let s = opt.as_ref().expect("no evaluation has run yet");
         f(&s.heap)
     })
-}
-
-/// Render a heap-backed `Sexpr` value in reader syntax, for exact-content
-/// assertions.
-pub fn sexpr_to_string(heap: &Heap, v: Value) -> String {
-    match v {
-        Value::Empty => "()".to_string(),
-        Value::Int(i) => i.to_string(),
-        Value::Boxed(id) => heap.f64_value(id).to_string(),
-        Value::Bool(b) => b.to_string(),
-        Value::Char(c) => format!("#\\{}", c),
-        Value::Symbol(id) => heap.symbol_spelling(id).to_string(),
-        Value::Str(id) => format!("{:?}", heap.string(id)),
-        Value::Path(_) => "<path>".to_string(),
-        Value::Cons(_) => {
-            let mut parts = Vec::new();
-            let mut cur = v;
-            loop {
-                match cur {
-                    Value::Cons(_) => {
-                        parts.push(sexpr_to_string(heap, heap.car(cur).unwrap()));
-                        cur = heap.cdr(cur).unwrap();
-                    }
-                    Value::Empty => return format!("({})", parts.join(" ")),
-                    other => return format!("({} . {})", parts.join(" "), sexpr_to_string(heap, other)),
-                }
-            }
-        }
-    }
 }
