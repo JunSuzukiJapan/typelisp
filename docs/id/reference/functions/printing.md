@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/printing.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/reference/functions/printing.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # Pencetakan
 
 `print`/`println`/`format`, pencetak satu argumen, pretty printer, `print-object`, dan variabel yang
@@ -386,4 +386,4 @@ CL mengikat ini dengan `let`, tetapi `let` pada bahasa ini mengikat secara leksi
 ```
 
 `with-standard-io-syntax` menjalankan badannya dengan semua variabel kendali pencetak pada nilai
-standarnya dan `*read-eval*` disetel ke `true`.
+standarnya dan `*read-eval*` disetel ke `false`.

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/printing.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/reference/functions/printing.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # 列印
 
 `print`/`println`/`format`、單引數列印函式、pretty printer、`print-object`，以及控制列印的變數。格式指令一覽見 [format.md](format.md)。
@@ -320,4 +320,4 @@ CL 以 `let` 繫結這些變數，但這個語言的 `let` 是詞法繫結，所
 (with-standard-io-syntax (println "~a" x))   ; 全部恢復為標準值再列印
 ```
 
-`with-standard-io-syntax` 把所有列印控制變數設為標準值、把 `*read-eval*` 設為 `true`，然後執行本體。
+`with-standard-io-syntax` 把所有列印控制變數設為標準值、把 `*read-eval*` 設為 `false`，然後執行本體。

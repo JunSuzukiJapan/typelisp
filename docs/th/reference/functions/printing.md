@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/printing.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/reference/functions/printing.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # การพิมพ์
 
 `print`/`println`/`format`, ตัวพิมพ์แบบหนึ่งอาร์กิวเมนต์, pretty printer, `print-object` และ
@@ -377,4 +377,4 @@ CL ผูกสิ่งเหล่านี้ด้วย `let` แต่ `le
 ```
 
 `with-standard-io-syntax` รันตัวเนื้อหาโดยให้ตัวแปรควบคุมตัวพิมพ์ทั้งหมดอยู่ที่ค่า
-มาตรฐานและ `*read-eval*` เป็น `true`
+มาตรฐานและ `*read-eval*` เป็น `false`

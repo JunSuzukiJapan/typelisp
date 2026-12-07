@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/http.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
+<!-- translated-from: docs/ja/reference/functions/http.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # HTTP
 
 Tipe dan fungsi `std::http`: klien dan server HTTP/1.1. `https` berjalan di atas TLS (`tls-connect` di
@@ -35,7 +35,7 @@ Keep-alive, HTTP/2, dan kompresi (`Content-Encoding`) tidak ditangani.
 |---|---|
 | `Request` | Permintaan. Kolomnya `method`, `target` (path dan query), `headers` (`Vector<#{string string}>`, menurut urutan ditulis), dan `body` (`Vector<int>`) |
 | `Response` | Respons. Kolomnya `status` (`int`), `reason`, `headers`, dan `body` (`Vector<int>`) |
-| `HttpError` | `Err` ketika pertukaran gagal (tidak dapat tersambung, pihak lain mengirim sesuatu yang bukan HTTP, terlalu banyak pengalihan). Mengimplementasikan `Error` |
+| `HttpError` | `Err` dari pertukaran yang gagal (tidak ada koneksi, pihak lain mengirim sesuatu yang bukan HTTP, terlalu banyak pengalihan, permintaan yang tidak bisa dikirim). Mengimplementasikan `Error` |
 
 Body berupa byte, dan `Content-Length` adalah jumlahnya. Untuk membacanya sebagai string, pakai `text`; sebagai JSON,
 `body-json`.
@@ -62,6 +62,14 @@ Pengalihan (301, 302, 303, 307, 308) diikuti ke `Location`-nya. Setelah 303, dan
 permintaan berikutnya adalah `GET` tanpa body (seperti peramban). 307 dan 308 berlanjut dengan metode dan body yang sama.
 `Location` dapat berupa URL, path di server yang sama (`/new`), atau path relatif terhadap path sekarang (`b`).
 
+Bila asal (skema, host, port) tujuan pengalihan berbeda dari asal semula, header `Authorization`, `Cookie`,
+dan `Proxy-Authorization` dibuang sebelum melanjutkan. Pengalihan dari `https` ke `http` tidak diikuti: itu
+`Err`.
+
+Metode yang bukan token, nama header yang bukan token, atau karakter kontrol (misalnya pindah baris) di nilai
+header atau di path `url` membuatnya mengembalikan `Err` tanpa mengirim apa pun. Pindah baris di sebuah nilai
+tidak bisa menambahkan header atau permintaan.
+
 Body dibaca menurut `Content-Length` atau dalam bentuk `Transfer-Encoding: chunked`. Pada respons tanpa keduanya, semua
 hingga koneksi ditutup adalah body. Respons untuk `HEAD`, serta 204 dan 304, tidak punya body.
 
@@ -69,12 +77,29 @@ hingga koneksi ditutup adalah body. Respons untuk `HEAD`, serta 204 dan 304, tid
 
 | Nama | Bentuk | Tipe | Deskripsi |
 |---|---|---|---|
-| `http-serve` | `(http-serve host port handler)` | `(string,int,(fn (Request) Response))→HttpError` | Mendengarkan di `host` dan `port` lalu `http-serve-on` |
-| `http-serve-on` | `(http-serve-on l handler)` | `(socket-listener,(fn (Request) Response))→HttpError` | Memulai tugas untuk setiap koneksi pada listener `l`, membaca satu permintaan, dan mengirim kembali respons `handler` |
+| `http-serve` | `(http-serve host port handler &key timeout max-header-bytes max-body-bytes)` | `(string,int,(fn (Request) Response),&key f64 int int)→HttpError` | Mendengarkan di `host` dan `port` lalu `http-serve-on` |
+| `http-serve-on` | `(http-serve-on l handler &key timeout max-header-bytes max-body-bytes)` | `(socket-listener,(fn (Request) Response),&key f64 int int)→HttpError` | Memulai tugas untuk setiap koneksi pada listener `l`, membaca satu permintaan, dan mengirim kembali respons `handler` |
+
+Kata kunci:
+
+| Kata kunci | Bawaan | Arti |
+|---|---|---|
+| `:timeout` | `30.0` | Detik sampai permintaan tiba seluruhnya, dan detik sampai respons terkirim seluruhnya |
+| `:max-header-bytes` | `65536` | Batas byte baris permintaan dan header bersama-sama |
+| `:max-body-bytes` | `10485760` | Batas byte badan |
 
 Keduanya hanya kembali, beserta alasannya, ketika `accept` gagal (misalnya setelah listener ditutup dengan `close`).
 Untuk server `https`, berikan listener dari `tls-listen` ke `http-serve-on`. Permintaan yang bukan HTTP dijawab 400.
 Respons diberi `Content-Length` dan `Connection: close`.
+
+Permintaan yang melewati batas dijawab tanpa diserahkan ke `handler`: 408 bila belum tiba seluruhnya dalam
+`timeout` detik, 431 bila baris permintaan dan header melebihi `max-header-bytes`, 413 bila badan melebihi
+`max-body-bytes`. `Content-Length` di atas batas langsung ditolak; badan `chunked` dihitung sambil dibaca. Bila
+respons tidak bisa terkirim seluruhnya dalam `timeout` detik, koneksi ditutup.
+
+Respons dari `handler` yang tidak bisa ditulis (karakter kontrol di frasa alasan atau nilai header, nama
+header yang bukan token, status yang bukan tiga digit) tidak dikirim; klien dijawab 500. Badannya tidak
+menyebut alasannya. Koneksi lain tetap berjalan.
 
 ## 4. Metode `Request` dan `Response`
 

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/syntax.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
+<!-- translated-from: docs/ja/reference/syntax.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # Syntaxreferenz von typelisp
 
 typelisp ist ein statisch typisiertes Lisp, geschrieben in S-Ausdrücken. Die Liste der eingebauten Funktionen
@@ -19,10 +19,16 @@ und Methoden steht unter [Eingebaute Funktionen](functions/README.md), die Liste
     `#.` nur die Standardbibliothek und das, was die Sitzung bereits ausgeführt hat. Weder die eigenen
     Definitionen der Datei noch die der Module, die sie mit `use` hereinholt, **sind schon gelaufen** (so wie
     CLs `compile-file` `eval-when` braucht).
-  - `read` / `read-from-string` innerhalb eines Programms werten `#.` ebenfalls aus (wie in CL).
-  - Setzt man `*read-eval*` (Standard `true`) auf `false`, wird `#.` überall zu einem Lesefehler: ein Schalter,
-    damit als Daten gelesener Text keinen Code ausführt (wie in CL). Er wird bei jedem `#.` abgefragt, daher
-    wirkt ein `setf` ab der nächsten gelesenen Form. Innerhalb von `with-standard-io-syntax` ist er `true`.
+  - In Text, den ein Programm mit `read`, `read-from-string` und Ähnlichem liest, wird `#.` nur ausgewertet,
+    solange `*read-eval*` `true` ist. Der Standardwert von `*read-eval*` ist `false`, standardmäßig ist es
+    also ein Lesefehler (in CL ist der Standard `t`): Text von außen soll keinen Code ausführen. Es wird bei
+    jedem `#.` gelesen, ein `setf` wirkt also ab der nächsten gelesenen Form. Innerhalb von
+    `with-standard-io-syntax` ist es `false`.
+  - `#.` im eigenen Quelltext des Programms (eine Datei, `load`, die REPL) wird unabhängig von
+    `*read-eval*` ausgewertet.
+  - Um nur Daten zu lesen, verwenden Sie `read-data` ([System](functions/system.md#6-parsen-und-auswerten
+)). Es verwendet weder `#.`
+    noch Lesemakros und führt nichts aus.
 - **Wahrheitswerte**: `true` / `false`.
 - **Ganzzahlen**: dezimal (`42`, `-7`). Ein Vorzeichen `+`/`-` darf vorangehen. Andere Basen schreibt man mit
   CLs Basissyntax `#b`/`#o`/`#x`/`#NNr` (das Vorzeichen steht nach der Markierung: `#x-ff`). Das Präfix `0x`

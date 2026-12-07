@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/printing.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/reference/functions/printing.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # Ausgabe
 
 `print`/`println`/`format`, die einstelligen Ausgabefunktionen, der Pretty Printer, `print-object` und die
@@ -384,4 +384,4 @@ CL bindet diese mit `let`, aber `let` bindet in dieser Sprache lexikalisch, dahe
 ```
 
 `with-standard-io-syntax` führt seinen Rumpf aus, mit allen Steuervariablen der Ausgabe auf ihren
-Standardwerten und `*read-eval*` auf `true`.
+Standardwerten und `*read-eval*` auf `false`.

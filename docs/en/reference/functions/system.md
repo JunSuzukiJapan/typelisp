@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/system.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
+<!-- translated-from: docs/ja/reference/functions/system.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # Time, Environment and Implementation
 
 Functions for time, queries about the runtime environment, implementation tools, parsing and
@@ -203,9 +203,10 @@ per operation ([Error types](option-result.md#3-error-types-and-the-error-trait)
 |---|---|---|---|
 | `parse-int` | `(parse-int s &key radix junk-allowed)` | `string→Result<int,ParseIntError>` | CL's `parse-integer`. Skips leading and trailing whitespace (the same set as `trim`), reads at most one sign `+`/`-`, then digits in base `radix` (default 10, 2 to 36; digits above 10 in either case). There is no limit on the number of digits (`int`). Any other characters left over give `Err`. With `:junk-allowed true`, it stops at the first non-digit and ignores the rest, but gives `Err` if there is not a single digit (corresponding to CL's `nil`). It does not return CL's second value (the position where reading ended). A `radix` out of range panics (a mistake by the caller, not in the text) |
 | `parse-float` | `(parse-float s)` | `string→Result<f64,ParseFloatError>` | A floating-point number. Also accepts `inf`/`nan` |
-| `read` | `(read s)` | `string→Result<Option<Sexpr>,ReadError>` | Reads one `Sexpr` from `s` (with the same reader that reads source code). Unbalanced parentheses, unterminated strings and the like give `Err`. Reading from a stream is `read-sexpr` ([Streams](streams-files.md#6-generic-functions-and-file-operations)) |
+| `read` | `(read s)` | `string→Result<Option<Sexpr>,ReadError>` | Reads one `Sexpr` from `s` (with the same reader that reads source code). Unbalanced parentheses, unterminated strings and the like give `Err`. Reading from a stream is `read-sexpr` ([Streams](streams-files.md#6-generic-functions-and-file-operations)). `#.` is evaluated only while `*read-eval*` is `true`; by default it gives `Err`. |
 | `read-from-string` | `(read-from-string s [start])` | `(string,int)→Result<cons-cell<Option<Sexpr>,int>,ReadError>` | `read` plus **the position where reading ended**. `(car r)` is the value and `(cdr r)` the position of the next character to read. `start` defaults to 0 |
 | `read-from-string-preserving-whitespace` | Same as above | Same as above | The same, but does not consume the whitespace that ended the datum. The difference shows in the returned position |
+| `read-data` | `(read-data s)` | `string→Result<Option<Sexpr>,ReadError>` | Reads one datum from `s`. Only the standard syntax is read: neither `#.` nor reader macros (those registered with `set-macro-character` and the like) are used. `#.` gives `Err` whatever `*read-eval*` says. It runs nothing, so it is the one to read text that comes from outside. It lives in `std::reader`: `(use std::reader::read-data)` |
 | `eval` | `(eval form)` | `Option<Sexpr>→Result<Option<Sexpr>,EvalError>` | Type-checks `form` at run time and evaluates it. Follows CL's `eval` |
 
 CL returns **two values** (the value and the position) from `read-from-string`, but this language has no
@@ -416,7 +417,7 @@ what gets compiled is the expanded form of the body.
 | `assert-equal` | `(assert-equal left right)` / `(assert-equal left right msg)` | `(T,T[,string])→()`, where `T` implements `Equal` and `print-object` | Panics if the two are not equal by `equal`, printing both sides (two lines, `  left: ...` / ` right: ...`). The first line is `assertion failed: <the expression as written>` without a message, and `msg` with one. Used mainly inside `#[test]` functions ([Syntax](../syntax.md)). Rust's `assert_eq!` |
 | `warn` | `(warn control args...)` | `(string,...)→()` | Writes one line prefixed with `WARNING: ` to `*error-output*` and **continues**. A way to report something without returning a `Result` and without ending the program |
 | `dlet` | `(dlet ((*var* val)...) body...)` | — | Replaces globals only during `body` and restores them on the way out. CL writes this as `let`, but `let` in this language always binds lexically, hence the separate name (the same role as the Emacs Lisp macro of the same name). Restores them however the body is left: normal completion, `throw`, `panic`, `break`/`return`. **Not a per-task binding** |
-| `with-standard-io-syntax` | `(with-standard-io-syntax body...)` | — | Runs `body` with every printer control variable at its standard value and `*read-eval*` set to `true` ([Printing](printing.md#6-controlling-how-much-is-printed)) |
+| `with-standard-io-syntax` | `(with-standard-io-syntax body...)` | — | Runs `body` with every printer control variable at its standard value and `*read-eval*` set to `false` ([Printing](printing.md#6-controlling-how-much-is-printed)) |
 | `exit` | `(exit code)` | `int→!` | Ends the process |
 | `dump` | `(dump path)` | `string→bool` | Writes the current environment (type information plus compiled bodies) to one file. `typl --image <path>` starts again from it. Interpreter-only ([Syntax Reference 10.1](../syntax.md#101-dumps)) |
 

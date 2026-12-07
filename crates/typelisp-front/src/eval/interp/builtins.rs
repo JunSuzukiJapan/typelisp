@@ -226,6 +226,7 @@ impl Interp {
             // shims have no `Interp` to pass and go through the thread-local
             // registration instead (`typelisp_read::runtime`).
             wk::F_READ => Some(self.eval_read(heap, args)),
+            wk::F_READ_DATA => Some(self.eval_read_data(heap, args)),
             wk::F_READ_DATUM_AT => Some(self.eval_read_datum_at(heap, args)),
             wk::F_EVAL => Some(self.eval_form(heap, &args[0])),
             wk::F_MACROEXPAND_1 => Some(self.macroexpand_1_form(heap, args[0], args[1])),

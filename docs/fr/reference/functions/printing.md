@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/printing.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/reference/functions/printing.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # Affichage
 
 `print`/`println`/`format`, les fonctions d'affichage à un argument, le pretty printer, `print-object` et les
@@ -379,4 +379,4 @@ CL les lie avec `let`, mais dans ce langage `let` lie lexicalement ; utilisez do
 ```
 
 `with-standard-io-syntax` exécute son corps avec toutes les variables de contrôle de l'affichage à leurs valeurs
-standard et `*read-eval*` à `true`.
+standard et `*read-eval*` à `false`.

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/system.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
+<!-- translated-from: docs/ja/reference/functions/system.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # 時間、執行環境與實作
 
 時間、執行環境的查詢、實作工具、文字的解析與求值、文件字串，以及巨集相關的函式。
@@ -178,9 +178,10 @@
 |---|---|---|---|
 | `parse-int` | `(parse-int s &key radix junk-allowed)` | `string→Result<int,ParseIntError>` | CL 的 `parse-integer`。略過前後空白（與 `trim` 相同的集合），讀取至多一個正負號 `+`/`-`，再讀取 `radix` 進位（預設 10，2〜36。10 以上的數字大小寫皆可）的數字。位數沒有上限（`int`）。剩下其他字元時為 `Err`。`:junk-allowed true` 時在第一個非數字處停止並忽略其餘——但一個數字都沒有時為 `Err`（相當於 CL 的 `nil`）。不回傳 CL 的第 2 個值（讀取結束位置）。超出範圍的 `radix` 會 panic（是呼叫端的錯誤，不是文字的） |
 | `parse-float` | `(parse-float s)` | `string→Result<f64,ParseFloatError>` | 浮點數。也接受 `inf`/`nan` |
-| `read` | `(read s)` | `string→Result<Option<Sexpr>,ReadError>` | 從 `s` 讀取一個 `Sexpr`（與讀取原始碼的是同一個讀取器）。括號不完整、字串未結束等為 `Err`。從串流讀取用 `read-sexpr`（[串流](streams-files.md#6-泛型函式與檔案操作)） |
+| `read` | `(read s)` | `string→Result<Option<Sexpr>,ReadError>` | 從 `s` 讀取一個 `Sexpr`（與讀取原始碼的是同一個讀取器）。括號不完整、字串未結束等為 `Err`。從串流讀取用 `read-sexpr`（[串流](streams-files.md#6-泛型函式與檔案操作)）。`#.` 只有在 `*read-eval*` 為 `true` 時才求值，預設為 `Err`。 |
 | `read-from-string` | `(read-from-string s [start])` | `(string,int)→Result<cons-cell<Option<Sexpr>,int>,ReadError>` | 在 `read` 的基礎上附上**讀取結束的位置**。`(car r)` 是值，`(cdr r)` 是下一個要讀的字元位置。`start` 省略時為 0 |
 | `read-from-string-preserving-whitespace` | 同上 | 同上 | 同上，但不消耗結束 datum 的空白。差別呈現在回傳的位置上 |
+| `read-data` | `(read-data s)` | `string→Result<Option<Sexpr>,ReadError>` | 從 `s` 讀取一個資料。只讀取標準語法，不使用 `#.` 和讀取器巨集（用 `set-macro-character` 等註冊的）。`#.` 無論 `*read-eval*` 如何都是 `Err`。它不執行任何東西，所以用來讀取外部來的文字。位於 `std::reader`，用 `(use std::reader::read-data)` 引入 |
 | `eval` | `(eval form)` | `Option<Sexpr>→Result<Option<Sexpr>,EvalError>` | 在執行期對 `form` 進行型別檢查並求值。依 CL 的 `eval` |
 
 CL 從 `read-from-string` 回傳**2 個值**（值與位置），但這個語言沒有多值，所以回傳一個 `cons-cell`。有了位置，逐個 datum 讀取字串就成為迴圈
@@ -354,7 +355,7 @@ CL 中有而這裡沒有的：`eval-when`（`:compile-toplevel`/`:load-toplevel`
 | `assert-equal` | `(assert-equal left right)` / `(assert-equal left right msg)` | `(T,T[,string])→()`，`T` 實作 `Equal` 與 `print-object` | 兩者依 `equal` 不相等時 panic，並印出兩邊（`  left: ...` / ` right: ...` 兩行）。第一行在省略訊息時為 `assertion failed: <照原樣書寫的運算式>`，指定時為 `msg`。主要在 `#[test]` 函式（[語法](../syntax.md)）中使用。Rust 的 `assert_eq!` |
 | `warn` | `(warn control args...)` | `(string,...)→()` | 對 `*error-output*` 寫一行帶 `WARNING: ` 的內容並**繼續**。既不回傳 `Result` 也不結束程式的回報手段 |
 | `dlet` | `(dlet ((*var* val)...) body...)` | — | 只在 `body` 期間替換全域變數，離開時恢復。CL 把它寫成 `let`，但這個語言的 `let` 一律是詞法繫結，所以用別的名稱（與 Emacs Lisp 同名巨集的角色相同）。無論以正常結束、`throw`、panic、`break`/`return` 中哪種方式離開都會恢復。**不是依任務的繫結** |
-| `with-standard-io-syntax` | `(with-standard-io-syntax body...)` | — | 把所有列印控制變數設為標準值、把 `*read-eval*` 設為 `true`，然後執行 `body`（[列印](printing.md#6-控制列印量)） |
+| `with-standard-io-syntax` | `(with-standard-io-syntax body...)` | — | 把所有列印控制變數設為標準值、把 `*read-eval*` 設為 `false`，然後執行 `body`（[列印](printing.md#6-控制列印量)） |
 | `exit` | `(exit code)` | `int→!` | 結束行程 |
 | `dump` | `(dump path)` | `string→bool` | 把目前的環境（型別資訊＋編譯後的本體）寫到一個檔案。可以用 `typl --image <path>` 重新啟動。直譯器專用（[語法參考 10.1](../syntax.md#101-傾印)） |
 

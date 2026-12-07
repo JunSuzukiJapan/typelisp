@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/printing.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/reference/functions/printing.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # 출력
 
 `print`/`println`/`format`, 인수 하나의 출력 함수, 프리티 프린터, `print-object`, 출력을 제어하는 변수. 서식 지시자 목록은
@@ -341,4 +341,4 @@ CL은 이것들을 `let`으로 묶지만 이 언어의 `let`은 렉시컬하게 
 (with-standard-io-syntax (println "~a" x))   ; 모든 것을 표준 값으로 되돌려 출력한다
 ```
 
-`with-standard-io-syntax`는 모든 프린터 제어 변수를 표준 값으로, `*read-eval*`을 `true`로 해서 본체를 실행한다.
+`with-standard-io-syntax`는 모든 프린터 제어 변수를 표준 값으로, `*read-eval*`을 `false`로 해서 본체를 실행한다.

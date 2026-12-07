@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # Common Lisp Programcıları İçin
 
 typelisp, Common Lisp'in (CL) sözdizimini ve fonksiyon adlarının çoğunu devralır, ancak statik tür
@@ -258,6 +258,9 @@ döndürür. `intern`'in ikinci argümanı, paket adı yerine bir modül yoludur
   yönergeleri CL'dekiyle aynıdır.
 - Bir string'den okumak `(read "...")`, bir akıştan okumak `(read-sexpr s)`'tir. İkisi de bir
   `Result` döndürür.
+- `*read-eval*`'in varsayılanı `false`'tur (CL'de `t`). `read` ve benzerleriyle okunan metindeki `#.` ancak
+  `true` olduğunda değerlendirilir. Programın kendi kaynağındaki `#.` her zaman değerlendirilir. Yalnızca
+  veri okumak için ne `#.` ne de okuyucu makrolarını kullanan `read-data` vardır.
 - `eval`, verilen ifadeyi değerlendirmeden önce türlerini denetler ve bir `Result` döndürür. İleri
   başvurular, kaynak kodda olduğu gibi mümkün değildir.
 - `eval-when` yoktur.

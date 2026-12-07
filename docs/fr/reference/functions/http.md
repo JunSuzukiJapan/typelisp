@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/http.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
+<!-- translated-from: docs/ja/reference/functions/http.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # HTTP
 
 Les types et fonctions de `std::http` : un client et un serveur HTTP/1.1. `https` passe par TLS (`tls-connect` dans
@@ -35,7 +35,7 @@ cette tâche (comme dans [Réseau](network.md)). Le serveur lance une tâche par
 |---|---|
 | `Request` | Une requête. Ses champs sont `method`, `target` (chemin et requête), `headers` (`Vector<#{string string}>`, dans l'ordre écrit) et `body` (`Vector<int>`) |
 | `Response` | Une réponse. Ses champs sont `status` (`int`), `reason`, `headers` et `body` (`Vector<int>`) |
-| `HttpError` | L'`Err` quand un échange échoue (connexion impossible, le pair a envoyé autre chose que du HTTP, trop de redirections). Implémente `Error` |
+| `HttpError` | Le `Err` d'un échange qui a échoué (pas de connexion, l'autre côté a envoyé autre chose que du HTTP, trop de redirections, une requête impossible à envoyer). Implémente `Error` |
 
 Un corps est fait d'octets, et `Content-Length` en est le nombre. Pour le lire en chaîne, utilisez `text` ; en JSON,
 `body-json`.
@@ -63,6 +63,14 @@ réponse à un `POST`, la requête suivante est un `GET` sans corps (comme dans 
 avec la même méthode et le même corps. `Location` peut être une URL, un chemin sur le même serveur (`/new`) ou un
 chemin relatif au chemin courant (`b`).
 
+Quand l'origine (schéma, hôte, port) de la cible de la redirection diffère de l'origine de départ, les
+en-têtes `Authorization`, `Cookie` et `Proxy-Authorization` sont retirés avant de continuer. Une redirection de
+`https` vers `http` n'est pas suivie : c'est un `Err`.
+
+Une méthode qui n'est pas un token, un nom d'en-tête qui n'est pas un token, ou un caractère de contrôle (un
+saut de ligne, par exemple) dans une valeur d'en-tête ou dans le chemin de `url` fait renvoyer `Err` sans rien
+envoyer. Un saut de ligne dans une valeur ne peut pas ajouter d'en-têtes ni de requêtes.
+
 Un corps est lu selon son `Content-Length` ou sous la forme `Transfer-Encoding: chunked`. Pour une réponse sans l'un
 ni l'autre, tout jusqu'à la fermeture de la connexion est le corps. La réponse à `HEAD`, ainsi que 204 et 304, n'ont pas
 de corps.
@@ -71,12 +79,31 @@ de corps.
 
 | Nom | Forme | Type | Description |
 |---|---|---|---|
-| `http-serve` | `(http-serve host port handler)` | `(string,int,(fn (Request) Response))→HttpError` | Écoute sur `host` et `port` et appelle `http-serve-on` |
-| `http-serve-on` | `(http-serve-on l handler)` | `(socket-listener,(fn (Request) Response))→HttpError` | Lance une tâche pour chaque connexion sur l'écouteur `l`, lit une requête et renvoie la réponse de `handler` |
+| `http-serve` | `(http-serve host port handler &key timeout max-header-bytes max-body-bytes)` | `(string,int,(fn (Request) Response),&key f64 int int)→HttpError` | Écoute sur `host` et `port` et appelle `http-serve-on` |
+| `http-serve-on` | `(http-serve-on l handler &key timeout max-header-bytes max-body-bytes)` | `(socket-listener,(fn (Request) Response),&key f64 int int)→HttpError` | Lance une tâche pour chaque connexion sur l'écouteur `l`, lit une requête et renvoie la réponse de `handler` |
+
+Mots-clés :
+
+| Mot-clé | Défaut | Sens |
+|---|---|---|
+| `:timeout` | `30.0` | Secondes pour que la requête arrive en entier, et secondes pour envoyer la réponse en entier |
+| `:max-header-bytes` | `65536` | Nombre maximal d'octets de la ligne de requête et des en-têtes réunis |
+| `:max-body-bytes` | `10485760` | Nombre maximal d'octets du corps |
 
 Les deux ne reviennent, avec la raison, que quand `accept` échoue (par exemple une fois l'écouteur fermé par `close`).
 Pour un serveur `https`, passez un écouteur `tls-listen` à `http-serve-on`. Une requête qui n'est pas du HTTP reçoit
 une réponse 400. Une réponse reçoit `Content-Length` et `Connection: close`.
+
+Une requête qui dépasse les limites reçoit une réponse sans être confiée à `handler` : 408 si elle n'est pas
+arrivée en entier en `timeout` secondes, 431 si la ligne de requête et les en-têtes dépassent
+`max-header-bytes`, 413 si le corps dépasse `max-body-bytes`. Un `Content-Length` au-delà de la limite est
+refusé aussitôt ; un corps `chunked` est compté pendant la lecture. Si la réponse ne peut pas être envoyée en
+entier en `timeout` secondes, la connexion est fermée.
+
+Une réponse renvoyée par `handler` qui ne peut pas être écrite (un caractère de contrôle dans la phrase de
+raison ou dans une valeur d'en-tête, un nom d'en-tête qui n'est pas un token, un statut qui n'a pas trois
+chiffres) n'est pas envoyée ; le client reçoit 500. Le corps ne dit pas pourquoi. Les autres connexions
+continuent.
 
 ## 4. Méthodes de `Request` et `Response`
 

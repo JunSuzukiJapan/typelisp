@@ -1062,4 +1062,6 @@ well_known_symbols! {
     F_PROCESS_WAIT_FINISH => "process-wait-finish"
     F_PROCESS_KILL => "process-kill"
     F_PROCESS_ID => "process-id"
+    "Appended 2026-12-07. `read` for data: standard syntax, and nothing run."
+    F_READ_DATA => "read-data"
 }

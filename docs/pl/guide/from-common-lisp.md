@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # Dla programistów Common Lisp
 
 typelisp dziedziczy składnię Common Lisp (CL) i wiele jego nazw funkcji, ale jest językiem
@@ -258,6 +258,9 @@ słów kluczowych `keyword`. `(std::symbol::symbol->string :foo)` zwraca `"foo"`
   Dyrektywy formatu są takie same jak w CL.
 - Wczytywanie z łańcucha znaków to `(read "...")`, a ze strumienia `(read-sexpr s)`. Oba zwracają
   `Result`.
+- Domyślna wartość `*read-eval*` to `false` (w CL `t`). `#.` w tekście czytanym przez `read` i podobne jest
+  obliczane dopiero, gdy ma wartość `true`. `#.` we własnym kodzie źródłowym programu jest obliczane zawsze.
+  Do czytania samych danych jest `read-data`, które nie używa ani `#.`, ani makr czytnika.
 - `eval` sprawdza typy podanego wyrażenia przed jego obliczeniem i zwraca `Result`. Odwołania wyprzedzające
   nie są możliwe, tak jak w kodzie źródłowym.
 - Nie ma `eval-when`.

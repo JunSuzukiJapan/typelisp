@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/syntax.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
+<!-- translated-from: docs/ja/reference/syntax.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # Riferimento della sintassi di typelisp
 
 typelisp è un Lisp a tipizzazione statica, scritto in S-expression. Per l'elenco delle funzioni e dei
@@ -19,11 +19,16 @@ metodi predefiniti, si veda [Funzioni predefinite](functions/README.md); per l'e
     può raggiungere solo la libreria standard e ciò che la sessione ha già eseguito. Né le definizioni
     del file stesso né quelle dei moduli che importa con `use` **sono ancora state eseguite** (proprio
     come il `compile-file` di CL ha bisogno di `eval-when`).
-  - `read` / `read-from-string` dentro un programma valutano anch'essi `#.` (come in CL).
-  - Impostare `*read-eval*` (predefinito `true`) a `false` rende `#.` un errore di lettura ovunque: un
-    interruttore per impedire che il testo letto come dati esegua codice (come in CL). Viene consultato
-    a ogni `#.`, quindi un `setf` ha effetto dalla forma letta successiva. Dentro
-    `with-standard-io-syntax` è `true`.
+  - Nel testo che un programma legge con `read`, `read-from-string` e simili, `#.` viene valutato solo
+    finché `*read-eval*` è `true`. Il valore predefinito di `*read-eval*` è `false`, quindi per
+    impostazione predefinita è un errore di lettura (in CL il predefinito è `t`): il testo che arriva da
+    fuori non esegue codice. Viene consultato a ogni `#.`, quindi un `setf` ha effetto dalla forma letta
+    successiva. Dentro `with-standard-io-syntax` è `false`.
+  - `#.` nel sorgente stesso del programma (un file, `load`, il REPL) viene valutato qualunque cosa dica
+    `*read-eval*`.
+  - Per leggere solo dati, usate `read-data` ([Sistema](functions/system.md#6-analisi-e-valutazione
+)). Non usa né `#.` né le macro di
+    lettura, e non esegue nulla.
 - **Booleani**: `true` / `false`.
 - **Interi**: decimali (`42`, `-7`). Un segno `+`/`-` può venire per primo. Le altre basi si scrivono con
   la sintassi di base di CL `#b`/`#o`/`#x`/`#NNr` (il segno va dopo il marcatore: `#x-ff`). Il prefisso

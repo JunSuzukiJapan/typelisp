@@ -189,30 +189,60 @@ fn an_ordinary_hash_form_still_reads_without_an_evaluator() {
 }
 
 // ----------------------------------------------------------------------
-// `*read-eval*`
+// `*read-eval*`: what a program reads
 // ----------------------------------------------------------------------
 
-#[test]
-fn read_eval_false_turns_a_read_time_form_into_a_read_error() {
-    // The load path runs each form before reading the next, so the `setf`
-    // is in force when the `#.` after it is read.
-    let dir = fixture(
-        "read_eval_off",
-        &[("f.typl", "(setf *read-eval* false)\n(defvar (n int) #.(+ 1 2))\n")],
-    );
+/// What `src` produces, as text: a string as it is, anything else printed.
+fn text_of(src: &str) -> String {
     let (mut heap, reader, mut checker, mut interp) = session();
-    let err = load_file_flat(&mut heap, &reader, &mut checker, &mut interp, &dir, "f.typl")
-        .expect_err("`#.` is switched off");
-    let err = err.to_string();
-    assert!(err.contains("`*read-eval*` is false"), "unexpected error: {}", err);
-    assert!(err.contains("f.typl:2:"), "expected the position, got {}", err);
+    match eval_in(&mut heap, &reader, &mut checker, &mut interp, src) {
+        Ok(Some(Value::Str(id))) => heap.string(id).to_string(),
+        other => panic!("expected a string, got {:?}", other),
+    }
+}
+
+/// `(read ...)` of `text`, as "ok <datum>" or "err <message>".
+fn read_outcome(prefix: &str, text: &str) -> String {
+    text_of(&format!(
+        "(defun side () int 42)\n{}\n(match (read {:?}) ((Ok v) (format false \"ok ~a\" v)) ((Err e) (format false \"err ~a\" (message e))))",
+        prefix, text
+    ))
 }
 
 #[test]
-fn read_eval_can_be_switched_back_on() {
+fn read_runs_no_read_time_form_by_default() {
+    // Text a program reads came from outside it: a `#.` in it is refused
+    // until the program says otherwise.
+    let out = read_outcome("", "#.(side)");
+    assert!(out.starts_with("err "), "a `#.` ran: {}", out);
+    assert!(out.contains("`*read-eval*` is false"), "unexpected error: {}", out);
+}
+
+#[test]
+fn read_runs_one_once_read_eval_is_true() {
+    // Through the REPL: running a `#.` needs the session's checker, which
+    // the driver hands the interpreter.
+    let out = repl_stdout(concat!(
+        "(defun side () int 42)\n",
+        "(setf *read-eval* true)\n",
+        "(match (read \"#.(side)\") ((Ok v) (format false \"ok ~a\" v)) ((Err e) (format false \"err ~a\" (message e))))\n",
+    ));
+    assert!(out.contains("\"ok 42\""), "got {:?}", out);
+}
+
+#[test]
+fn a_dlet_of_read_eval_is_undone_when_it_ends() {
+    let out = read_outcome("(dlet ((*read-eval* true)) (read \"1\"))", "#.(side)");
+    assert!(out.starts_with("err "), "the binding outlived its `dlet`: {}", out);
+}
+
+#[test]
+fn the_program_s_own_source_runs_read_time_forms_whatever_read_eval_says() {
+    // `*read-eval*` is about text a program reads. Its own source is the
+    // program, so a `#.` there runs even right after the switch is set off.
     let dir = fixture(
-        "read_eval_on_again",
-        &[("f.typl", "(setf *read-eval* false)\n(setf *read-eval* true)\n(defvar (n int) #.(+ 1 2))\n")],
+        "read_eval_off",
+        &[("f.typl", "(setf *read-eval* false)\n(defvar (n int) #.(+ 1 2))\n")],
     );
     let (mut heap, reader, mut checker, mut interp) = session();
     load_file_flat(&mut heap, &reader, &mut checker, &mut interp, &dir, "f.typl").expect("load failed");
@@ -220,12 +250,62 @@ fn read_eval_can_be_switched_back_on() {
 }
 
 #[test]
-fn with_standard_io_syntax_binds_read_eval_to_true() {
-    let (mut heap, reader, mut checker, mut interp) = session();
-    let src = "(setf *read-eval* false)
-               (format false \"~a ~a\" (with-standard-io-syntax *read-eval*) *read-eval*)";
-    match eval_in(&mut heap, &reader, &mut checker, &mut interp, src) {
-        Ok(Some(Value::Str(id))) => assert_eq!(&*heap.string(id), "true false"),
-        other => panic!("expected a string, got {:?}", other),
-    }
+fn with_standard_io_syntax_binds_read_eval_to_false() {
+    let out = text_of(
+        "(setf *read-eval* true)
+         (format false \"~a ~a\" (with-standard-io-syntax *read-eval*) *read-eval*)",
+    );
+    assert_eq!(out, "false true");
+}
+
+// ----------------------------------------------------------------------
+// `read-data`
+// ----------------------------------------------------------------------
+
+/// `(read-data ...)` of `text`, as "ok <datum>" or "err <message>".
+fn read_data_outcome(prefix: &str, text: &str) -> String {
+    text_of(&format!(
+        "(use std::reader::read-data)\n(defun side () int 42)\n{}\n(match (read-data {:?}) ((Ok v) (format false \"ok ~a\" v)) ((Err e) (format false \"err ~a\" (message e))))",
+        prefix, text
+    ))
+}
+
+#[test]
+fn read_data_reads_ordinary_data() {
+    assert_eq!(read_data_outcome("", "(1 \"two\" #\\c #x10 (nested list))"), "ok (1 two c 16 (nested list))");
+}
+
+#[test]
+fn read_data_never_runs_a_read_time_form() {
+    // Not even with `*read-eval*` true: what `read-data` reads cannot make the
+    // program run anything.
+    let out = read_data_outcome("(setf *read-eval* true)", "#.(side)");
+    assert!(out.starts_with("err "), "a `#.` ran: {}", out);
+    assert!(out.contains("never runs anything"), "unexpected error: {}", out);
+}
+
+#[test]
+fn read_data_does_not_consult_the_readtable() {
+    // The program installed `!`; data reads it as the standard syntax does,
+    // an ordinary symbol, and the macro does not run.
+    let out = read_data_outcome(
+        "(set-macro-character #\\! (lambda ((s string-input-stream) (c char)) Option<Sexpr> 99))",
+        "(! x)",
+    );
+    assert_eq!(out, "ok (! x)");
+}
+
+#[test]
+fn read_data_does_not_consult_dispatch_macros_either() {
+    let out = read_data_outcome(
+        "(set-dispatch-macro-character #\\# #\\x (lambda ((s string-input-stream) (c char)) Option<Sexpr> 99))",
+        "#x10",
+    );
+    assert_eq!(out, "ok 16");
+}
+
+#[test]
+fn read_data_reports_malformed_text_as_an_error() {
+    let out = read_data_outcome("", "(1 2");
+    assert!(out.starts_with("err read-data: "), "unexpected outcome: {}", out);
 }

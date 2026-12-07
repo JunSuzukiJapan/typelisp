@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/printing.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/reference/functions/printing.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # الطباعة
 
 `print`/`println`/`format` وطابعات الوسيط الواحد والطابعة المنسَّقة (pretty printer) و`print-object` والمتغيرات
@@ -358,4 +358,4 @@
 ```
 
 تشغّل `with-standard-io-syntax` جسمها وكل متغيرات التحكم في الطابعة عند قيمها القياسية و`*read-eval*`
-مضبوطة على `true`.
+مضبوطة على `false`.

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/system.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
+<!-- translated-from: docs/ja/reference/functions/system.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # Thời gian, môi trường và triển khai
 
 Các hàm về thời gian, truy vấn môi trường chạy, công cụ triển khai, phân tích và đánh giá văn bản, docstring
@@ -198,9 +198,10 @@ bại chúng trả về `Err` của một `Result` thay vì panic. Các kiểu l
 |---|---|---|---|
 | `parse-int` | `(parse-int s &key radix junk-allowed)` | `string→Result<int,ParseIntError>` | `parse-integer` của CL. Bỏ qua khoảng trắng ở đầu và cuối (cùng tập như `trim`), đọc tối đa một dấu `+`/`-`, rồi các chữ số theo cơ số `radix` (mặc định 10, 2 đến 36; các chữ số trên 10 ở dạng hoa hoặc thường đều được). Không có giới hạn về số chữ số (`int`). Bất kỳ ký tự nào khác còn lại cho `Err`. Với `:junk-allowed true`, nó dừng ở ký tự không phải chữ số đầu tiên và bỏ qua phần còn lại, nhưng cho `Err` nếu không có một chữ số nào (tương ứng với `nil` của CL). Nó không trả về giá trị thứ hai của CL (vị trí nơi việc đọc kết thúc). Một `radix` ngoài phạm vi sẽ panic (sai sót của bên gọi, không phải của văn bản) |
 | `parse-float` | `(parse-float s)` | `string→Result<f64,ParseFloatError>` | Một số dấu phẩy động. Cũng chấp nhận `inf`/`nan` |
-| `read` | `(read s)` | `string→Result<Option<Sexpr>,ReadError>` | Đọc một `Sexpr` từ `s` (bằng cùng reader đọc mã nguồn). Ngoặc không cân bằng, chuỗi không kết thúc và những thứ tương tự cho `Err`. Đọc từ một stream là `read-sexpr` ([Stream](streams-files.md#6-hàm-generic-và-thao-tác-tệp)) |
+| `read` | `(read s)` | `string→Result<Option<Sexpr>,ReadError>` | Đọc một `Sexpr` từ `s` (bằng cùng reader đọc mã nguồn). Ngoặc không cân bằng, chuỗi không kết thúc và những thứ tương tự cho `Err`. Đọc từ một stream là `read-sexpr` ([Stream](streams-files.md#6-hàm-generic-và-thao-tác-tệp)). `#.` chỉ được đánh giá khi `*read-eval*` là `true`; mặc định cho `Err`. |
 | `read-from-string` | `(read-from-string s [start])` | `(string,int)→Result<cons-cell<Option<Sexpr>,int>,ReadError>` | `read` cộng **vị trí nơi việc đọc kết thúc**. `(car r)` là giá trị và `(cdr r)` là vị trí của ký tự tiếp theo cần đọc. `start` mặc định là 0 |
 | `read-from-string-preserving-whitespace` | Như trên | Như trên | Giống vậy, nhưng không tiêu thụ khoảng trắng đã kết thúc datum. Sự khác biệt thể hiện ở vị trí được trả về |
+| `read-data` | `(read-data s)` | `string→Result<Option<Sexpr>,ReadError>` | Đọc một dữ liệu từ `s`. Chỉ đọc cú pháp chuẩn: không dùng `#.` hay macro đọc (các macro đăng ký bằng `set-macro-character` và tương tự). `#.` cho `Err` bất kể `*read-eval*`. Không chạy gì cả, nên đây là hàm để đọc văn bản đến từ bên ngoài. Nằm trong `std::reader`: `(use std::reader::read-data)` |
 | `eval` | `(eval form)` | `Option<Sexpr>→Result<Option<Sexpr>,EvalError>` | Kiểm tra kiểu `form` lúc chạy và đánh giá nó. Theo `eval` của CL |
 
 CL trả về **hai giá trị** (giá trị và vị trí) từ `read-from-string`, nhưng ngôn ngữ này không có đa giá trị,
@@ -408,7 +409,7 @@ lúc chạy: thứ được biên dịch là dạng đã khai triển của thâ
 | `assert-equal` | `(assert-equal left right)` / `(assert-equal left right msg)` | `(T,T[,string])→()`, trong đó `T` cài đặt `Equal` và `print-object` | Panic nếu hai giá trị không bằng nhau theo `equal`, in ra cả hai vế (hai dòng, `  left: ...` / ` right: ...`). Dòng đầu là `assertion failed: <biểu thức như đã viết>` khi không có thông điệp, và là `msg` khi có. Chủ yếu dùng bên trong các hàm `#[test]` ([Cú pháp](../syntax.md)). Tương ứng `assert_eq!` của Rust |
 | `warn` | `(warn control args...)` | `(string,...)→()` | Ghi một dòng có tiền tố `WARNING: ` ra `*error-output*` và **tiếp tục**. Một cách báo cáo điều gì đó mà không trả về một `Result` và không kết thúc chương trình |
 | `dlet` | `(dlet ((*var* val)...) body...)` | — | Thay các biến toàn cục chỉ trong `body` và khôi phục chúng khi ra. CL viết điều này là `let`, nhưng `let` trong ngôn ngữ này luôn ràng buộc theo phạm vi từ vựng, vì vậy có tên riêng (cùng vai trò như macro cùng tên của Emacs Lisp). Khôi phục chúng dù thân được rời đi bằng cách nào: hoàn tất bình thường, `throw`, `panic`, `break`/`return`. **Không phải ràng buộc theo từng task** |
-| `with-standard-io-syntax` | `(with-standard-io-syntax body...)` | — | Chạy `body` với mọi biến điều khiển bộ in ở giá trị chuẩn và `*read-eval*` đặt là `true` ([In](printing.md#6-điều-khiển-lượng-được-in)) |
+| `with-standard-io-syntax` | `(with-standard-io-syntax body...)` | — | Chạy `body` với mọi biến điều khiển bộ in ở giá trị chuẩn và `*read-eval*` đặt là `false` ([In](printing.md#6-điều-khiển-lượng-được-in)) |
 | `exit` | `(exit code)` | `int→!` | Kết thúc tiến trình |
 | `dump` | `(dump path)` | `string→bool` | Ghi môi trường hiện tại (thông tin kiểu cộng các thân đã biên dịch) vào một tệp. `typl --image <path>` khởi động lại từ đó. Chỉ dành cho trình thông dịch ([Tham chiếu cú pháp 10.1](../syntax.md#101-dump)) |
 

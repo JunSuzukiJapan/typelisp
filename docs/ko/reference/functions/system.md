@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/system.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
+<!-- translated-from: docs/ja/reference/functions/system.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # 시간, 환경, 구현
 
 시간 함수, 실행 환경에 대한 질의, 구현 도구, 텍스트의 해석과 평가, 문서 문자열, 매크로.
@@ -192,9 +192,10 @@ saving time information is ignored*).
 |---|---|---|---|
 | `parse-int` | `(parse-int s &key radix junk-allowed)` | `string→Result<int,ParseIntError>` | CL의 `parse-integer`. 앞뒤의 공백(`trim`과 같은 집합)을 건너뛰고, 부호 `+`/`-`를 최대 하나, 그다음 기수 `radix`(기본 10, 2~36. 10 이상의 숫자는 대소문자 어느 쪽이든)의 숫자를 읽는다. 자릿수에 제한은 없다(`int`). 다른 문자가 남으면 `Err`. `:junk-allowed true`면 첫 숫자가 아닌 문자에서 멈추고 나머지를 무시하지만 숫자가 하나도 없으면 `Err`(CL의 `nil`에 해당). CL의 두 번째 값(읽기가 끝난 위치)은 반환하지 않는다. 범위를 벗어난 `radix`는 panic(텍스트가 아니라 호출한 쪽의 실수) |
 | `parse-float` | `(parse-float s)` | `string→Result<f64,ParseFloatError>` | 부동소수점 수. `inf`/`nan`도 받는다 |
-| `read` | `(read s)` | `string→Result<Option<Sexpr>,ReadError>` | `s`에서 `Sexpr`를 하나 읽는다(소스 코드를 읽는 것과 같은 리더로). 괄호의 짝이 맞지 않거나 끝나지 않은 문자열 등은 `Err`. 스트림에서 읽기는 `read-sexpr`([스트림](streams-files.md#6-제네릭-함수와-파일-조작)) |
+| `read` | `(read s)` | `string→Result<Option<Sexpr>,ReadError>` | `s`에서 `Sexpr`를 하나 읽는다(소스 코드를 읽는 것과 같은 리더로). 괄호의 짝이 맞지 않거나 끝나지 않은 문자열 등은 `Err`. 스트림에서 읽기는 `read-sexpr`([스트림](streams-files.md#6-제네릭-함수와-파일-조작)). `#.`는 `*read-eval*`가 `true`일 때만 평가하고, 기본으로는 `Err`. |
 | `read-from-string` | `(read-from-string s [start])` | `(string,int)→Result<cons-cell<Option<Sexpr>,int>,ReadError>` | `read`에 **읽기가 끝난 위치**를 더한 것. `(car r)`가 값, `(cdr r)`가 다음에 읽을 문자의 위치. `start`의 기본값은 0 |
 | `read-from-string-preserving-whitespace` | 위와 같음 | 위와 같음 | 같지만 데이터를 끝낸 공백을 소비하지 않는다. 차이는 반환하는 위치에 나타난다 |
+| `read-data` | `(read-data s)` | `string→Result<Option<Sexpr>,ReadError>` | `s`에서 데이터를 하나 읽는다. 표준 구문만 읽으며 `#.`와 리더 매크로(`set-macro-character` 등으로 등록한 것)는 쓰지 않는다. `#.`는 `*read-eval*`와 관계없이 `Err`. 아무것도 실행하지 않으므로 밖에서 온 텍스트를 읽는 데 쓴다. `std::reader`에 있으며 `(use std::reader::read-data)`로 쓴다 |
 | `eval` | `(eval form)` | `Option<Sexpr>→Result<Option<Sexpr>,EvalError>` | `form`을 실행 시에 타입 검사해 평가한다. CL의 `eval`을 따른다 |
 
 CL은 `read-from-string`에서 **두 값**(값과 위치)을 반환하지만 이 언어에는 다중 값이 없으므로 `cons-cell` 하나를 반환한다.
@@ -384,7 +385,7 @@ CL에 있고 이 언어에 없는 것: `eval-when`(`:compile-toplevel`/`:load-to
 | `assert-equal` | `(assert-equal left right)` / `(assert-equal left right msg)` | `(T,T[,string])→()`, `T`는 `Equal`와 `print-object`를 구현 | 두 값이 `equal`로 같지 않으면 panic하고 양변을 출력합니다(`  left: ...` / ` right: ...`의 2줄). 첫 줄은 메시지를 생략하면 `assertion failed: <작성된 그대로의 식>`, 지정하면 `msg`. 주로 `#[test]` 함수([구문](../syntax.md)) 안에서 사용합니다. Rust의 `assert_eq!` |
 | `warn` | `(warn control args...)` | `(string,...)→()` | `WARNING: `을 앞에 붙인 한 줄을 `*error-output*`에 쓰고 **계속한다**. `Result`를 반환하지도 프로그램을 끝내지도 않고 무언가를 알리는 방법 |
 | `dlet` | `(dlet ((*var* val)...) body...)` | — | `body` 동안만 전역 변수를 바꾸고 나갈 때 되돌린다. CL은 이것을 `let`으로 쓰지만 이 언어의 `let`은 항상 렉시컬하게 묶으므로 다른 이름이다(Emacs Lisp의 같은 이름의 매크로와 같은 역할). 정상 종료, `throw`, `panic`, `break`/`return` 중 어떻게 빠져나가든 되돌린다. **태스크마다의 바인딩이 아니다** |
-| `with-standard-io-syntax` | `(with-standard-io-syntax body...)` | — | 모든 프린터 제어 변수를 표준 값으로, `*read-eval*`을 `true`로 해서 `body`를 실행한다([출력](printing.md#6-출력량-제어)) |
+| `with-standard-io-syntax` | `(with-standard-io-syntax body...)` | — | 모든 프린터 제어 변수를 표준 값으로, `*read-eval*`을 `false`로 해서 `body`를 실행한다([출력](printing.md#6-출력량-제어)) |
 | `exit` | `(exit code)` | `int→!` | 프로세스를 끝낸다 |
 | `dump` | `(dump path)` | `string→bool` | 현재 환경(타입 정보와 컴파일된 본체)을 하나의 파일에 쓴다. `typl --image <path>`로 거기서 다시 시작한다. 인터프리터 전용([문법 레퍼런스 10.1](../syntax.md#101-덤프)) |
 

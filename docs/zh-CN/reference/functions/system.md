@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/system.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
+<!-- translated-from: docs/ja/reference/functions/system.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # 时间、运行环境与实现
 
 时间、运行环境的查询、实现工具、文本的解析与求值、文档字符串，以及宏相关的函数。
@@ -180,9 +180,10 @@
 |---|---|---|---|
 | `parse-int` | `(parse-int s &key radix junk-allowed)` | `string→Result<int,ParseIntError>` | CL 的 `parse-integer`。跳过前后空白（与 `trim` 相同的集合），读取至多一个符号 `+`/`-`，再读取 `radix` 进制（默认 10，2〜36。10 以上的数字大小写均可）的数字。位数没有上限（`int`）。剩下其他字符时为 `Err`。`:junk-allowed true` 时在第一个非数字处停止并忽略其余——但一个数字都没有时为 `Err`（相当于 CL 的 `nil`）。不返回 CL 的第 2 个值（读取结束位置）。超出范围的 `radix` 会 panic（是调用方的错误，不是文本的） |
 | `parse-float` | `(parse-float s)` | `string→Result<f64,ParseFloatError>` | 浮点数。也接受 `inf`/`nan` |
-| `read` | `(read s)` | `string→Result<Option<Sexpr>,ReadError>` | 从 `s` 读取一个 `Sexpr`（与读取源代码的是同一个读取器）。括号不完整、字符串未结束等为 `Err`。从流读取用 `read-sexpr`（[流](streams-files.md#6-泛型函数与文件操作)） |
+| `read` | `(read s)` | `string→Result<Option<Sexpr>,ReadError>` | 从 `s` 读取一个 `Sexpr`（与读取源代码的是同一个读取器）。括号不完整、字符串未结束等为 `Err`。从流读取用 `read-sexpr`（[流](streams-files.md#6-泛型函数与文件操作)）。`#.` 只有在 `*read-eval*` 为 `true` 时才求值，默认为 `Err`。 |
 | `read-from-string` | `(read-from-string s [start])` | `(string,int)→Result<cons-cell<Option<Sexpr>,int>,ReadError>` | 在 `read` 的基础上附上**读取结束的位置**。`(car r)` 是值，`(cdr r)` 是下一个要读的字符位置。`start` 省略时为 0 |
 | `read-from-string-preserving-whitespace` | 同上 | 同上 | 同上，但不消耗结束 datum 的空白。区别体现在返回的位置上 |
+| `read-data` | `(read-data s)` | `string→Result<Option<Sexpr>,ReadError>` | 从 `s` 读取一个数据。只读取标准语法，不使用 `#.` 和读取器宏（用 `set-macro-character` 等注册的）。`#.` 无论 `*read-eval*` 如何都是 `Err`。它不执行任何东西，所以用来读取外部来的文本。位于 `std::reader`，用 `(use std::reader::read-data)` 引入 |
 | `eval` | `(eval form)` | `Option<Sexpr>→Result<Option<Sexpr>,EvalError>` | 在运行时对 `form` 进行类型检查并求值。遵循 CL 的 `eval` |
 
 CL 从 `read-from-string` 返回**2 个值**（值与位置），但本语言没有多值，所以返回一个 `cons-cell`。有了位置，逐个 datum 读取字符串
@@ -358,7 +359,7 @@ CL 中有而这里没有的：`eval-when`（`:compile-toplevel`/`:load-toplevel`
 | `assert-equal` | `(assert-equal left right)` / `(assert-equal left right msg)` | `(T,T[,string])→()`，`T` 实现 `Equal` 和 `print-object` | 两者按 `equal` 不相等时 panic，并打印两边（`  left: ...` / ` right: ...` 两行）。第一行在省略消息时为 `assertion failed: <按原样书写的表达式>`，指定时为 `msg`。主要在 `#[test]` 函数（[语法](../syntax.md)）中使用。Rust 的 `assert_eq!` |
 | `warn` | `(warn control args...)` | `(string,...)→()` | 向 `*error-output*` 写一行带 `WARNING: ` 的内容并**继续**。既不返回 `Result` 也不结束程序的报告手段 |
 | `dlet` | `(dlet ((*var* val)...) body...)` | — | 只在 `body` 期间替换全局变量，退出时恢复。CL 把它写成 `let`，但本语言的 `let` 总是词法绑定，所以用别的名字（与 Emacs Lisp 同名宏的作用相同）。无论以正常结束、`throw`、panic、`break`/`return` 中哪种方式退出都会恢复。**不是按任务的绑定** |
-| `with-standard-io-syntax` | `(with-standard-io-syntax body...)` | — | 把所有打印控制变量设为标准值、把 `*read-eval*` 设为 `true`，然后执行 `body`（[打印](printing.md#6-控制打印量)） |
+| `with-standard-io-syntax` | `(with-standard-io-syntax body...)` | — | 把所有打印控制变量设为标准值、把 `*read-eval*` 设为 `false`，然后执行 `body`（[打印](printing.md#6-控制打印量)） |
 | `exit` | `(exit code)` | `int→!` | 结束进程 |
 | `dump` | `(dump path)` | `string→bool` | 把当前环境（类型信息＋编译后的函数体）写到一个文件。可以用 `typl --image <path>` 重新启动。解释器专用（[语法参考 10.1](../syntax.md#101-转储)） |
 

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/syntax.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
+<!-- translated-from: docs/ja/reference/syntax.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # Referencja składni typelisp
 
 typelisp to statycznie typowany Lisp zapisywany w S-wyrażeniach. Listę funkcji wbudowanych i
@@ -19,10 +19,16 @@ a informacje o czytaniu komunikatów o błędach w [errors.md](errors.md).
     standardowej i tego, co sesja już uruchomiła. Ani własne definicje pliku, ani definicje
     modułów, które wprowadza przez `use`, **jeszcze się nie wykonały** (tak jak `compile-file` z CL potrzebuje
     `eval-when`).
-  - `read` / `read-from-string` wewnątrz programu także obliczają `#.` (jak w CL).
-  - Ustawienie `*read-eval*` (domyślnie `true`) na `false` czyni `#.` błędem odczytu wszędzie: przełącznik, który nie pozwala
-    tekstowi czytanemu jako dane uruchamiać kodu (jak w CL). Jest sprawdzany przy każdym `#.`, więc `setf` zaczyna
-    działać od następnej wczytanej formy. Wewnątrz `with-standard-io-syntax` ma wartość `true`.
+  - W tekście, który program czyta przez `read`, `read-from-string` i podobne, `#.` jest obliczane tylko
+    dopóki `*read-eval*` ma wartość `true`. Domyślna wartość `*read-eval*` to `false`, więc domyślnie jest
+    to błąd odczytu (w CL domyślnie `t`): tekst przychodzący z zewnątrz nie uruchamia kodu. Zmienna jest
+    sprawdzana przy każdym `#.`, więc `setf` działa od następnej odczytanej formy. Wewnątrz
+    `with-standard-io-syntax` ma wartość `false`.
+  - `#.` we własnym kodzie źródłowym programu (plik, `load`, REPL) jest obliczane niezależnie od
+    `*read-eval*`.
+  - Aby czytać same dane, użyj `read-data` ([System](functions/system.md#6-parsowanie-i-obliczanie
+)). Nie używa ani `#.`, ani makr
+    czytnika i niczego nie uruchamia.
 - **Wartości logiczne**: `true` / `false`.
 - **Liczby całkowite**: dziesiętne (`42`, `-7`). Najpierw może stać znak `+`/`-`. Inne podstawy zapisuje się
   składnią podstaw z CL `#b`/`#o`/`#x`/`#NNr` (znak stoi po znaczniku: `#x-ff`). Prefiks `0x` nie występuje

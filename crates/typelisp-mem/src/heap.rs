@@ -782,7 +782,23 @@ impl Drop for Heap {
         // A view dropped while native (a panic unwinding out of `native`'s
         // closure) is not running either; unregistering is all it needs.
         self.shared.threads.unregister(&self.slot);
+        if let Some(forget) = VIEW_DROPPED.get() {
+            forget(self as *const Heap);
+        }
     }
+}
+
+/// Told about every view as it is dropped, by whoever keeps a pointer to a
+/// view somewhere a `Heap` does not own — the runtime's per-thread active
+/// heap. Without it that pointer would outlive the view it points at, and the
+/// next call that reaches it (a C callback after the program has finished,
+/// say) would read freed memory.
+static VIEW_DROPPED: crate::sync::OnceLock<fn(*const Heap)> = crate::sync::OnceLock::new();
+
+/// Installs [`VIEW_DROPPED`]. The first installation wins; there is one
+/// runtime, and it installs the same function every time.
+pub fn on_view_dropped(forget: fn(*const Heap)) {
+    let _ = VIEW_DROPPED.set(forget);
 }
 
 crate::thread_local! {

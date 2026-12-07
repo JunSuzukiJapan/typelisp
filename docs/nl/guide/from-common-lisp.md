@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # Voor Common Lisp-programmeurs
 
 typelisp erft de syntaxis van Common Lisp (CL) en veel van zijn functienamen, maar is een statisch
@@ -263,6 +263,9 @@ Het tweede argument van `intern` is een modulepad in plaats van een packagenaam.
   stream. De formatdirectieven zijn dezelfde als in CL.
 - Lezen uit een string is `(read "...")`, en lezen uit een stream is `(read-sexpr s)`. Beide geven een
   `Result` terug.
+- De standaardwaarde van `*read-eval*` is `false` (in CL `t`). `#.` in tekst die met `read` en dergelijke
+  wordt gelezen, wordt pas geëvalueerd als het `true` is. `#.` in de eigen broncode van het programma wordt
+  altijd geëvalueerd. Om alleen gegevens te lezen is er `read-data`, dat `#.` noch leesmacro's gebruikt.
 - `eval` typecheckt de gegeven expressie voordat hij haar evalueert, en geeft een `Result` terug.
   Voorwaartse verwijzingen zijn niet mogelijk, net als in broncode.
 - Er is geen `eval-when`.

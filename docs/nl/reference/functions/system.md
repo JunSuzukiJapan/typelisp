@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/system.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
+<!-- translated-from: docs/ja/reference/functions/system.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # Tijd, omgeving en implementatie
 
 Functies voor tijd, vragen over de runtime-omgeving, implementatiehulpmiddelen, het parsen en
@@ -209,9 +209,10 @@ types per bewerking ([Foutentypes](option-result.md#3-foutentypes-en-de-trait-er
 |---|---|---|---|
 | `parse-int` | `(parse-int s &key radix junk-allowed)` | `string→Result<int,ParseIntError>` | `parse-integer` van CL. Slaat voorloop- en volgwitruimte over (dezelfde verzameling als `trim`), leest hoogstens één teken `+`/`-`, dan cijfers in grondtal `radix` (standaard 10, 2 tot en met 36; cijfers boven 10 in beide hoofdlettergebruiken). Er is geen limiet aan het aantal cijfers (`int`). Alle andere overgebleven tekens geven `Err`. Met `:junk-allowed true` stopt het bij het eerste niet-cijfer en negeert de rest, maar geeft `Err` als er niet één cijfer is (komt overeen met `nil` van CL). Het geeft de tweede waarde van CL (de positie waar het lezen eindigde) niet terug. Een `radix` buiten het bereik geeft een panic (een fout van de aanroeper, niet in de tekst) |
 | `parse-float` | `(parse-float s)` | `string→Result<f64,ParseFloatError>` | Een drijvendekommagetal. Accepteert ook `inf`/`nan` |
-| `read` | `(read s)` | `string→Result<Option<Sexpr>,ReadError>` | Leest één `Sexpr` uit `s` (met dezelfde reader die broncode leest). Ongebalanceerde haakjes, niet afgesloten strings en dergelijke geven `Err`. Lezen uit een stream is `read-sexpr` ([Streams](streams-files.md#6-generieke-functies-en-bestandsbewerkingen)) |
+| `read` | `(read s)` | `string→Result<Option<Sexpr>,ReadError>` | Leest één `Sexpr` uit `s` (met dezelfde reader die broncode leest). Ongebalanceerde haakjes, niet afgesloten strings en dergelijke geven `Err`. Lezen uit een stream is `read-sexpr` ([Streams](streams-files.md#6-generieke-functies-en-bestandsbewerkingen)). `#.` wordt alleen geëvalueerd zolang `*read-eval*` `true` is; standaard geeft het `Err`. |
 | `read-from-string` | `(read-from-string s [start])` | `(string,int)→Result<cons-cell<Option<Sexpr>,int>,ReadError>` | `read` plus **de positie waar het lezen eindigde**. `(car r)` is de waarde en `(cdr r)` de positie van het volgende te lezen teken. `start` is standaard 0 |
 | `read-from-string-preserving-whitespace` | Idem | Idem | Hetzelfde, maar verbruikt de witruimte die het datum beëindigde niet. Het verschil blijkt uit de teruggegeven positie |
+| `read-data` | `(read-data s)` | `string→Result<Option<Sexpr>,ReadError>` | Leest één datum uit `s`. Alleen de standaardsyntaxis wordt gelezen: `#.` noch leesmacro's (die met `set-macro-character` en dergelijke geregistreerd zijn) worden gebruikt. `#.` geeft `Err`, wat `*read-eval*` ook zegt. Het voert niets uit, dus het is de functie om tekst te lezen die van buiten komt. Staat in `std::reader`: `(use std::reader::read-data)` |
 | `eval` | `(eval form)` | `Option<Sexpr>→Result<Option<Sexpr>,EvalError>` | Typecheckt `form` tijdens runtime en evalueert hem. Volgt `eval` van CL |
 
 CL geeft **twee waarden** (de waarde en de positie) terug van `read-from-string`, maar deze taal heeft
@@ -427,7 +428,7 @@ niets over: wat wordt gecompileerd is de geëxpandeerde vorm van de body.
 | `assert-equal` | `(assert-equal left right)` / `(assert-equal left right msg)` | `(T,T[,string])→()`, waarbij `T` `Equal` en `print-object` implementeert | Panic als de twee volgens `equal` niet gelijk zijn, met beide kanten afgedrukt (twee regels, `  left: ...` / ` right: ...`). De eerste regel is zonder bericht `assertion failed: <de expressie zoals geschreven>`, met bericht `msg`. Vooral gebruikt in `#[test]`-functies ([Syntaxis](../syntax.md)). Rusts `assert_eq!` |
 | `warn` | `(warn control args...)` | `(string,...)→()` | Schrijft één regel met het voorvoegsel `WARNING: ` naar `*error-output*` en **gaat door**. Een manier om iets te melden zonder een `Result` terug te geven en zonder het programma te beëindigen |
 | `dlet` | `(dlet ((*var* val)...) body...)` | — | Vervangt globale variabelen alleen tijdens `body` en herstelt ze bij het verlaten. CL schrijft dit als `let`, maar `let` in deze taal bindt altijd lexicaal, vandaar de aparte naam (dezelfde rol als de Emacs Lisp-macro met dezelfde naam). Herstelt ze hoe de body ook wordt verlaten: normale voltooiing, `throw`, `panic`, `break`/`return`. **Geen binding per taak** |
-| `with-standard-io-syntax` | `(with-standard-io-syntax body...)` | — | Voert `body` uit met elke besturingsvariabele van de printer op zijn standaardwaarde en `*read-eval*` op `true` ([Afdrukken](printing.md#6-bepalen-hoeveel-wordt-afgedrukt)) |
+| `with-standard-io-syntax` | `(with-standard-io-syntax body...)` | — | Voert `body` uit met elke besturingsvariabele van de printer op zijn standaardwaarde en `*read-eval*` op `false` ([Afdrukken](printing.md#6-bepalen-hoeveel-wordt-afgedrukt)) |
 | `exit` | `(exit code)` | `int→!` | Beëindigt het proces |
 | `dump` | `(dump path)` | `string→bool` | Schrijft de huidige omgeving (typeinformatie plus gecompileerde bodies) naar één bestand. `typl --image <path>` start er opnieuw vanuit. Alleen voor de interpreter ([Syntaxreferentie 10.1](../syntax.md#101-dumps)) |
 

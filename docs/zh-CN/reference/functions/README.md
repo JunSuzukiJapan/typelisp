@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/README.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
+<!-- translated-from: docs/ja/reference/functions/README.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # 内置函数
 
 内置函数、方法和标准库的一览。语法（特殊形式、定义方法）见[语法参考](../syntax.md)，类型一览见[类型一览](../types.md)。
@@ -48,7 +48,7 @@
 | `std::path` | `Pathish`、`pathname-absolute-p` |
 | `std::process` | `Child`、`Command`、`ExitStatus`、`ProcessError`、`ProcessOutput`、`Stdio`、`exit`、`pipe-byte-stream`、`pipe-stream` |
 | `std::random` | `seed-random-state` |
-| `std::reader` | `ReadOutcome`、`read-from-string-preserving-whitespace`、`read-sexpr`、`read-sexpr-preserving-whitespace` |
+| `std::reader` | `ReadOutcome`、`read-data`、`read-from-string-preserving-whitespace`、`read-sexpr`、`read-sexpr-preserving-whitespace` |
 | `std::regex` | `Captures`、`Regex`、`RegexError`、`RegexMatch` |
 | `std::repl` | `heap-info` |
 | `std::string` | `left-trim`、`right-trim`、`string->utf8`、`trim`、`utf8->string` |

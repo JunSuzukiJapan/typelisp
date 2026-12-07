@@ -140,30 +140,25 @@ pub unsafe extern "C" fn rt_ffi_callback_register(entry: Word, ty: Word, words: 
 /// the C call put it in, so the callback may use the heap.
 ///
 /// A callback can only be run where typelisp is waiting in a C call it made
-/// itself. Called on another thread, or while this thread is running typelisp
-/// rather than waiting in C (a signal handler, say), there is no heap to hand
-/// it — and nothing to return an error to — so the process stops with the
-/// reason.
+/// itself. Called on another thread, while this thread is running typelisp
+/// rather than waiting in C (a signal handler, say), or after the program has
+/// finished (a function C runs at exit), there is no heap to hand it — and
+/// nothing to return an error to — so the process stops with the reason.
 ///
 /// # Safety
 ///
 /// Called only from an entry, as its first action.
 #[no_mangle]
 pub unsafe extern "C" fn rt_ffi_callback_enter() -> Word {
-    if !typelisp_abi::heap_registered() {
+    if !typelisp_abi::heap_registered() || !active_heap().is_native() {
         fatal(
-            "a C callback was called on a thread that is not running typelisp — a callback can \
-             only be called while the C function typelisp called is running, on its thread",
+            "a C callback was called while typelisp was not waiting in a C call on this thread — \
+             from another thread, from a signal handler, or from a function C runs at exit \
+             (`atexit`), for example. A callback can only be called while the C function \
+             typelisp called is running, on its thread.",
         );
     }
     let heap = active_heap();
-    if !heap.is_native() {
-        fatal(
-            "a C callback was called while typelisp was not waiting in a C call on this thread \
-             — from a signal handler, or from a function C runs at exit (`atexit`), for example. \
-             A callback can only be called while the C function typelisp called is running.",
-        );
-    }
     heap.leave_native();
     0
 }

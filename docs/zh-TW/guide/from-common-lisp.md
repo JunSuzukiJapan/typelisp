@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # 給 Common Lisp 使用者
 
 typelisp 繼承了 Common Lisp（以下簡稱 CL）的語法與許多函式名稱，但它是靜態型別語言。因此 CL 的寫法不一定能直接通過。本指南整理了熟悉
@@ -220,6 +220,8 @@ typelisp 不區分函式與變數的命名空間。函式名稱可以直接作�
   或 `(return 值)` 離開。`return` 離開的是最內層的迴圈（離開函式用 `return-from`）。
 - `format` 的輸出目的地是 `false`（回傳字串）、`true`（標準輸出）或串流。格式指令與 CL 相同。
 - 從字串讀取用 `(read "...")`，從串流讀取用 `(read-sexpr s)`。兩者都回傳 `Result`。
+- `*read-eval*` 的預設值是 `false`（CL 是 `t`）。`read` 等讀取的文字中的 `#.` 只有設為 `true` 時才求值。
+  程式自身原始碼中的 `#.` 總是求值。只讀取資料時，有既不用 `#.` 也不用讀取器巨集的 `read-data`。
 - `eval` 在求值之前對傳入的運算式進行型別檢查，回傳 `Result`。與原始碼中一樣不能前置參照。
 - 沒有 `eval-when`。
 - 函式名稱不使用 `?` 或 `!` 字尾。述詞與 CL 一樣以 `-p` / `p`（`zerop`、`sexpr-null`），或在前面加上 `is-`（`is-some`）命名。

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/printing.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/reference/functions/printing.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # Impresión
 
 `print`/`println`/`format`, las impresoras de un argumento, el pretty printer, `print-object` y las variables
@@ -378,4 +378,4 @@ CL los liga con `let`, pero `let` en este lenguaje enlaza léxicamente, así que
 ```
 
 `with-standard-io-syntax` ejecuta su cuerpo con todas las variables de control de la impresora en sus
-valores estándar y `*read-eval*` a `true`.
+valores estándar y `*read-eval*` a `false`.

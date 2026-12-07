@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/system.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
+<!-- translated-from: docs/ja/reference/functions/system.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # Tempo, ambiente e implementação
 
 Funções de tempo, consultas sobre o ambiente de execução, ferramentas da implementação, análise e avaliação de
@@ -203,9 +203,10 @@ operação ([Tipos de erro](option-result.md#3-tipos-de-erro-e-o-trait-error)).
 |---|---|---|---|
 | `parse-int` | `(parse-int s &key radix junk-allowed)` | `string→Result<int,ParseIntError>` | O `parse-integer` do CL. Pula os espaços em branco iniciais e finais (o mesmo conjunto de `trim`), lê no máximo um sinal `+`/`-` e depois dígitos na base `radix` (10 por padrão, de 2 a 36; os dígitos acima de 10 em maiúsculas ou minúsculas). Não há limite de dígitos (`int`). Quaisquer outros caracteres sobrando dão `Err`. Com `:junk-allowed true`, para no primeiro não dígito e ignora o resto, mas dá `Err` se não houver nem um dígito (corresponde ao `nil` do CL). Não devolve o segundo valor do CL (a posição em que a leitura terminou). Um `radix` fora do intervalo causa panic (um erro de quem chama, não do texto) |
 | `parse-float` | `(parse-float s)` | `string→Result<f64,ParseFloatError>` | Um número de ponto flutuante. Também aceita `inf`/`nan` |
-| `read` | `(read s)` | `string→Result<Option<Sexpr>,ReadError>` | Lê um `Sexpr` de `s` (com o mesmo leitor que lê o código-fonte). Parênteses desbalanceados, strings não terminadas e afins dão `Err`. Ler de um stream é `read-sexpr` ([Streams](streams-files.md#6-funções-genéricas-e-operações-com-arquivos)) |
+| `read` | `(read s)` | `string→Result<Option<Sexpr>,ReadError>` | Lê um `Sexpr` de `s` (com o mesmo leitor que lê o código-fonte). Parênteses desbalanceados, strings não terminadas e afins dão `Err`. Ler de um stream é `read-sexpr` ([Streams](streams-files.md#6-funções-genéricas-e-operações-com-arquivos)). `#.` só é avaliado enquanto `*read-eval*` for `true`; por padrão dá `Err`. |
 | `read-from-string` | `(read-from-string s [start])` | `(string,int)→Result<cons-cell<Option<Sexpr>,int>,ReadError>` | `read` mais **a posição em que a leitura terminou**. `(car r)` é o valor e `(cdr r)` a posição do próximo caractere a ler. `start` é 0 por padrão |
 | `read-from-string-preserving-whitespace` | Igual ao acima | Igual ao acima | O mesmo, mas não consome o espaço em branco que terminou o dado. A diferença aparece na posição devolvida |
+| `read-data` | `(read-data s)` | `string→Result<Option<Sexpr>,ReadError>` | Lê um dado de `s`. Só lê a sintaxe padrão: não usa nem `#.` nem macros de leitura (as registradas com `set-macro-character` e afins). `#.` dá `Err` independentemente de `*read-eval*`. Não executa nada, então é a função para ler texto que vem de fora. Fica em `std::reader`: `(use std::reader::read-data)` |
 | `eval` | `(eval form)` | `Option<Sexpr>→Result<Option<Sexpr>,EvalError>` | Verifica os tipos de `form` em tempo de execução e a avalia. Segue o `eval` do CL |
 
 O CL devolve **dois valores** (o valor e a posição) de `read-from-string`, mas esta linguagem não tem valores
@@ -414,7 +415,7 @@ execução: o que é compilado é a forma expandida do corpo.
 | `assert-equal` | `(assert-equal left right)` / `(assert-equal left right msg)` | `(T,T[,string])→()`, onde `T` implementa `Equal` e `print-object` | Faz panic se os dois não forem iguais por `equal`, imprimindo os dois lados (duas linhas, `  left: ...` / ` right: ...`). A primeira linha é `assertion failed: <a expressão como escrita>` sem mensagem, e `msg` com ela. Usado principalmente dentro de funções `#[test]` ([Sintaxe](../syntax.md)). O `assert_eq!` do Rust |
 | `warn` | `(warn control args...)` | `(string,...)→()` | Escreve uma linha prefixada com `WARNING: ` em `*error-output*` e **continua**. Uma forma de relatar algo sem devolver um `Result` e sem encerrar o programa |
 | `dlet` | `(dlet ((*var* val)...) body...)` | — | Substitui globais só durante `body` e as restaura na saída. O CL escreve isso como `let`, mas `let` nesta linguagem sempre vincula lexicamente, daí o nome separado (o mesmo papel da macro homônima do Emacs Lisp). Restaura-as qualquer que seja a forma de sair do corpo: conclusão normal, `throw`, `panic`, `break`/`return`. **Não é um vínculo por tarefa** |
-| `with-standard-io-syntax` | `(with-standard-io-syntax body...)` | — | Executa `body` com todas as variáveis de controle da impressora em seus valores padrão e `*read-eval*` como `true` ([Impressão](printing.md#6-controlar-quanto-é-impresso)) |
+| `with-standard-io-syntax` | `(with-standard-io-syntax body...)` | — | Executa `body` com todas as variáveis de controle da impressora em seus valores padrão e `*read-eval*` como `false` ([Impressão](printing.md#6-controlar-quanto-é-impresso)) |
 | `exit` | `(exit code)` | `int→!` | Encerra o processo |
 | `dump` | `(dump path)` | `string→bool` | Grava o ambiente atual (informação de tipos mais corpos compilados) em um arquivo. `typl --image <path>` reinicia a partir dele. Só do interpretador ([Referência de sintaxe 10.1](../syntax.md#101-dumps)) |
 

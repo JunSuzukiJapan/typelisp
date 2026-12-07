@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/system.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
+<!-- translated-from: docs/ja/reference/functions/system.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # الزمن والبيئة والتنفيذ
 
 دوال الزمن والاستعلام عن بيئة التشغيل وأدوات التنفيذ وتحليل النصوص وتقييمها والسلاسل التوثيقية والماكرو.
@@ -196,9 +196,10 @@ time-zone is supplied, daylight saving time information is ignored*).
 |---|---|---|---|
 | `parse-int` | `(parse-int s &key radix junk-allowed)` | `string→Result<int,ParseIntError>` | `parse-integer` في CL. تتخطى المسافات البيضاء في البداية والنهاية (المجموعة نفسها كما في `trim`)، وتقرأ إشارة واحدة على الأكثر `+`/`-`، ثم أرقامًا بالأساس `radix` (الافتراضي 10، من 2 إلى 36؛ والأرقام فوق 10 بأي حالة أحرف). ولا حد لعدد الأرقام (`int`). وأي محارف أخرى متبقية تعطي `Err`. ومع `:junk-allowed true` تتوقف عند أول غير رقم وتتجاهل الباقي، لكنها تعطي `Err` إذا لم يوجد رقم واحد (يقابل `nil` في CL). ولا تعيد القيمة الثانية في CL (الموضع الذي انتهت عنده القراءة). و`radix` خارج النطاق يحدث `panic` (خطأ من المستدعي لا من النص) |
 | `parse-float` | `(parse-float s)` | `string→Result<f64,ParseFloatError>` | عدد ذو فاصلة عائمة. ويقبل أيضًا `inf`/`nan` |
-| `read` | `(read s)` | `string→Result<Option<Sexpr>,ReadError>` | يقرأ `Sexpr` واحدًا من `s` (بالقارئ نفسه الذي يقرأ الشيفرة المصدرية). وأقواس غير متوازنة أو سلاسل غير منتهية ونحوها تعطي `Err`. والقراءة من تدفق هي `read-sexpr` ([التدفقات](streams-files.md#6-الدوال-العامة-وعمليات-الملفات)) |
+| `read` | `(read s)` | `string→Result<Option<Sexpr>,ReadError>` | يقرأ `Sexpr` واحدًا من `s` (بالقارئ نفسه الذي يقرأ الشيفرة المصدرية). وأقواس غير متوازنة أو سلاسل غير منتهية ونحوها تعطي `Err`. والقراءة من تدفق هي `read-sexpr` ([التدفقات](streams-files.md#6-الدوال-العامة-وعمليات-الملفات)). لا يُقيَّم `#.` إلا ما دام `*read-eval*` يساوي `true`؛ وافتراضيًا يعطي `Err`. |
 | `read-from-string` | `(read-from-string s [start])` | `(string,int)→Result<cons-cell<Option<Sexpr>,int>,ReadError>` | `read` مع **الموضع الذي انتهت عنده القراءة**. `(car r)` هي القيمة و`(cdr r)` موضع المحرف التالي المراد قراءته. و`start` افتراضيًا 0 |
 | `read-from-string-preserving-whitespace` | مثل ما سبق | مثل ما سبق | المثل، لكنها لا تستهلك المحرف الأبيض الذي أنهى البيان. ويظهر الفرق في الموضع المُعاد |
+| `read-data` | `(read-data s)` | `string→Result<Option<Sexpr>,ReadError>` | يقرأ معطًى واحدًا من `s`. يقرأ الصياغة القياسية فقط: لا يستخدم `#.` ولا ماكروهات القارئ (المسجَّلة بـ `set-macro-character` وما شابهه). `#.` يعطي `Err` أيًّا كانت قيمة `*read-eval*`. لا يشغّل شيئًا، فهو الدالة لقراءة النص الآتي من الخارج. يقع في `std::reader`: `(use std::reader::read-data)` |
 | `eval` | `(eval form)` | `Option<Sexpr>→Result<Option<Sexpr>,EvalError>` | تفحص أنواع `form` وقت التشغيل وتقيّمه. وتتبع `eval` في CL |
 
 تعيد CL **قيمتين** (القيمة والموضع) من `read-from-string`، لكن هذه اللغة لا قيم متعددة فيها، فتعيد
@@ -399,7 +400,7 @@ time-zone is supplied, daylight saving time information is ignored*).
 | `assert-equal` | `(assert-equal left right)` / `(assert-equal left right msg)` | `(T,T[,string])→()`، حيث يطبّق `T` كلًا من `Equal` و`print-object` | يُحدث panic إذا لم تكن القيمتان متساويتين وفق `equal`، مع طباعة الطرفين (سطران: `  left: ...` / ` right: ...`). السطر الأول بلا رسالة هو `assertion failed: <التعبير كما كُتب>`، ومع رسالة هو `msg`. يُستخدم أساسًا داخل دوال `#[test]` ([الصياغة](../syntax.md)). مقابل `assert_eq!` في Rust |
 | `warn` | `(warn control args...)` | `(string,...)→()` | تكتب سطرًا واحدًا مسبوقًا بـ `WARNING: ` إلى `*error-output*` و**تواصل**. وهي طريقة للإبلاغ عن شيء دون إعادة `Result` ودون إنهاء البرنامج |
 | `dlet` | `(dlet ((*var* val)...) body...)` | — | تستبدل المتغيرات العامة أثناء `body` فقط وتستعيدها عند الخروج. وتكتب CL هذا بـ `let`، لكن `let` في هذه اللغة تربط معجميًا دائمًا، ومن هنا الاسم المنفصل (الدور نفسه لماكرو Emacs Lisp بالاسم نفسه). وتستعيدها مهما كانت طريقة مغادرة الجسم: اكتمال عادي أو `throw` أو `panic` أو `break`/`return`. **وليست ربطًا لكل مهمة** |
-| `with-standard-io-syntax` | `(with-standard-io-syntax body...)` | — | تنفّذ `body` وكل متغير تحكم في الطابعة عند قيمته القياسية و`*read-eval*` مضبوط على `true` ([الطباعة](printing.md#6-التحكم-في-مقدار-ما-يطبع)) |
+| `with-standard-io-syntax` | `(with-standard-io-syntax body...)` | — | تنفّذ `body` وكل متغير تحكم في الطابعة عند قيمته القياسية و`*read-eval*` مضبوط على `false` ([الطباعة](printing.md#6-التحكم-في-مقدار-ما-يطبع)) |
 | `exit` | `(exit code)` | `int→!` | تنهي العملية |
 | `dump` | `(dump path)` | `string→bool` | تكتب البيئة الراهنة (معلومات الأنواع مع الأجسام المترجمة) إلى ملف واحد. ويبدأ `typl --image <path>` منها من جديد. خاصة بالمفسِّر فقط ([مرجع الصياغة 10.1](../syntax.md#101-ملفات-الـ-dump)) |
 

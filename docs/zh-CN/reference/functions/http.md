@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/http.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
+<!-- translated-from: docs/ja/reference/functions/http.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # HTTP
 
 `std::http` 的类型和函数。HTTP/1.1 的客户端和服务器。`https` 通过 TLS（[网络](network.md)的 `tls-connect`）通信。
@@ -34,7 +34,7 @@
 |---|---|
 | `Request` | 请求。字段为 `method`、`target`（路径和查询）、`headers`（`Vector<#{string string}>`，按书写顺序）、`body`（`Vector<int>`） |
 | `Response` | 响应。字段为 `status`（`int`）、`reason`、`headers`、`body`（`Vector<int>`） |
-| `HttpError` | 交换失败时的 `Err`（无法连接、对方发来的不是 HTTP、重定向过多）。实现 `Error` |
+| `HttpError` | 交互失败时的 `Err`（无法连接、对方发来的不是 HTTP、重定向过多、传入了无法发送的请求）。实现了 `Error` |
 
 正文是字节序列，`Content-Length` 是其字节数。作为字符串读取时用 `text`，作为 JSON 读取时用 `body-json`。
 
@@ -60,6 +60,12 @@
 （与浏览器相同）。307 和 308 以相同的方法和正文继续。`Location` 可以是 URL、同一服务器的路径（`/new`），或相对于当前
 路径的相对路径（`b`）。
 
+重定向目标的源（协议、主机、端口）与原来不同时，去掉头部 `Authorization`、`Cookie`、`Proxy-Authorization`
+后继续。从 `https` 到 `http` 的重定向不跟随，而是 `Err`。
+
+方法不是 token、头部名称不是 token，或头部的值、`url` 的路径中有控制字符（换行等）时，什么也不发送，返回
+`Err`。无法通过在值中放入换行来追加头部或请求。
+
 正文按 `Content-Length` 的长度或 `Transfer-Encoding: chunked` 的形式读取。两者都没有的响应，以直到连接关闭的内容为正文。
 对 `HEAD` 的响应以及 204、304 没有正文。
 
@@ -67,11 +73,26 @@
 
 | 名称 | 形式 | 类型 | 说明 |
 |---|---|---|---|
-| `http-serve` | `(http-serve host port handler)` | `(string,int,(fn (Request) Response))→HttpError` | 在 `host` 和 `port` 上监听并 `http-serve-on` |
-| `http-serve-on` | `(http-serve-on l handler)` | `(socket-listener,(fn (Request) Response))→HttpError` | 为监听 `l` 的每个连接启动一个任务，读取一个请求并返回 `handler` 的响应 |
+| `http-serve` | `(http-serve host port handler &key timeout max-header-bytes max-body-bytes)` | `(string,int,(fn (Request) Response),&key f64 int int)→HttpError` | 在 `host` 和 `port` 上监听并 `http-serve-on` |
+| `http-serve-on` | `(http-serve-on l handler &key timeout max-header-bytes max-body-bytes)` | `(socket-listener,(fn (Request) Response),&key f64 int int)→HttpError` | 为监听 `l` 的每个连接启动一个任务，读取一个请求并返回 `handler` 的响应 |
+
+关键字：
+
+| 关键字 | 默认值 | 含义 |
+|---|---|---|
+| `:timeout` | `30.0` | 请求全部到达所需的秒数，以及响应全部发送完所需的秒数 |
+| `:max-header-bytes` | `65536` | 请求行和头部合计字节数的上限 |
+| `:max-body-bytes` | `10485760` | 正文字节数的上限 |
 
 两者都只在 `accept` 失败时（如对监听执行 `close` 后）返回其原因。`https` 服务器把 `tls-listen` 的监听传给
 `http-serve-on`。对不是 HTTP 的请求以 400 回答。响应会加上 `Content-Length` 和 `Connection: close`。
+
+超过上限的请求不交给 `handler` 就作答：`timeout` 秒内没有全部到达为 408，请求行和头部超过
+`max-header-bytes` 为 431，正文超过 `max-body-bytes` 为 413。`Content-Length` 超过上限时当即拒绝，
+`chunked` 则边读边计数。响应无法在 `timeout` 秒内全部发送完时，关闭连接。
+
+`handler` 返回的响应无法写出（原因短语或头部的值中有控制字符、头部名称不是 token、状态码不是 3 位数）时，
+不发送它，而以 500 作答。正文中不写原因。其他连接照常继续。
 
 ## 4. `Request` 与 `Response` 的方法
 

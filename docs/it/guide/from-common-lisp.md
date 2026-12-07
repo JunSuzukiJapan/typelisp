@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # Per i programmatori Common Lisp
 
 typelisp eredita la sintassi di Common Lisp (CL) e molti dei suoi nomi di funzione, ma è un linguaggio
@@ -261,6 +261,9 @@ package.
   stream. Le direttive di formato sono le stesse di CL.
 - Leggere da una stringa è `(read "...")`, e leggere da uno stream è `(read-sexpr s)`. Entrambi
   restituiscono un `Result`.
+- Il valore predefinito di `*read-eval*` è `false` (in CL `t`). `#.` nel testo letto con `read` e simili
+  viene valutato solo quando è `true`. `#.` nel sorgente stesso del programma viene sempre valutato. Per
+  leggere solo dati c'è `read-data`, che non usa né `#.` né le macro di lettura.
 - `eval` controlla i tipi dell'espressione data prima di valutarla, e restituisce un `Result`. I
   riferimenti in avanti non sono possibili, proprio come nel codice sorgente.
 - Non esiste `eval-when`.
