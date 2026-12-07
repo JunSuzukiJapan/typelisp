@@ -1075,7 +1075,7 @@ dependencies = [
 
 [[package]]
 name = "typelisp"
-version = "0.3.9"
+version = "0.3.10"
 dependencies = [
  "inkwell",
  "libc",
@@ -1105,14 +1105,14 @@ dependencies = [
 
 [[package]]
 name = "typelisp-abi"
-version = "0.3.9"
+version = "0.3.10"
 dependencies = [
  "typelisp-mem",
 ]
 
 [[package]]
 name = "typelisp-front"
-version = "0.3.9"
+version = "0.3.10"
 dependencies = [
  "bincode",
  "num-bigint",
@@ -1133,7 +1133,7 @@ dependencies = [
 
 [[package]]
 name = "typelisp-mem"
-version = "0.3.9"
+version = "0.3.10"
 dependencies = [
  "foldhash",
  "hashbrown",
@@ -1150,7 +1150,7 @@ dependencies = [
 
 [[package]]
 name = "typelisp-print"
-version = "0.3.9"
+version = "0.3.10"
 dependencies = [
  "num-traits",
  "typelisp-abi",
@@ -1159,7 +1159,7 @@ dependencies = [
 
 [[package]]
 name = "typelisp-read"
-version = "0.3.9"
+version = "0.3.10"
 dependencies = [
  "num-bigint",
  "num-rational",
@@ -1169,7 +1169,7 @@ dependencies = [
 
 [[package]]
 name = "typelisp-rt"
-version = "0.3.9"
+version = "0.3.10"
 dependencies = [
  "num-bigint",
  "num-integer",
@@ -1183,7 +1183,7 @@ dependencies = [
 
 [[package]]
 name = "typelisp-rt-embedded"
-version = "0.3.9"
+version = "0.3.10"
 dependencies = [
  "cortex-m",
  "cortex-m-rt",
@@ -1199,7 +1199,7 @@ dependencies = [
 
 [[package]]
 name = "typelisp-rt-posix"
-version = "0.3.9"
+version = "0.3.10"
 dependencies = [
  "libc",
  "rcgen",
@@ -1213,7 +1213,7 @@ dependencies = [
 
 [[package]]
 name = "typelisp-rt-regex"
-version = "0.3.9"
+version = "0.3.10"
 dependencies = [
  "regex",
  "typelisp-mem",
@@ -1222,7 +1222,7 @@ dependencies = [
 
 [[package]]
 name = "typelisp-rt-semihosting"
-version = "0.3.9"
+version = "0.3.10"
 dependencies = [
  "critical-section",
  "typelisp-rt-embedded",
@@ -1230,7 +1230,7 @@ dependencies = [
 
 [[package]]
 name = "typelisp-rt-sys"
-version = "0.3.9"
+version = "0.3.10"
 dependencies = [
  "typelisp-abi",
  "typelisp-mem",
