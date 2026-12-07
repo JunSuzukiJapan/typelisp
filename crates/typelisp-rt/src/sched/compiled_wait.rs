@@ -12,9 +12,10 @@ use super::{chan_id_of, task_id_of, ChanOp, SchedError, SelectOp, Waiting, Wake}
 ///
 /// The handle is turned into a descriptor here, once, for both the
 /// interpreted call and the compiled suspension (`pending_wait`), so the
-/// two refuse the same handles in the same words. A closed or non-socket
-/// handle is a program error — the stream was closed and then waited on —
-/// and panics rather than parking a task nothing will ever wake.
+/// two refuse the same handles in the same words. A handle that is not a
+/// socket is a program error, and panics rather than parking a task nothing
+/// will ever wake. A closed one is ready at once ([`Waiting::Closed`]): the
+/// retried operation is what says the stream is closed.
 pub fn io_wait(heap: &mut Heap, argv: &[Value], deadline: Option<typelisp_mem::host::Instant>) -> Result<Waiting, SchedError> {
     let handle = match argv.first() {
         Some(Value::Int(h)) => *h,
@@ -26,8 +27,15 @@ pub fn io_wait(heap: &mut Heap, argv: &[Value], deadline: Option<typelisp_mem::h
         })?,
         other => return Err(SchedError::Internal(format!("net-wait: {:?} is not an interest", other))),
     };
-    let (fd, poller) = crate::stream::with_streams(heap, |t| t.raw_fd(handle)).map_err(SchedError::Panic)?;
-    Ok(Waiting::Io { fd, interest, deadline, poller })
+    let on = crate::stream::with_streams(heap, |t| match t.get(handle)?.is_closed() {
+        true => Ok(None),
+        false => t.raw_fd(handle).map(Some),
+    })
+    .map_err(SchedError::Panic)?;
+    Ok(match on {
+        Some((fd, poller)) => Waiting::Io { fd, interest, deadline, poller },
+        None => Waiting::Closed { deadline },
+    })
 }
 
 /// `secs` from now, with the refusals of [`crate::sys_builtin::wait_duration`].

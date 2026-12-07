@@ -244,7 +244,7 @@ fn waiting_values(w: &Waiting) -> Vec<Value> {
                 SelectOp::Recv(..) => None,
             })
             .collect(),
-        Waiting::Task(_) | Waiting::Yield | Waiting::Until(_) | Waiting::Chan(_) | Waiting::Main | Waiting::Io { .. } => Vec::new(),
+        Waiting::Task(_) | Waiting::Yield | Waiting::Until(_) | Waiting::Chan(_) | Waiting::Main | Waiting::Io { .. } | Waiting::Closed { .. } => Vec::new(),
     }
 }
 

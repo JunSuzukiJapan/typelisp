@@ -240,15 +240,19 @@ fn accepting_on_a_closed_listener_is_an_error_value() {
 }
 
 #[test]
-fn waiting_on_a_closed_handle_is_a_panic() {
-    // `net-wait` itself, below the prelude's loops: a handle that is closed
-    // has nothing to wait on, and parking a task there would hang it.
+fn waiting_on_a_closed_handle_answers_at_once() {
+    // `net-wait` itself, below the prelude's loops. Another thread's `close`
+    // can land between an operation saying "not yet" and its wait -- a
+    // server stopped by closing its listener -- so a closed handle is ready
+    // at once, as one closed under a parked task is: the retried operation
+    // is what says it is closed. Parking there would hang the task.
     let src = r#"
 (let ((h (unwrap (%internal::net-listen "127.0.0.1" 0))))
   (unwrap (%internal::stream-close h))
-  (%internal::net-wait h 0))"#;
-    let e = err(src);
-    assert!(e.contains("closed"), "{}", e);
+  (%internal::net-wait h 0)
+  (format false "~a ~a" (%internal::net-wait-for h 0 5.0) (is-err (%internal::net-accept h))))"#;
+    assert_eq!(text(src), "true true");
+    assert_eq!(text_compiled(src), "true true");
 }
 
 #[test]
