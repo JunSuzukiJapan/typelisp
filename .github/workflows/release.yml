@@ -65,7 +65,12 @@ jobs:
       - uses: ./.github/actions/setup-build
         with:
           rust-version: ${{ env.RUST_VERSION }}
+      # Two hours a binary rather than test-parallel.sh's one: on the Intel
+      # runner the binaries that run boards' programs under QEMU take close
+      # to an hour, and over it now and then.
       - name: Test
+        env:
+          TEST_TIMEOUT: "7200"
         run: scripts/test-parallel.sh --shard ${{ matrix.shard }}/4
 
   test-linux:
