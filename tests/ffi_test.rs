@@ -762,3 +762,36 @@ fn a_redefined_callback_runs_its_new_body() {
     );
     assert_eq!(text(&src), "abcddcba");
 }
+
+/// C calling a callback at exit — a function given to `atexit` — stops the
+/// process with the reason, after the program's heap is gone. The heap's
+/// registration ends with it, so the check reads nothing that was freed.
+#[test]
+fn a_callback_called_at_exit_stops_with_the_reason() {
+    let dir = std::env::temp_dir().join(format!("typelisp-ffi-atexit-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("create the scratch directory");
+    let file = dir.join("main.typl");
+    // glibc does not export `atexit` from libc.so (see
+    // `a_callback_may_be_the_first_argument`), so the symbol is `__cxa_atexit`.
+    std::fs::write(
+        &file,
+        r#"(defffi (c-strdup "strdup") (string) ptr)
+(defffi (c-atexit "__cxa_atexit") ((fn (ptr) ()) ptr ptr) i32)
+(defun on-exit ((a ptr)) () (println "callback ran"))
+(unsafe (let ((p (c-strdup "x"))) (c-atexit on-exit p p)))
+(println "main done")
+"#,
+    )
+    .expect("write the program");
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_typl"))
+        .arg(&file)
+        .output()
+        .expect("failed to start the typl binary");
+    let _ = std::fs::remove_dir_all(&dir);
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stdout.contains("main done"), "the program did not run: {}", stdout);
+    assert!(!stdout.contains("callback ran"), "the callback ran after the program ended: {}", stdout);
+    assert!(stderr.contains("from a function C runs at exit"), "unexpected stderr: {}", stderr);
+    assert!(!out.status.success(), "the process did not stop");
+}

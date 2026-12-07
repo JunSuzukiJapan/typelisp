@@ -109,15 +109,36 @@ struct ThreadState {
 /// `pub`, not `pub(crate)`: the `typelisp` crate is a different crate from
 /// this one and has to call this directly — there is no "visible to one
 /// specific dependent crate" visibility in Rust narrower than plain `pub`.
+///
+/// The registration ends by itself when that `Heap` is dropped
+/// ([`forget_dropped_heap`]), so it never outlives what it points at.
 pub fn set_active_heap(heap: *mut Heap) {
+    typelisp_mem::heap::on_view_dropped(forget_dropped_heap);
     THREAD.with(|t| t.heap.set(heap));
+}
+
+/// What a `Heap` being dropped tells this crate: if it is the one this
+/// thread has registered, the registration ends with it.
+///
+/// `try_with`, because a `Heap` can be dropped while this thread's
+/// thread-locals are being destroyed — there is then nothing left to clear.
+fn forget_dropped_heap(heap: *const Heap) {
+    let _ = THREAD.try_with(|t| {
+        if t.heap.get() as *const Heap == heap {
+            t.heap.set(core::ptr::null_mut());
+        }
+    });
 }
 
 /// Whether this thread has an active `Heap` registered — asked by the one
 /// entry point that can be reached from a thread typelisp never ran on (a C
 /// callback), where [`active_heap`] would dereference nothing.
+///
+/// `false` too once this thread's thread-locals have been destroyed: C can
+/// call back while the process exits (a function given to `atexit`), after
+/// they are gone.
 pub fn heap_registered() -> bool {
-    !THREAD.with(|t| t.heap.get()).is_null()
+    THREAD.try_with(|t| !t.heap.get().is_null()).unwrap_or(false)
 }
 
 /// Dereferences the current thread's active `Heap`.

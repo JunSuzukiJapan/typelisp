@@ -83,7 +83,7 @@ pub fn current_thread() -> (ThreadKey, alloc::string::String) {
 pub struct ThreadKey;
 
 /// `std::thread_local!`, or without std one value for the whole program
-/// ([`Local`]). Only `with` is offered, which is all the runtime uses.
+/// ([`Local`]). Only `with` and `try_with` are offered, which is all the runtime uses.
 #[cfg(feature = "std")]
 #[macro_export]
 macro_rules! thread_local {
@@ -316,6 +316,12 @@ mod single {
                 Local::Const(value) => f(value),
                 Local::Lazy(value, init) => f(value.get_or_init(*init)),
             }
+        }
+
+        /// `std`'s `LocalKey::try_with`. The one value lives as long as the
+        /// program, so it is never destroyed and this always succeeds.
+        pub fn try_with<R>(&'static self, f: impl FnOnce(&T) -> R) -> Result<R, core::convert::Infallible> {
+            Ok(self.with(f))
         }
     }
 }
