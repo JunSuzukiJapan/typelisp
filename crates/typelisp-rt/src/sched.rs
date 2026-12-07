@@ -231,9 +231,9 @@ pub enum Waiting {
     /// cue to retry the non-blocking operation that said "not yet".
     ///
     /// The descriptor, not the handle: it is resolved when the wait is
-    /// asked for (`io_wait`), so a handle that is not a socket or is
-    /// already closed is refused there, and the scheduler hands `poll`
-    /// plain integers. Like `Until`, this holds no `Value` and needs no
+    /// asked for (`io_wait`), so a handle that is not a socket is refused
+    /// there, one already closed becomes [`Waiting::Closed`], and the
+    /// scheduler hands `poll` plain integers. Like `Until`, this holds no `Value` and needs no
     /// root.
     ///
     /// With a `deadline` — `(net-wait-for h interest secs)` — the wait is
@@ -244,6 +244,15 @@ pub enum Waiting {
     /// `poller` is what watches the descriptor: the one the socket's backend
     /// named, which is the only way such a wait is made.
     Io { fd: i32, interest: Interest, deadline: Option<typelisp_mem::host::Instant>, poller: PollerRef },
+    /// A socket wait on a stream that was already closed when the wait was
+    /// asked for. Never a wait: it is ready at once, with `Io`'s answer for
+    /// the same `deadline`, so that the retried operation fails with its own
+    /// message. Another thread's `close` can land between an operation
+    /// saying "not yet" and the wait being asked for -- as when a server's
+    /// listener is closed to stop it -- and that is the same case as a
+    /// descriptor closed under a task already parked on it, which `poll`
+    /// reports ready.
+    Closed { deadline: Option<typelisp_mem::host::Instant> },
 }
 
 /// What an `Io` wait answers with once the socket is ready: unit for a
@@ -407,7 +416,7 @@ pub fn waiting_name(w: &Waiting) -> &'static str {
         Waiting::Spawn(..) => "`task`",
         Waiting::SpawnThread(..) => "`thread`",
         Waiting::Main => "a call that needs the interpreter",
-        Waiting::Io { .. } => "a socket operation",
+        Waiting::Io { .. } | Waiting::Closed { .. } => "a socket operation",
     }
 }
 
@@ -841,6 +850,7 @@ impl<B: TaskBody> Scheduler<B> {
                 Some(self.admit_thread(heap, *closure).map(|id| thread_handle(heap, id, *key)))
             }
             Waiting::Main => Some(Ok(Value::Empty)),
+            Waiting::Closed { deadline } => Some(Ok(io_ready_answer(*deadline))),
             // One descriptor, zero timeout: ready now or not. A `poll` that
             // fails (a descriptor closed under the task) is reported as
             // ready, for the reason `poll_ready` gives — the retry will fail
@@ -979,6 +989,7 @@ impl<B: TaskBody> Scheduler<B> {
                     | Waiting::Main => {
                         self.slots[id.0] = Slot::Blocked(slot, w);
                     }
+                    Waiting::Closed { .. } => unreachable!("try_now answers a wait on a closed stream at once"),
                 }
             }
         }
@@ -1086,6 +1097,7 @@ impl<B: TaskBody> Scheduler<B> {
             | Waiting::Spawn(..)
             | Waiting::SpawnThread(..)
             | Waiting::Main => {}
+            Waiting::Closed { .. } => unreachable!("a wait on a closed stream is answered at once, never parked"),
         }
         self.dirty = true;
         self.wake(heap, id.0, Err(SchedError::Interrupted));
