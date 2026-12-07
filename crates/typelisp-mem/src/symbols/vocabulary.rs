@@ -306,7 +306,7 @@ pub const HOMED_VOCABULARY: &[(&[&str], &[u32])] = &[
     (&["std", "num"], &[wk::PARSE_INT_ERROR, wk::PARSE_FLOAT_ERROR, wk::F_PARSE_FLOAT]),
     (&["std", "process"], &[wk::F_EXIT]),
     (&["std", "random"], &[wk::F_SEED_RANDOM_STATE]),
-    (&["std", "reader"], &[wk::READ_ERROR, wk::F_GET_DISPATCH_MACRO_CHARACTER, wk::F_GET_MACRO_CHARACTER, wk::F_READ, wk::F_SET_DISPATCH_MACRO_CHARACTER, wk::F_SET_MACRO_CHARACTER]),
+    (&["std", "reader"], &[wk::READ_ERROR, wk::F_GET_DISPATCH_MACRO_CHARACTER, wk::F_GET_MACRO_CHARACTER, wk::F_READ, wk::F_READ_DATA, wk::F_SET_DISPATCH_MACRO_CHARACTER, wk::F_SET_MACRO_CHARACTER]),
     (&["std", "repl"], &[wk::F_HEAP_INFO]),
     (&["std", "sexpr"], &[wk::SEXPR, wk::CONS, wk::F_SEXPR_ATOM, wk::F_SEXPR_BOOL, wk::F_SEXPR_CAR, wk::F_SEXPR_CDR, wk::F_SEXPR_CHAR, wk::F_SEXPR_CONS, wk::F_SEXPR_CONSP, wk::F_SEXPR_F32, wk::F_SEXPR_F64, wk::F_SEXPR_I16, wk::F_SEXPR_I32, wk::F_SEXPR_I8, wk::F_SEXPR_INT, wk::F_SEXPR_NULL, wk::F_SEXPR_STR, wk::F_SEXPR_SYM_NAME, wk::F_SEXPR_SYMP, wk::F_SEXPR_U16, wk::F_SEXPR_U32, wk::F_SEXPR_U8]),
     (&["std", "symbol"], &[wk::INTERN, wk::F_KEYWORDP, wk::F_SYMBOL_TO_STRING]),

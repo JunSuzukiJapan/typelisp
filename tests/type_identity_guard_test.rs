@@ -559,7 +559,7 @@ fn the_places_that_make_a_tracked_type_are_the_ones_made_rs_was_read_off() {
         "read_datum_at_builtin_with(",
     ];
     let expected: &[(&str, &str, usize)] = &[
-        ("crates/typelisp-read/src/shim.rs", "TypeId::READ_ERROR", 2),
+        ("crates/typelisp-read/src/shim.rs", "TypeId::READ_ERROR", 3),
         ("crates/typelisp-read/src/shim.rs", "read_builtin_with(", 2),
         ("crates/typelisp-read/src/shim.rs", "read_datum_at_builtin_with(", 2),
         ("crates/typelisp-rt-posix/src/net_builtin.rs", "TypeId::NET_ERROR", 1),

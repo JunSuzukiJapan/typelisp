@@ -34,7 +34,7 @@
 |---|---|
 | `Request` | 要求。欄は `method`、`target`（パスとクエリ）、`headers`（`Vector<#{string string}>`。書かれた順）、`body`（`Vector<int>`） |
 | `Response` | 応答。欄は `status`（`int`）、`reason`、`headers`、`body`（`Vector<int>`） |
-| `HttpError` | やり取りに失敗したときの `Err`（接続できない、相手が HTTP でないものを送った、リダイレクトが多すぎる）。`Error` を実装する |
+| `HttpError` | やり取りに失敗したときの `Err`（接続できない、相手が HTTP でないものを送った、リダイレクトが多すぎる、送れない要求を渡した）。`Error` を実装する |
 
 本文はバイト列で、`Content-Length` はそのバイト数。文字列として読むときは `text`、JSON として読むときは
 `body-json` を使う。
@@ -61,6 +61,12 @@
 本文の無い `GET` で続ける（ブラウザと同じ）。307 と 308 は同じメソッドと本文で続ける。`Location` は
 URL、同じサーバのパス（`/new`）、今のパスからの相対（`b`）のどれでもよい。
 
+リダイレクト先のオリジン（スキーム、ホスト、ポート）が元と違うときは、頭部 `Authorization`、`Cookie`、
+`Proxy-Authorization` を外して続ける。`https` から `http` へのリダイレクトはたどらず `Err` にする。
+
+メソッドがトークンでない、または頭部の名前がトークンでない、または頭部の値・`url` のパスに制御文字
+（改行など）があるときは、何も送らずに `Err` を返す。値に改行を入れて頭部や要求を継ぎ足すことはできない。
+
 本文は `Content-Length` の長さか、`Transfer-Encoding: chunked` の形で読む。どちらも無い応答は、接続が
 閉じるまでを本文とする。`HEAD` への応答と 204、304 には本文が無い。
 
@@ -68,12 +74,29 @@ URL、同じサーバのパス（`/new`）、今のパスからの相対（`b`�
 
 | 名前 | 形式 | 型 | 説明 |
 |---|---|---|---|
-| `http-serve` | `(http-serve host port handler)` | `(string,int,(fn (Request) Response))→HttpError` | `host` と `port` で待ち受けて `http-serve-on` する |
-| `http-serve-on` | `(http-serve-on l handler)` | `(socket-listener,(fn (Request) Response))→HttpError` | 待ち受け `l` の接続ごとにタスクを立て、要求を 1 つ読んで `handler` の応答を返す |
+| `http-serve` | `(http-serve host port handler &key timeout max-header-bytes max-body-bytes)` | `(string,int,(fn (Request) Response),&key f64 int int)→HttpError` | `host` と `port` で待ち受けて `http-serve-on` する |
+| `http-serve-on` | `(http-serve-on l handler &key timeout max-header-bytes max-body-bytes)` | `(socket-listener,(fn (Request) Response),&key f64 int int)→HttpError` | 待ち受け `l` の接続ごとにタスクを立て、要求を 1 つ読んで `handler` の応答を返す |
+
+キーワード:
+
+| キーワード | 既定 | 意味 |
+|---|---|---|
+| `:timeout` | `30.0` | 要求が届き終わるまでの秒数と、応答を送り終えるまでの秒数 |
+| `:max-header-bytes` | `65536` | 要求行と頭部を合わせたバイト数の上限 |
+| `:max-body-bytes` | `10485760` | 本文のバイト数の上限 |
 
 どちらも `accept` が失敗したとき（待ち受けを `close` したときなど）にだけ、その理由を返して戻る。
 `https` のサーバは `tls-listen` の待ち受けを `http-serve-on` に渡す。HTTP でない要求には 400 で答える。
 応答には `Content-Length` と `Connection: close` を付ける。
+
+上限を超えた要求は `handler` に渡さずに答える。`timeout` 秒のうちに届き終わらなければ 408、要求行と頭部が
+`max-header-bytes` を超えれば 431、本文が `max-body-bytes` を超えれば 413。本文の長さは `Content-Length`
+が上限を超えていればその時点で断り、`chunked` なら読みながら数える。応答を `timeout` 秒のうちに送り終え
+られなければ、接続を閉じる。
+
+`handler` の返した応答が書けないもの（理由句か頭部の値に制御文字がある、頭部の名前がトークンでない、
+状態コードが 3 桁でない）なら、それは送らずに 500 で答える。本文に理由は書かない。他の接続はそのまま
+続く。
 
 ## 4. `Request` と `Response` のメソッド
 

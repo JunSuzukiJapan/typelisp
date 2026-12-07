@@ -166,6 +166,10 @@ pub(crate) fn define(reg: &mut Registry) {
     // `typl`/the REPL use for source text (`crate::read::Reader::read`) —
     // CL's `read-from-string`.
     function(reg, reader, "read", vec![Type::Str], result_of(option_of(sexpr_ty()), error_ty(wk::READ_ERROR)));
+    // `read-data`: `read` for text from outside the program — standard
+    // syntax, the readtable not consulted, and `#.` a read error whatever
+    // `*read-eval*` says (`typelisp_read::reader::Reader::read_data`).
+    function(reg, reader, "read-data", vec![Type::Str], result_of(option_of(sexpr_ty()), error_ty(wk::READ_ERROR)));
     // `read-datum-at`: one datum from a string starting at a character index,
     // paired with where reading stopped — CL's `read-from-string` and its
     // second return value, which this language has no multiple values to

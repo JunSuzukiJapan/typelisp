@@ -1,11 +1,11 @@
-# ABI バージョン 0.3.96
+# ABI バージョン 0.3.97
 
 `scripts/regen-abi-version.sh` が生成した文書。手で編集しない。
 
-コンパイラが生成するコードが、ABI バージョン 0.3.96 のランタイムライブラリについて仮定していることの一覧。
+コンパイラが生成するコードが、ABI バージョン 0.3.97 のランタイムライブラリについて仮定していることの一覧。
 ここに書かれていない前提(シムが引数をどう扱うか、生成コードがヒープを直接読む箇所など)は含まない。
 
-内容ハッシュ (FNV-1a 64): `5221d99eb05609e4`
+内容ハッシュ (FNV-1a 64): `e46a1ddec0326909`
 
 ## 呼び出し規約 (typelisp_abi)
 
@@ -844,6 +844,7 @@
 | 720 | `process-wait-finish` |
 | 721 | `process-kill` |
 | 722 | `process-id` |
+| 723 | `read-data` |
 
 ## 組み込み型 (typelisp_mem::BUILTIN_TYPES)
 
@@ -1390,6 +1391,7 @@
 | `rt_rational_to_int` | `word (word)` |
 | `rt_rational_to_ratio` | `word (word)` |
 | `rt_read` | `word (word)` |
+| `rt_read_data` | `word (word)` |
 | `rt_read_datum_at` | `word (word, word, bool)` |
 | `rt_regex_compile` | `word (word)` |
 | `rt_regex_group_count` | `i32 (i32)` |
@@ -2431,6 +2433,7 @@
 | `std::reader::get-dispatch-macro-character` | `rt_get_dispatch_macro_character` | `(char, char) -> std::option::Option<(fn (std::io::string-input-stream char) std::option::Option<std::sexpr::Sexpr>)>` |
 | `std::reader::get-macro-character` | `rt_get_macro_character` | `(char) -> std::option::Option<(fn (std::io::string-input-stream char) std::option::Option<std::sexpr::Sexpr>)>` |
 | `std::reader::read` | `rt_read` | `(string) -> std::result::Result<std::option::Option<std::sexpr::Sexpr>,std::reader::ReadError>` |
+| `std::reader::read-data` | `rt_read_data` | `(string) -> std::result::Result<std::option::Option<std::sexpr::Sexpr>,std::reader::ReadError>` |
 | `std::reader::set-dispatch-macro-character` | `rt_set_dispatch_macro_character` | `(char, char, (fn (std::io::string-input-stream char) std::option::Option<std::sexpr::Sexpr>)) -> ()` |
 | `std::reader::set-macro-character` | `rt_set_macro_character` | `(char, (fn (std::io::string-input-stream char) std::option::Option<std::sexpr::Sexpr>)) -> ()` |
 | `std::repl::heap-info` | `rt_heap_info` | `() -> std::repl::heap-info` |

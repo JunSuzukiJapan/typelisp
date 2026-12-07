@@ -362,4 +362,4 @@ CL はこれらを `let` で束縛するが、この言語の `let` は字句束
 (with-standard-io-syntax (println "~a" x))   ; 全部を標準値に戻して印字
 ```
 
-`with-standard-io-syntax` は印字制御変数を全部標準値に、`*read-eval*` を `true` にして本体を走らせる。
+`with-standard-io-syntax` は印字制御変数を全部標準値に、`*read-eval*` を `false` にして本体を走らせる。

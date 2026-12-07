@@ -6208,13 +6208,14 @@ user-visible capacity."
    in the returned index, and so in what the next read sees."
   (std::%internal::read-datum-at s start true))
 
-;; CL's `*read-eval*`: whether `#.` may run code. `false` makes every `#.` a
-;; read error -- the switch for reading text that is data rather than
-;; program -- `read` evaluates `#.` too, compiled or not, whenever a session
-;; is running to evaluate it. Read by the evaluator's side of the reader hook
-;; (`Interp::read_eval_allowed`) at each `#.`, so a `setf` takes effect on the
-;; next form read.
-(pub defvar (*read-eval* bool) true))
+;; CL's `*read-eval*`: whether a `#.` in text the program *reads* -- with
+;; `read` and its relatives -- runs. `false` by default, unlike CL: text a
+;; program reads usually came from outside it, and running code from there
+;; must be asked for. The program's own source is not affected; its `#.`s
+;; always run. `read-data` never runs one, whatever this says. Read by the
+;; evaluator's side of the reader hook (`Interp::read_eval_allowed`) at each
+;; `#.`, so a `setf` takes effect on the next read.
+(pub defvar (*read-eval* bool) false))
 
 
 ;; ---------------------------------------------------------------------------
@@ -7527,15 +7528,16 @@ user-visible capacity."
 ;; the surrounding program happened to `setf`. Nothing but a `dlet` over the
 ;; whole set.
 ;;
-;; Two departures from CL's list. There is no `*print-case*`: symbol names
-;; are case-sensitive and print as spelled. And the reader
+;; Three departures from CL's list. There is no `*print-case*`: symbol names
+;; are case-sensitive and print as spelled. `*read-eval*` is bound to
+;; `false`, this language's standard value for it, where CL binds `t`. And the reader
 ;; variables CL also binds are not in this language except `*read-eval*`
 ;; (`*read-base*`, `*read-default-float-format*` and `*read-suppress*` are
 ;; not), so that is the one reader variable here; `*package*` and
 ;; `*readtable*` are not values either.
 (module fmt
 (pub defmacro with-standard-io-syntax (&rest body)
-  `(dlet ((*read-eval* true)
+  `(dlet ((*read-eval* false)
           (*print-base* 10)
           (*print-radix* false)
           (*print-circle* false)
@@ -8924,98 +8926,242 @@ user-visible capacity."
   (doiter (h (iter headers)) (when (equalp h::0 name) (return-from http-header (Option::Some h::1))))
   (Option::None)))
 
+;; A message being read: the connection; when reading it must be done by, in
+;; seconds on `get-internal-real-time`'s clock; how many more bytes its start
+;; line and headers may take, and how many its body may (chunk-size lines
+;; and trailers included); and the status a server answers with if the read
+;; fails -- 400, or the one for the limit that stopped it. `None` is no
+;; limit. A server reads with all three, so a client can neither hold a
+;; connection by sending slowly nor fill the memory by sending without end;
+;; a client reads what the server it chose sends, with none.
+(module %internal (pub defstruct HttpIn
+  (b socket-byte-stream) (deadline Option<f64>) (head-left Option<int>) (body-left Option<int>) (refusal int)))
+
+(module %internal (pub defun http-now () f64
+  (std::time::internal-time-seconds (std::time::get-internal-real-time))))
+
+(module %internal (pub defun http-in ((b socket-byte-stream) (timeout Option<f64>) (max-head Option<int>) (max-body Option<int>)) HttpIn
+  (make-instance 'HttpIn :b b
+                 :deadline (match timeout ((Some secs) (Option::Some (+ (%internal::http-now) secs))) ((None) (Option::None)))
+                 :head-left max-head :body-left max-body :refusal 400)))
+
+;; The next byte, `None` at the end of the input, or `Err` when the deadline
+;; passed first.
+(module %internal (pub defun http-read-byte ((in HttpIn)) Result<Option<int>, std::http::HttpError>
+  (match in::deadline
+    ((None) (Result::Ok (read-byte in::b)))
+    ((Some at)
+     (let ((b in::b))
+       (let ((h b::h))
+         (loop
+           (match (%internal::unwrap-net (%internal::net-pop-byte h))
+             ((Some x) (return (Result::Ok (Option::Some x))))
+             ((None)
+              (match (%internal::unwrap-net (%internal::net-fill h))
+                ((Some n) (when (eq n 0) (return (Result::Ok (Option::None)))))
+                ((None)
+                 (let ((left (- at (%internal::http-now))))
+                   (when (or (<= left 0.0) (not (%internal::net-wait-for h %internal::net-readable left)))
+                     (setf in::refusal 408)
+                     (return (%internal::http-fail "the request was not read in time")))))))))))))))
+
+;; Count one byte against the head's limit (`head`) or the body's.
+(module %internal (pub defun http-spend ((in HttpIn) (head bool)) Result<(), std::http::HttpError>
+  (match (if head in::head-left in::body-left)
+    ((None) (Result::Ok ()))
+    ((Some n)
+     (cond
+       ((<= n 0)
+        (setf in::refusal (if head 431 413))
+        (%internal::http-fail (if head "the start line and headers are larger than the limit" "the body is larger than the limit")))
+       (head (setf in::head-left (Option::Some (- n 1))) (Result::Ok ()))
+       (:else (setf in::body-left (Option::Some (- n 1))) (Result::Ok ())))))))
+
 ;; A line up to its LF, without the LF or the CR before it, one character a
-;; byte. `None` at the end of the input before any byte of it.
-(module %internal (pub defun http-read-line ((b socket-byte-stream)) Option<string>
+;; byte, counted against the head's limit or the body's (`head`). `None` at
+;; the end of the input before any byte of it.
+(module %internal (pub defun http-read-line ((in HttpIn) (head bool)) Result<Option<string>, std::http::HttpError>
   (let ((out (make-string-output-stream)) (any false))
     (loop
-      (match (read-byte b)
-        ((None) (return))
-        ((Some 10) (setf any true) (return))
-        ((Some 13) (setf any true) ())
-        ((Some x) (setf any true) (write-char out (int->char x)))))
+      (match (%internal::http-read-byte in)
+        ((Err e) (return-from http-read-line (Result::Err e)))
+        ((Ok got)
+         (match got
+           ((None) (return))
+           ((Some x)
+            (match (%internal::http-spend in head)
+              ((Err e) (return-from http-read-line (Result::Err e)))
+              ((Ok _) ()))
+            (setf any true)
+            (cond ((= x 10) (return))
+                  ((= x 13) ())
+                  (:else (write-char out (int->char x)))))))))
     (let ((line (get-output-stream-string out)))
-      (if any (Option::Some line) (Option::None))))))
+      (Result::Ok (if any (Option::Some line) (Option::None)))))))
 
-(module %internal (pub defun http-read-headers ((b socket-byte-stream)) Result<Vector<#{string string}>, std::http::HttpError>
+(module %internal (pub defun http-read-headers ((in HttpIn) (head bool)) Result<Vector<#{string string}>, std::http::HttpError>
   (let ((headers (the Vector<#{string string}> (Vector::new))))
     (loop
-      (match (%internal::http-read-line b)
-        ((None) (return-from http-read-headers (%internal::http-fail "the connection closed inside the headers")))
-        ((Some line)
-         (when (equal line "") (return-from http-read-headers (Result::Ok headers)))
-         (match (search line ":")
-           ((Some i) (push headers (tuple (std::string::trim (substring line 0 i)) (std::string::trim (substring line (+ i 1) (length line))))))
-           ((None) (return-from http-read-headers (%internal::http-fail (format false "a header line without `:`: ~s" line))))))))))
+      (match (%internal::http-read-line in head)
+        ((Err e) (return-from http-read-headers (Result::Err e)))
+        ((Ok got)
+         (match got
+           ((None) (return-from http-read-headers (%internal::http-fail "the connection closed inside the headers")))
+           ((Some line)
+            (when (equal line "") (return-from http-read-headers (Result::Ok headers)))
+            (match (search line ":")
+              ((Some i) (push headers (tuple (std::string::trim (substring line 0 i)) (std::string::trim (substring line (+ i 1) (length line))))))
+              ((None) (return-from http-read-headers (%internal::http-fail (format false "a header line without `:`: ~s" line))))))))))))
 )
-(module %internal (pub defun http-read-exactly ((b socket-byte-stream) (n int) (into Vector<int>)) Result<(), std::http::HttpError>
+(module %internal (pub defun http-read-exactly ((in HttpIn) (n int) (into Vector<int>)) Result<(), std::http::HttpError>
   (let ((left n))
     (while (> left 0)
-      (match (read-byte b)
-        ((Some x) (push into x) (setf left (- left 1)))
-        ((None) (return-from http-read-exactly (%internal::http-fail (format false "the connection closed ~a byte(s) short of the body" left))))))
+      (match (%internal::http-read-byte in)
+        ((Err e) (return-from http-read-exactly (Result::Err e)))
+        ((Ok got)
+         (match got
+           ((Some x)
+            (match (%internal::http-spend in false)
+              ((Err e) (return-from http-read-exactly (Result::Err e)))
+              ((Ok _) ()))
+            (push into x)
+            (setf left (- left 1)))
+           ((None) (return-from http-read-exactly (%internal::http-fail (format false "the connection closed ~a byte(s) short of the body" left))))))))
     (Result::Ok ()))))
 
 ;; `Transfer-Encoding: chunked`: a hexadecimal size line (an extension after
 ;; `;` ignored), that many bytes and a line end, again until a size of 0;
-;; then trailers, read as headers and dropped.
-(module %internal (pub defun http-read-chunked ((b socket-byte-stream)) Result<Vector<int>, std::http::HttpError>
+;; then trailers, read as headers and dropped. All of it counts against the
+;; body's limit.
+(module %internal (pub defun http-read-chunked ((in HttpIn)) Result<Vector<int>, std::http::HttpError>
   (let ((out (the Vector<int> (Vector::new))))
     (loop
-      (match (%internal::http-read-line b)
-        ((None) (return-from http-read-chunked (%internal::http-fail "the connection closed inside a chunked body")))
-        ((Some line)
-         (let ((digits (std::string::trim (match (search line ";") ((Some i) (substring line 0 i)) ((None) line)))))
-           (match (std::num::parse-int digits :radix 16)
-             ((Err _) (return-from http-read-chunked (%internal::http-fail (format false "a chunk size that is not hexadecimal: ~s" line))))
-             ((Ok 0)
-              (match (%internal::http-read-headers b)
-                ((Ok _) (return-from http-read-chunked (Result::Ok out)))
-                ((Err e) (return-from http-read-chunked (Result::Err e)))))
-             ((Ok n)
-              (match (%internal::http-read-exactly b n out)
-                ((Err e) (return-from http-read-chunked (Result::Err e)))
-                ((Ok _) (%internal::http-read-line b) ())))))))))))
+      (match (%internal::http-read-line in false)
+        ((Err e) (return-from http-read-chunked (Result::Err e)))
+        ((Ok got)
+         (match got
+           ((None) (return-from http-read-chunked (%internal::http-fail "the connection closed inside a chunked body")))
+           ((Some line)
+            (let ((digits (std::string::trim (match (search line ";") ((Some i) (substring line 0 i)) ((None) line)))))
+              (match (std::num::parse-int digits :radix 16)
+                ((Err _) (return-from http-read-chunked (%internal::http-fail (format false "a chunk size that is not hexadecimal: ~s" line))))
+                ((Ok 0)
+                 (match (%internal::http-read-headers in false)
+                   ((Ok _) (return-from http-read-chunked (Result::Ok out)))
+                   ((Err e) (return-from http-read-chunked (Result::Err e)))))
+                ((Ok n)
+                 (when (< n 0) (return-from http-read-chunked (%internal::http-fail (format false "a negative chunk size: ~s" line))))
+                 (match (%internal::http-read-exactly in n out)
+                   ((Err e) (return-from http-read-chunked (Result::Err e)))
+                   ((Ok _)
+                    (match (%internal::http-read-line in false)
+                      ((Err e) (return-from http-read-chunked (Result::Err e)))
+                      ((Ok _) ())))))))))))))))
 
 ;; A body: chunked, sized by `Content-Length`, or (`to-end`, a response
 ;; that says neither) everything up to the end of the connection.
-(module %internal (pub defun http-read-body ((b socket-byte-stream) (headers Vector<#{string string}>) (to-end bool)) Result<Vector<int>, std::http::HttpError>
+(module %internal (pub defun http-read-body ((in HttpIn) (headers Vector<#{string string}>) (to-end bool)) Result<Vector<int>, std::http::HttpError>
   (match (%internal::http-header headers "Transfer-Encoding")
     ((Some te)
      (if (equalp (std::string::trim te) "chunked")
-         (%internal::http-read-chunked b)
+         (%internal::http-read-chunked in)
          (%internal::http-fail (format false "a transfer coding this client does not read: ~s" te))))
     ((None)
      (match (%internal::http-header headers "Content-Length")
        ((Some n)
         (match (std::num::parse-int n)
           ((Ok k)
-           (if (< k 0)
-               (%internal::http-fail (format false "a negative Content-Length: ~s" n))
-               (let ((out (the Vector<int> (Vector::new))))
-                 (match (%internal::http-read-exactly b k out)
-                   ((Ok _) (Result::Ok out))
-                   ((Err e) (Result::Err e))))))
+           (cond
+             ((< k 0) (%internal::http-fail (format false "a negative Content-Length: ~s" n)))
+             ((match in::body-left ((Some m) (> k m)) ((None) false))
+              (setf in::refusal 413)
+              (%internal::http-fail (format false "a body of ~a bytes, larger than the limit" k)))
+             (:else
+              (let ((out (the Vector<int> (Vector::new))))
+                (match (%internal::http-read-exactly in k out)
+                  ((Ok _) (Result::Ok out))
+                  ((Err e) (Result::Err e)))))))
           ((Err _) (%internal::http-fail (format false "a Content-Length that is not a number: ~s" n)))))
        ((None)
         (let ((out (the Vector<int> (Vector::new))))
           (when to-end
-            (loop (match (read-byte b) ((Some x) (push out x)) ((None) (return)))))
+            (loop
+              (match (%internal::http-read-byte in)
+                ((Err e) (return-from http-read-body (Result::Err e)))
+                ((Ok got)
+                 (match got
+                   ((Some x)
+                    (match (%internal::http-spend in false)
+                      ((Err e) (return-from http-read-body (Result::Err e)))
+                      ((Ok _) ()))
+                    (push out x))
+                   ((None) (return)))))))
           (Result::Ok out))))))))
 
+;; What may be written into a message's head. A method and a header name
+;; are tokens (RFC 9110 5.6.2). A start line and a header value have no
+;; control character but a tab -- above all no CR or LF, which would end the
+;; line early and make the rest read as headers of the writer's choosing --
+;; and a request target has no space either, which would split its line.
+;; Checked on the UTF-8 bytes: every byte of a character past ASCII is 128
+;; or more, which is neither a control character nor a token's.
+(module %internal (pub defun http-bytes-all ((s string) (ok (fn (int) bool))) bool
+  (doiter (x (iter (std::string::string->utf8 s))) (when (not (ok x)) (return-from http-bytes-all false)))
+  true))
+
+(module %internal (pub defun http-token-p ((s string)) bool
+  (and (> (length s) 0)
+       (%internal::http-bytes-all s (lambda ((x int)) bool
+                                      (or (and (>= x 48) (<= x 57)) (and (>= x 65) (<= x 90)) (and (>= x 97) (<= x 122))
+                                          (and (< x 128) (%internal::char-in-bag (int->char x) "!#$%&'*+-.^_`|~"))))))))
+
+(module %internal (pub defun http-text-p ((s string)) bool
+  (%internal::http-bytes-all s (lambda ((x int)) bool (not (or (and (< x 32) (/= x 9)) (= x 127)))))))
+
+(module %internal (pub defun http-target-p ((s string)) bool
+  (and (> (length s) 0)
+       (%internal::http-bytes-all s (lambda ((x int)) bool (not (or (<= x 32) (= x 127))))))))
+
+(module %internal (pub defun http-check-head ((start string) (headers Vector<#{string string}>)) Result<(), std::http::HttpError>
+  (when (not (%internal::http-text-p start))
+    (return-from http-check-head (%internal::http-fail (format false "a start line with a control character: ~s" start))))
+  (doiter (h (iter headers))
+    (when (not (%internal::http-token-p h::0))
+      (return-from http-check-head (%internal::http-fail (format false "a header name that is not a token: ~s" h::0))))
+    (when (not (%internal::http-text-p h::1))
+      (return-from http-check-head (%internal::http-fail (format false "the value of the header ~a has a control character: ~s" h::0 h::1)))))
+  (Result::Ok ())))
+
+;; Send `out`, waiting for the socket no later than `at`.
+(module %internal (pub defun http-send-within ((b socket-byte-stream) (out Vector<int>) (at f64)) Result<(), std::http::HttpError>
+  (let ((h b::h))
+    (doiter (x (iter out)) (%internal::unwrap-net (%internal::net-push-byte h x)))
+    (loop
+      (match (%internal::unwrap-net (%internal::net-flush h))
+        ((None) (return (Result::Ok ())))
+        ((Some interest)
+         (let ((left (- at (%internal::http-now))))
+           (when (or (<= left 0.0) (not (%internal::net-wait-for h interest left)))
+             (return (%internal::http-fail "the message was not sent in time"))))))))))
+
 ;; A start line, the headers, `Content-Length` and `Connection: close`, and
-;; the body, sent in one write.
-(module %internal (pub defun http-write-message ((b socket-byte-stream) (start string) (headers Vector<#{string string}>) (body Vector<int>) (sized bool)) ()
-  (let ((head (make-string-output-stream)) (out (the Vector<int> (Vector::new))))
-    (write-string head start)
-    (write-string head "\r\n")
-    (doiter (h (iter headers)) (write-string head (format false "~a: ~a\r\n" h::0 h::1)))
-    (when sized (write-string head (format false "Content-Length: ~a\r\n" (len body))))
-    (write-string head "Connection: close\r\n\r\n")
-    (doiter (x (iter (std::string::string->utf8 (get-output-stream-string head)))) (push out x))
-    (doiter (x (iter body)) (push out x))
-    (write-sequence b out)
-    (finish-output b))))
+;; the body, sent in one write -- by `deadline` if there is one. Nothing is
+;; sent when the head is not one that may be written (`http-check-head`).
+(module %internal (pub defun http-write-message ((b socket-byte-stream) (start string) (headers Vector<#{string string}>) (body Vector<int>) (sized bool) (deadline Option<f64>)) Result<(), std::http::HttpError>
+  (match (%internal::http-check-head start headers)
+    ((Err e) (Result::Err e))
+    ((Ok _)
+     (let ((head (make-string-output-stream)) (out (the Vector<int> (Vector::new))))
+       (write-string head start)
+       (write-string head "\r\n")
+       (doiter (h (iter headers)) (write-string head (format false "~a: ~a\r\n" h::0 h::1)))
+       (when sized (write-string head (format false "Content-Length: ~a\r\n" (len body))))
+       (write-string head "Connection: close\r\n\r\n")
+       (doiter (x (iter (std::string::string->utf8 (get-output-stream-string head)))) (push out x))
+       (doiter (x (iter body)) (push out x))
+       (match deadline
+         ((None) (write-sequence b out) (finish-output b) (Result::Ok ()))
+         ((Some at) (%internal::http-send-within b out at))))))))
 
 (module %internal (pub defun http-reason ((status int)) string
   (case status
@@ -9024,6 +9170,7 @@ user-visible capacity."
     (301 "Moved Permanently") (302 "Found") (303 "See Other") (304 "Not Modified") (307 "Temporary Redirect") (308 "Permanent Redirect")
     (400 "Bad Request") (401 "Unauthorized") (403 "Forbidden") (404 "Not Found") (405 "Method Not Allowed") (408 "Request Timeout")
     (409 "Conflict") (410 "Gone") (411 "Length Required") (413 "Content Too Large") (415 "Unsupported Media Type") (429 "Too Many Requests")
+    (431 "Request Header Fields Too Large")
     (500 "Internal Server Error") (501 "Not Implemented") (502 "Bad Gateway") (503 "Service Unavailable") (504 "Gateway Timeout")
     (:else ""))))
 
@@ -9061,40 +9208,75 @@ user-visible capacity."
                     (substring path 0 (+ last 1)))))
          (Result::Ok (make-instance 'HttpUrl :tls base::tls :host base::host :port base::port :target (append dir location)))))))))
 
-;; One exchange with `u`.
+;; The response to `method`, read off `b`.
+(module %internal (pub defun http-read-response ((method string) (b socket-byte-stream)) Result<std::http::Response, std::http::HttpError>
+  (let ((in (%internal::http-in b (Option::None) (Option::None) (Option::None))))
+    (match (%internal::http-read-line in true)
+      ((Err e) (Result::Err e))
+      ((Ok got)
+       (match got
+         ((None) (%internal::http-fail "the server closed the connection without a response"))
+         ((Some line)
+          (let ((parts (split line " ")))
+            (match (if (>= (len parts) 2) (std::num::parse-int (get parts 1)) (std::num::parse-int ""))
+              ((Err _) (%internal::http-fail (format false "a status line that is not HTTP: ~s" line)))
+              ((Ok status)
+               (let ((reason (if (> (len parts) 2) (substring line (+ (length (get parts 0)) (length (get parts 1)) 2) (length line)) "")))
+                 (match (%internal::http-read-headers in true)
+                   ((Err e) (Result::Err e))
+                   ((Ok hs)
+                    (let ((no-body (or (equal method "HEAD") (= status 204) (= status 304) (< status 200))))
+                      (match (if no-body (Result::Ok (the Vector<int> (Vector::new))) (%internal::http-read-body in hs true))
+                        ((Err e) (Result::Err e))
+                        ((Ok bytes) (Result::Ok (make-instance 'std::http::Response :status status :reason reason :headers hs :body bytes))))))))))))))))))
+
+;; One exchange with `u`. A method that is not a token, a target that
+;; would not stay one word of its line, or a head `http-check-head` does
+;; not allow is refused before connecting.
 (module %internal (pub defun http-exchange ((method string) (u HttpUrl) (headers Vector<#{string string}>) (body Vector<int>) (timeout f64) (ca-file Option<string>)) Result<std::http::Response, std::http::HttpError>
-  (let ((connected (if u::tls
-                       (match ca-file
-                         ((Some f) (std::net::tls-connect u::host u::port :timeout timeout :ca-file f))
-                         ((None) (std::net::tls-connect u::host u::port :timeout timeout)))
-                       (std::net::tcp-connect u::host u::port :timeout timeout))))
-    (match connected
-      ((Err e) (%internal::http-fail (message e)))
-      ((Ok c)
-       (let ((b (std::net::byte-stream-of c))
-             (all (the Vector<#{string string}> (Vector::new))))
-         (push all (tuple "Host" (if (= u::port (if u::tls 443 80)) u::host (format false "~a:~a" u::host u::port))))
-         (push all (tuple "User-Agent" "typelisp"))
-         (doiter (h (iter headers)) (push all h))
-         (%internal::http-write-message b (format false "~a ~a HTTP/1.1" method u::target) all body
-                                        (or (> (len body) 0) (equal method "POST") (equal method "PUT") (equal method "PATCH")))
-         (let ((r (match (%internal::http-read-line b)
-                    ((None) (%internal::http-fail "the server closed the connection without a response"))
-                    ((Some line)
-                     (let ((parts (split line " ")))
-                       (match (if (>= (len parts) 2) (std::num::parse-int (get parts 1)) (std::num::parse-int ""))
-                         ((Err _) (%internal::http-fail (format false "a status line that is not HTTP: ~s" line)))
-                         ((Ok status)
-                          (let ((reason (if (> (len parts) 2) (substring line (+ (length (get parts 0)) (length (get parts 1)) 2) (length line)) "")))
-                            (match (%internal::http-read-headers b)
-                              ((Err e) (Result::Err e))
-                              ((Ok hs)
-                               (let ((no-body (or (equal method "HEAD") (= status 204) (= status 304) (< status 200))))
-                                 (match (if no-body (Result::Ok (the Vector<int> (Vector::new))) (%internal::http-read-body b hs true))
-                                   ((Err e) (Result::Err e))
-                                   ((Ok bytes) (Result::Ok (make-instance 'std::http::Response :status status :reason reason :headers hs :body bytes)))))))))))))))
-           (close c)
-           r)))))))
+  (let ((start (format false "~a ~a HTTP/1.1" method u::target))
+        (all (the Vector<#{string string}> (Vector::new))))
+    (push all (tuple "Host" (if (= u::port (if u::tls 443 80)) u::host (format false "~a:~a" u::host u::port))))
+    (push all (tuple "User-Agent" "typelisp"))
+    (doiter (h (iter headers)) (push all h))
+    (cond
+      ((not (%internal::http-token-p method))
+       (%internal::http-fail (format false "a method that is not a token: ~s" method)))
+      ((not (%internal::http-target-p u::target))
+       (%internal::http-fail (format false "a request target with a space or a control character: ~s" u::target)))
+      (:else
+       (match (%internal::http-check-head start all)
+         ((Err e) (Result::Err e))
+         ((Ok _)
+          (let ((connected (if u::tls
+                               (match ca-file
+                                 ((Some f) (std::net::tls-connect u::host u::port :timeout timeout :ca-file f))
+                                 ((None) (std::net::tls-connect u::host u::port :timeout timeout)))
+                               (std::net::tcp-connect u::host u::port :timeout timeout))))
+            (match connected
+              ((Err e) (%internal::http-fail (message e)))
+              ((Ok c)
+               (let ((b (std::net::byte-stream-of c)))
+                 (let ((r (match (%internal::http-write-message b start all body
+                                                                (or (> (len body) 0) (equal method "POST") (equal method "PUT") (equal method "PATCH"))
+                                                                (Option::None))
+                            ((Err e) (Result::Err e))
+                            ((Ok _) (%internal::http-read-response method b)))))
+                   (close c)
+                   r))))))))))))
+
+;; Whether `a` and `b` are one origin: scheme, host and port.
+(module %internal (pub defun http-same-origin ((a HttpUrl) (b HttpUrl)) bool
+  (and (equal a::tls b::tls) (equalp a::host b::host) (= a::port b::port))))
+
+;; `headers` without the ones that carry credentials, which a redirect to
+;; another origin must not take there.
+(module %internal (pub defun http-without-credentials ((headers Vector<#{string string}>)) Vector<#{string string}>
+  (let ((out (the Vector<#{string string}> (Vector::new))))
+    (doiter (h (iter headers))
+      (when (not (or (equalp h::0 "Authorization") (equalp h::0 "Cookie") (equalp h::0 "Proxy-Authorization")))
+        (push out h)))
+    out)))
 
 (module http
 (impl Request
@@ -9143,27 +9325,65 @@ user-visible capacity."
   (defmethod print-object (self (escape bool)) string (format false "#<response ~a ~a>" self::status self::reason)))
 )
 
+;; The request on `in`; `None` when the connection closed before any of it.
+(module %internal (pub defun http-read-request ((in HttpIn)) Result<Option<std::http::Request>, std::http::HttpError>
+  (match (%internal::http-read-line in true)
+    ((Err e) (Result::Err e))
+    ((Ok got)
+     (match got
+       ((None) (Result::Ok (Option::None)))
+       ((Some line)
+        (let ((parts (split line " ")))
+          (if (/= (len parts) 3)
+              (%internal::http-fail (format false "not an HTTP request line: ~s" line))
+              (match (%internal::http-read-headers in true)
+                ((Err e) (Result::Err e))
+                ((Ok hs)
+                 (match (%internal::http-read-body in hs false)
+                   ((Err e) (Result::Err e))
+                   ((Ok body)
+                    (Result::Ok (Option::Some (make-instance 'std::http::Request :method (get parts 0) :target (get parts 1) :headers hs :body body)))))))))))))))
+
+(module %internal (pub defun http-status-line ((r std::http::Response)) string
+  (format false "HTTP/1.1 ~a ~a" r::status r::reason)))
+
+;; Whether `r` may be written: a three-digit status, and a head
+;; `http-check-head` allows.
+(module %internal (pub defun http-check-response ((r std::http::Response)) Result<(), std::http::HttpError>
+  (if (or (< r::status 100) (> r::status 999))
+      (%internal::http-fail (format false "a status that is not three digits: ~a" r::status))
+      (%internal::http-check-head (%internal::http-status-line r) r::headers))))
+
 ;; One connection on the server side: a request, the handler's response, and
-;; the connection closed. A request that is not HTTP is answered `400`.
-(module %internal (pub defun http-serve-connection ((c socket-stream) (handler (fn (std::http::Request) std::http::Response))) ()
+;; the connection closed. The request must arrive within `timeout` seconds
+;; and its head and body within their limits, or it is answered with the
+;; status for what went wrong (400, 408, 413 or 431). A response the handler
+;; made that may not be written -- a control character in a header, say --
+;; is not sent; the client is answered `500` instead. Sending must also be
+;; done within `timeout`, or the connection is closed.
+(module %internal (pub defun http-serve-connection ((c socket-stream) (handler (fn (std::http::Request) std::http::Response))
+                                                    (timeout f64) (max-head int) (max-body int)) ()
   (let ((b (std::net::byte-stream-of c)))
-    (let ((answer (match (%internal::http-read-line b)
-                    ((None) (Option::None))
-                    ((Some line)
-                     (let ((parts (split line " ")))
-                       (if (/= (len parts) 3)
-                           (Option::Some (std::http::Response::new 400 (format false "not an HTTP request line: ~s\n" line)))
-                           (match (%internal::http-read-headers b)
-                             ((Err e) (Option::Some (std::http::Response::new 400 (format false "~a\n" (message e)))))
-                             ((Ok hs)
-                              (match (%internal::http-read-body b hs false)
-                                ((Err e) (Option::Some (std::http::Response::new 400 (format false "~a\n" (message e)))))
-                                ((Ok body)
-                                 (Option::Some (handler (make-instance 'std::http::Request :method (get parts 0) :target (get parts 1) :headers hs :body body)))))))))))))
-      (match answer
-        ((Some r) (%internal::http-write-message b (format false "HTTP/1.1 ~a ~a" r::status r::reason) r::headers r::body true))
-        ((None) ()))
-      (close c)))))
+    (let ((in (%internal::http-in b (Option::Some timeout) (Option::Some max-head) (Option::Some max-body))))
+      (let ((answer (match (%internal::http-read-request in)
+                      ((Err e) (Option::Some (std::http::Response::new in::refusal (format false "~a\n" (message e)))))
+                      ((Ok got)
+                       (match got
+                         ((None) (Option::None))
+                         ((Some req) (Option::Some (handler req))))))))
+        (match answer
+          ((Some r)
+           (let ((sent (match (%internal::http-check-response r)
+                         ((Ok _) r)
+                         ((Err _) (std::http::Response::new 500 "Internal Server Error\n")))))
+             ;; A send that ran out of time has nobody to tell: the connection
+             ;; is closed below either way.
+             (match (%internal::http-write-message b (%internal::http-status-line sent) sent::headers sent::body true
+                                                   (Option::Some (+ (%internal::http-now) timeout)))
+               ((Ok _) ())
+               ((Err _) ()))))
+          ((None) ()))
+        (close c))))))
 
 (module http
 
@@ -9172,15 +9392,19 @@ user-visible capacity."
   "Send a request and answer the response. `url` is `http://` or `https://`.
    A redirect (301, 302, 303, 307, 308) is followed up to `redirects` times;
    after a 303, and after a 301 or 302 of a `POST`, the next request is a
-   `GET` without the body, as browsers do. `timeout` is for connecting.
-   `ca-file` is a PEM file of the certificates an `https` server's is
-   checked against, in place of the system's."
+   `GET` without the body, as browsers do. A redirect to another origin
+   (scheme, host or port) does not take the headers `Authorization`,
+   `Cookie` and `Proxy-Authorization` there, and one from `https` to
+   `http` is an error. `timeout` is for connecting. `ca-file` is a PEM file
+   of the certificates an `https` server's is checked against, in place of
+   the system's. A method that is not a token, or a header name or value or
+   target with a control character in it, is an error, and nothing is sent."
   (match (std::%internal::http-parse-url url)
     ((Err e) (Result::Err e))
     ((Ok u)
-     (let ((m method) (b body) (at u) (left redirects))
+     (let ((m method) (b body) (at u) (hs headers) (left redirects))
        (loop
-         (match (std::%internal::http-exchange m at headers b timeout ca-file)
+         (match (std::%internal::http-exchange m at hs b timeout ca-file)
            ((Err e) (return (Result::Err e)))
            ((Ok r)
             (if (and (or (= r::status 301) (= r::status 302) (= r::status 303) (= r::status 307) (= r::status 308))
@@ -9190,7 +9414,12 @@ user-visible capacity."
                   (setf left (- left 1))
                   (match (std::%internal::http-resolve at (unwrap (header r "Location")))
                     ((Err e) (return (Result::Err e)))
-                    ((Ok next) (setf at next)))
+                    ((Ok next)
+                     (when (and at::tls (not next::tls))
+                       (return (std::%internal::http-fail (format false "a redirect from https to http: ~a" (unwrap (header r "Location"))))))
+                     (when (not (std::%internal::http-same-origin at next))
+                       (setf hs (std::%internal::http-without-credentials hs)))
+                     (setf at next)))
                   (when (or (= r::status 303) (and (equal m "POST") (or (= r::status 301) (= r::status 302))))
                     (setf m "GET")
                     (setf b (Vector::new))))
@@ -9207,19 +9436,31 @@ user-visible capacity."
     (push hs (tuple "Content-Type" content-type))
     (http-request "POST" url :headers hs :body (std::string::string->utf8 text))))
 
-(pub defun http-serve-on ((l socket-listener) (handler (fn (Request) Response))) HttpError
+(pub defun http-serve-on ((l socket-listener) (handler (fn (Request) Response))
+                          &key (timeout f64 30.0) (max-header-bytes int 65536) (max-body-bytes int 10485760)) HttpError
   "Serve on the listener `l`: each connection in a task of its own, one
    request on it answered by `handler`. Answers only when `accept` fails
-   (as it does once `l` is closed), with why."
+   (as it does once `l` is closed), with why.
+
+   A request must arrive within `timeout` seconds, its request line and
+   headers in `max-header-bytes` bytes and its body in `max-body-bytes`;
+   one that does not is answered `408`, `431` or `413` without `handler`
+   seeing it. The response must be sent within `timeout` seconds too, or
+   the connection is closed. A response `handler` made that cannot be
+   written -- a control character in a header value or the reason, a
+   header name that is not a token, a status that is not three digits --
+   is not sent; the client is answered `500`."
   (loop
     (match (accept l)
-      ((Ok c) (task (std::%internal::http-serve-connection c handler)))
+      ((Ok c) (task (std::%internal::http-serve-connection c handler timeout max-header-bytes max-body-bytes)))
       ((Err e) (return (HttpError::HttpError (message e)))))))
 
-(pub defun http-serve ((host string) (port int) (handler (fn (Request) Response))) HttpError
-  "`http-serve-on` a listener on `host` and `port` (`tcp-listen`'s)."
+(pub defun http-serve ((host string) (port int) (handler (fn (Request) Response))
+                       &key (timeout f64 30.0) (max-header-bytes int 65536) (max-body-bytes int 10485760)) HttpError
+  "`http-serve-on` a listener on `host` and `port` (`tcp-listen`'s), with
+   the same limits."
   (match (std::net::tcp-listen host port)
-    ((Ok l) (http-serve-on l handler))
+    ((Ok l) (http-serve-on l handler :timeout timeout :max-header-bytes max-header-bytes :max-body-bytes max-body-bytes))
     ((Err e) (HttpError::HttpError (message e))))))
 "##;
 

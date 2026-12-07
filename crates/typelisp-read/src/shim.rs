@@ -78,6 +78,24 @@ pub fn read_builtin_with(heap: &mut Heap, source: &str, eval: Option<&dyn crate:
     }
 }
 
+/// `(read-data s) => Result<Option<Sexpr>, ReadError>` — `read` for text that came
+/// from outside the program ([`Reader::read_data`]): standard syntax, no
+/// readtable, and `#.` a read error whatever `*read-eval*` says. Needs no
+/// evaluator, so both sides of the compile boundary call this as it is.
+pub fn read_data_builtin(heap: &mut Heap, source: &str) -> Value {
+    let reader = Reader::new();
+    let key = typelisp_mem::intern_spec(&READ_RESULT_TYPE);
+    let ns = heap.names().current_module();
+    match reader.read_data(heap, source, ns) {
+        Ok(v) => heap.alloc_enum(key, 0, vec![v]),
+        Err(e) => {
+            let msg = heap.alloc_string(format!("read-data: {}", e));
+            let err = heap.alloc_enum(TypeId::READ_ERROR, 0, vec![msg]);
+            heap.alloc_enum(key, 1, vec![err])
+        }
+    }
+}
+
 /// `(read-datum-at s start preserve) => Result<cons-cell<Sexpr, i32>, ReadError>`
 /// — one datum from `s` beginning at character index `start`, paired with the
 /// index reading stopped at.
@@ -133,6 +151,23 @@ pub unsafe extern "C" fn rt_read(source: Word) -> Word {
         other => fatal(&format!("rt_read: argument is not a string, got {:?}", other)),
     };
     encode(read_builtin(heap, &source))
+}
+
+/// `read-data` for compiled code: `source` is the source string, tagged; the
+/// result is the tagged `Result`.
+///
+/// # Safety
+///
+/// The words must be valid; a `Heap` must be
+/// registered on this thread.
+#[no_mangle]
+pub unsafe extern "C" fn rt_read_data(source: Word) -> Word {
+    let heap = active_heap();
+    let source = match decode(source) {
+        Value::Str(id) => heap.string(id).to_string(),
+        other => fatal(&format!("rt_read_data: argument is not a string, got {:?}", other)),
+    };
+    encode(read_data_builtin(heap, &source))
 }
 
 /// `read-datum-at` for compiled code: the source string is tagged, `start` and

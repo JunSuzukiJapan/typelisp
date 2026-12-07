@@ -123,6 +123,7 @@ pub(crate) fn rt_builtin_symbol(name: SymRef) -> Option<&'static str> {
         // to reach up into `typelisp`, which depends on the runtime rather
         // than the other way round.
         wk::F_READ => "rt_read",
+        wk::F_READ_DATA => "rt_read_data",
         wk::F_READ_DATUM_AT => "rt_read_datum_at",
         // `eval` (`typelisp_front::shim`), the last of the six builtins that
         // used to make a caller uncompilable. Its implementation is the
@@ -411,15 +412,17 @@ pub(crate) fn never_raises(name: &str) -> bool {
 ///
 /// The arena has one allocator, `typelisp_mem::Heap::cons`, and these are
 /// the shims whose bodies reach it: building a `Sexpr` cons, turning a path
-/// into a list, the reader (`read`, and a datum the program quotes), and the
+/// into a list, the reader (`read`, `read-data`, and a datum the program
+/// quotes), and the
 /// interpreter an `eval`-carrying executable
 /// holds. A shim that calls compiled code back (a closure, a
 /// `print-object` method) is not here: what it calls is in the program's
 /// module, where the check follows it itself.
-pub(crate) const CONS_MAKING_SHIMS: [(&str, &str); 9] = [
+pub(crate) const CONS_MAKING_SHIMS: [(&str, &str); 10] = [
     ("rt_cons", "building a `Sexpr` cons"),
     ("rt_path_to_list", "turning a path into a list"),
     ("rt_read", "`read`"),
+    ("rt_read_data", "`read-data`"),
     ("rt_read_datum_at", "a quoted datum"),
     ("rt_eval", "`eval`"),
     ("rt_eval_init", "`eval`"),
@@ -982,7 +985,7 @@ pub(crate) fn runtime_addresses() -> impl Iterator<Item = (&'static str, usize)>
 
 /// The shims every target has: `typelisp-rt`'s, the printer's, the reader's
 /// and `rt_llvm_call`.
-fn rt_shims() -> [(&'static str, Shim); 356] {
+fn rt_shims() -> [(&'static str, Shim); 357] {
     use typelisp_rt::c_mem::{
         rt_c_alloc, rt_c_arena_close, rt_c_arena_open, rt_c_index, rt_c_load, rt_c_offset, rt_c_address, rt_c_ptr_check, rt_c_store,
         rt_c_volatile_load, rt_c_volatile_store,
@@ -1007,7 +1010,7 @@ fn rt_shims() -> [(&'static str, Shim); 356] {
         rt_print_enum_variant, rt_print_field_name, rt_print_field_template, rt_print_global,
         rt_print_names, rt_print_object_method,
     };
-    use typelisp_read::shim::{rt_read, rt_read_datum_at};
+    use typelisp_read::shim::{rt_read, rt_read_data, rt_read_datum_at};
     use typelisp_rt::coroutine::{
         rt_loop_safepoint, rt_safepoint, rt_suspend_chan_cap, rt_suspend_chan_close, rt_suspend_chan_len,
         rt_suspend_chan_new, rt_suspend_chan_recv, rt_suspend_chan_select, rt_suspend_chan_send,
@@ -1116,6 +1119,7 @@ fn rt_shims() -> [(&'static str, Shim); 356] {
         ("rt_get_internal_real_time", shim(rt_get_internal_real_time as unsafe extern "C" fn() -> Word)),
         ("rt_exit", shim(rt_exit as unsafe extern "C" fn(Word) -> Word)),
         ("rt_read", shim(rt_read as unsafe extern "C" fn(Word) -> Word)),
+        ("rt_read_data", shim(rt_read_data as unsafe extern "C" fn(Word) -> Word)),
         ("rt_read_datum_at", shim(rt_read_datum_at as unsafe extern "C" fn(Word, Word, bool) -> Word)),
         // The printing family (`typelisp_print::shim`). `format`/`print`/
         // `println`/`pprint` and `pprint-logical-block` are special forms, so

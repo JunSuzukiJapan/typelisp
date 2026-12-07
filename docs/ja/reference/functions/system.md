@@ -197,9 +197,10 @@ determined*）。site 名は POSIX に記録場所が無いので常に `None`�
 |---|---|---|---|
 | `parse-int` | `(parse-int s &key radix junk-allowed)` | `string→Result<int,ParseIntError>` | CL の `parse-integer`。前後の空白（`trim` と同じ集合）を読み飛ばし、符号 `+`/`-` を 1 つ、続けて `radix` 進（既定 10、2〜36。10 より上の桁は大文字小文字どちらでも）の数字を読む。桁数に上限は無い（`int`）。それ以外の文字が残れば `Err`。`:junk-allowed true` なら最初の非数字で読むのをやめて残りを無視する——ただし数字が 1 つも無ければ `Err`（CL の `nil` に当たる）。CL の第 2 値（読み終わり位置）は返さない。範囲外の `radix` は panic（テキストではなく呼び出し側の誤り） |
 | `parse-float` | `(parse-float s)` | `string→Result<f64,ParseFloatError>` | 浮動小数点数。`inf`/`nan` も受ける |
-| `read` | `(read s)` | `string→Result<Option<Sexpr>,ReadError>` | `s` から `Sexpr` を1つ読む（ソースを読むのと同じリーダ）。不完全な括弧・文字列などは `Err`。ストリームから読むのは `read-sexpr`（[ストリーム](streams-files.md#6-ジェネリック関数とファイル操作)） |
+| `read` | `(read s)` | `string→Result<Option<Sexpr>,ReadError>` | `s` から `Sexpr` を1つ読む（ソースを読むのと同じリーダ。`#.` は `*read-eval*` が `true` のときだけ評価し、既定では `Err`）。不完全な括弧・文字列などは `Err`。ストリームから読むのは `read-sexpr`（[ストリーム](streams-files.md#6-ジェネリック関数とファイル操作)） |
 | `read-from-string` | `(read-from-string s [start])` | `(string,int)→Result<cons-cell<Option<Sexpr>,int>,ReadError>` | `read` に**読み終わり位置**を添えたもの。`(car r)` が値、`(cdr r)` が次に読む文字位置。`start` 省略時は 0 |
 | `read-from-string-preserving-whitespace` | 同上 | 同上 | 同上だが datum を終わらせた空白を消費しない。違いは返る位置に出る |
+| `read-data` | `(read-data s)` | `string→Result<Option<Sexpr>,ReadError>` | `s` からデータを 1 つ読む。標準の構文だけを読み、`#.` とリーダマクロ（`set-macro-character` などで登録したもの）は使わない。`#.` は `*read-eval*` に関係なく `Err`。何も実行しないので、外から来たテキストを読むのに使う。`std::reader` にあり、`(use std::reader::read-data)` で使う |
 | `eval` | `(eval form)` | `Option<Sexpr>→Result<Option<Sexpr>,EvalError>` | `form` を実行時に型チェックして評価する。CL の `eval` に準拠 |
 
 CL は `read-from-string` から**2 値**（値と位置）を返すが、この言語に多値は無いので
@@ -398,7 +399,7 @@ CL にあってここに無いもの: `eval-when`（`:compile-toplevel`/`:load-t
 | `assert-equal` | `(assert-equal left right)` / `(assert-equal left right msg)` | `(T,T[,string])→()`、`T` は `Equal` と `print-object` を実装する | 2 つが `equal` で等しくなければ panic し、両辺を印字する（`  left: ...` / ` right: ...` の 2 行）。1 行目はメッセージ省略時 `assertion failed: <書かれたままの式>`、指定時は `msg`。主に `#[test]` 関数（[構文](../syntax.md)）の中で使う。Rust の `assert_eq!` |
 | `warn` | `(warn control args...)` | `(string,...)→()` | `*error-output*` へ `WARNING: ` 付きで 1 行書いて**続行**する。`Result` を返しもせずプログラムを終わらせもせずに報告する手段 |
 | `dlet` | `(dlet ((*var* val)...) body...)` | — | グローバルを `body` の間だけ差し替え、抜けるときに戻す。CL はこれを `let` と書くが、この言語の `let` は常に字句束縛なので別名（Emacs Lisp の同名マクロと同じ役目）。正常終了・`throw`・`panic`・`break`/`return` のどれで抜けても戻す。**タスクごとの束縛ではない** |
-| `with-standard-io-syntax` | `(with-standard-io-syntax body...)` | — | 印字制御変数を全部標準値に、`*read-eval*` を `true` にして `body` を走らせる（[印字](printing.md#6-印字量の制御)） |
+| `with-standard-io-syntax` | `(with-standard-io-syntax body...)` | — | 印字制御変数を全部標準値に、`*read-eval*` を `false` にして `body` を走らせる（[印字](printing.md#6-印字量の制御)） |
 | `exit` | `(exit code)` | `int→!` | プロセスを終了する |
 | `dump` | `(dump path)` | `string→bool` | いまの環境（型情報 + コンパイル済み本体）を1ファイルへ書き出す。`typl --image <path>` で立ち上げ直せる。インタプリタ専用（[構文リファレンス 10.1](../syntax.md#101-ダンプ)） |
 

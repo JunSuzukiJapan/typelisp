@@ -34,7 +34,7 @@ pub(super) const TRACKED: &[(StdModule, &str)] = &[
 
 /// The builtins that make a value outside their result-type tables, with the
 /// type they make: `sys_builtin`'s `universal_time_value`,
-/// `internal_time_value` and `heap_info`, and the reader's two shims, which
+/// `internal_time_value` and `heap_info`, and the reader's three shims, which
 /// make a `ReadError` on a failed read.
 const DIRECT: &[(u32, TypeSpec)] = &[
     (wk::F_GET_UNIVERSAL_TIME, TypeSpec::Named(StdModule::TIME, "universal-time", &[])),
@@ -42,6 +42,7 @@ const DIRECT: &[(u32, TypeSpec)] = &[
     (wk::F_GET_INTERNAL_RUN_TIME, TypeSpec::Named(StdModule::TIME, "internal-time", &[])),
     (wk::F_HEAP_INFO, TypeSpec::Named(StdModule::REPL, "heap-info", &[])),
     (wk::F_READ, typelisp_read::shim::READ_RESULT_TYPE),
+    (wk::F_READ_DATA, typelisp_read::shim::READ_RESULT_TYPE),
     (wk::F_READ_DATUM_AT, typelisp_read::shim::READ_DATUM_RESULT_TYPE),
 ];
 

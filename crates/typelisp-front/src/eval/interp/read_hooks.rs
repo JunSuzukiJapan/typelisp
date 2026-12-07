@@ -7,15 +7,16 @@ use crate::eval::value::EvalError;
 use super::{expect_str, with_active_interp, Interp};
 
 impl Interp {
-    /// CL's `*read-eval*` (the prelude's global): `Err` when it is `false`,
-    /// which turns a `#.` into a read error. Asked by both implementors of
-    /// the reader's `#.` hook — this one and `read::DriverReadEval` — before
-    /// anything runs. A session without the prelude has no such global, and
-    /// `#.` is allowed, CL's default.
+    /// `*read-eval*` (the prelude's global): `Ok` only when it is `true`.
+    /// Asked before a `#.` runs in text a program *reads* — `read` and its
+    /// relatives ([`DataReads`], and the compiled path's
+    /// [`INTERP_READ_HOOKS`]) — and nowhere else: the program's own source
+    /// is the program, and its `#.`s always run. A session without the
+    /// prelude has no such global, and runs no `#.` in what it reads.
     pub(crate) fn read_eval_allowed(&self, heap: &Heap) -> Result<(), String> {
         match self.global_value(heap, &crate::Path::in_ns(crate::types::std_module("reader"), "*read-eval*")) {
-            Some(Value::Bool(false)) => Err("`#.` is switched off: `*read-eval*` is false".to_string()),
-            _ => Ok(()),
+            Some(Value::Bool(true)) => Ok(()),
+            _ => Err("`#.` is switched off: `*read-eval*` is false".to_string()),
         }
     }
 
@@ -31,7 +32,6 @@ impl Interp {
     /// is whatever the form produced, which for a definition is nothing
     /// (`()`).
     pub fn read_eval_form(&self, heap: &mut Heap, form: Value) -> Result<Value, String> {
-        self.read_eval_allowed(heap)?;
         let Some(checker) = self.checker.as_ref().map(Rc::clone) else {
             return Err("`#.` needs a checker handle, and this session has none".to_string());
         };
@@ -115,7 +115,14 @@ impl Interp {
         // `typelisp_read::shim`, the same implementation `rt_read` calls: one
         // reader, one `Result` shape, whichever side of the compile boundary the
         // caller is on.
-        Ok(typelisp_read::shim::read_builtin_with(heap, &s, Some(self)))
+        Ok(typelisp_read::shim::read_builtin_with(heap, &s, Some(&DataReads(self))))
+    }
+
+    /// `read-data`: runs nothing, so it needs nothing of the interpreter —
+    /// the same body `rt_read_data` calls.
+    pub(super) fn eval_read_data(&self, heap: &mut Heap, args: &[Value]) -> Result<Value, EvalError> {
+        let s = expect_str(heap, &args[0])?.to_string();
+        Ok(typelisp_read::shim::read_data_builtin(heap, &s))
     }
 
     pub(super) fn eval_read_datum_at(&self, heap: &mut Heap, args: &[Value]) -> Result<Value, EvalError> {
@@ -125,7 +132,30 @@ impl Interp {
             ref other => return Err(EvalError::Internal(format!("read-datum-at: start is not an integer: {:?}", other))),
         };
         let preserve = matches!(args[2], Value::Bool(true));
-        Ok(typelisp_read::shim::read_datum_at_builtin_with(heap, &s, start, preserve, Some(self)))
+        Ok(typelisp_read::shim::read_datum_at_builtin_with(heap, &s, start, preserve, Some(&DataReads(self))))
+    }
+}
+
+/// The interpreter as the evaluator of text a program reads with `read` or
+/// `read-datum-at`: the same as the interpreter itself, except that a `#.`
+/// runs only while `*read-eval*` is true. The text is data, and data from
+/// outside must not run code unless the program asked for it.
+struct DataReads<'a>(&'a Interp);
+
+impl typelisp_read::reader::ReadEval for DataReads<'_> {
+    fn read_eval(&self, heap: &mut Heap, form: Value) -> Result<Value, String> {
+        self.0.read_eval_allowed(heap)?;
+        self.0.read_eval_form(heap, form)
+    }
+
+    fn call_reader_macro(&self, heap: &mut Heap, f: Value, ch: char, rest: &str) -> Result<(Value, usize), String> {
+        self.0.call_reader_macro_fn(heap, f, ch, rest)
+    }
+
+    /// Never asked: a `use` is brought in only for a top-level form of a
+    /// program, and `read` reads data.
+    fn bring_in(&self, heap: &mut Heap, ns: typelisp_mem::NsId, path: &[typelisp_mem::SymRef]) -> Result<(), String> {
+        typelisp_read::reader::ReadEval::bring_in(self.0, heap, ns, path)
     }
 }
 
@@ -142,7 +172,7 @@ const READER_MACRO_GLUE: &str = "call-reader-macro";
 /// reaching the running interpreter through [`ACTIVE_INTERP`], refreshed at
 /// the point of use so a nested `Interp` cannot leave a finished one behind.
 pub(super) const INTERP_READ_HOOKS: typelisp_read::runtime::ReadHooks = typelisp_read::runtime::ReadHooks {
-    read_eval: |heap, form| match with_active_interp(|i| i.read_eval_form(heap, form)) {
+    read_eval: |heap, form| match with_active_interp(|i| i.read_eval_allowed(heap).and_then(|()| i.read_eval_form(heap, form))) {
         Some(r) => r,
         None => Err("`#.` needs a program to run the form in".to_string()),
     },

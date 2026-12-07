@@ -168,7 +168,7 @@ function types; `&optional' and `&key' are `defmacro'-only.")
     "read-delimited-list" "read-from-string"
     "read-from-string-preserving-whitespace" "read-sexpr-preserving-whitespace"
     "listen" "open-file" "open-input" "open-output" "open-stream-p" "peek-char"
-    "read-byte" "write-byte"
+    "read-byte" "read-data" "write-byte"
     "probe-file" "read-all" "read-char" "read-char-no-hang" "read-file-lines"
     "read-file-string" "read-item" "read-line" "read-lines" "read-sequence" "read-sexpr"
     "rename-file" "write-sequence"

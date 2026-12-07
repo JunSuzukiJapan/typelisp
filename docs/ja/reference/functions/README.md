@@ -49,7 +49,7 @@
 | `std::path` | `Pathish`、`pathname-absolute-p` |
 | `std::process` | `Child`、`Command`、`ExitStatus`、`ProcessError`、`ProcessOutput`、`Stdio`、`exit`、`pipe-byte-stream`、`pipe-stream` |
 | `std::random` | `seed-random-state` |
-| `std::reader` | `ReadOutcome`、`read-from-string-preserving-whitespace`、`read-sexpr`、`read-sexpr-preserving-whitespace` |
+| `std::reader` | `ReadOutcome`、`read-data`、`read-from-string-preserving-whitespace`、`read-sexpr`、`read-sexpr-preserving-whitespace` |
 | `std::regex` | `Captures`、`Regex`、`RegexError`、`RegexMatch` |
 | `std::repl` | `heap-info` |
 | `std::string` | `left-trim`、`right-trim`、`string->utf8`、`trim`、`utf8->string` |

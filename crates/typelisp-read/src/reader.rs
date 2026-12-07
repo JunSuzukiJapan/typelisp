@@ -161,6 +161,10 @@ struct Ctx<'a> {
     /// `(defstruct point ...)` a definition and `(use m)` an import; the same
     /// list inside a quotation is data.
     toplevel: bool,
+    /// Whether this is a read of *data* ([`Reader::read_data`]): standard
+    /// syntax only. The readtable is not consulted and `#.` is refused, so
+    /// what is read cannot make the program run anything.
+    data: bool,
 }
 
 /// How a `::` path is read.
@@ -231,7 +235,20 @@ impl Reader {
         eval: Option<&dyn ReadEval>,
     ) -> Result<Value, Error> {
         let mut cur = Cursor::new(file, src);
-        read_datum(&mut cur, heap, Ctx { features: &self.features, ns, eval, paths: PathMode::Resolve, toplevel: false }).map_err(|e| e.at(cur.loc()))
+        read_datum(&mut cur, heap, Ctx { features: &self.features, ns, eval, paths: PathMode::Resolve, toplevel: false, data: false }).map_err(|e| e.at(cur.loc()))
+    }
+
+    /// Read one datum of data: text that came from outside the program and
+    /// must not make it run anything. Standard syntax only — the readtable's
+    /// macro characters are not consulted, so the text reads the same
+    /// whatever the program installed — and `#.` is a read error. The `read`
+    /// builtin, by contrast, honours both (`#.` while `*read-eval*` is true).
+    ///
+    /// Names are read in `ns`, as [`Reader::read_in_with`] reads them.
+    pub fn read_data(&self, heap: &mut Heap, src: &str, ns: NsId) -> Result<Value, Error> {
+        let mut cur = Cursor::new("<input>", src);
+        let ctx = Ctx { features: &self.features, ns, eval: None, paths: PathMode::Resolve, toplevel: false, data: true };
+        read_datum(&mut cur, heap, ctx).map_err(|e| e.at(cur.loc()))
     }
 
     /// Read one datum starting at character index `start`, and say where
@@ -263,7 +280,7 @@ impl Reader {
     ) -> Result<(Value, usize), Error> {
         let mut cur = Cursor::new("<input>", src);
         cur.seek(start);
-        let v = read_datum(&mut cur, heap, Ctx { features: &self.features, ns, eval, paths: PathMode::Resolve, toplevel: false }).map_err(|e| e.at(cur.loc()))?;
+        let v = read_datum(&mut cur, heap, Ctx { features: &self.features, ns, eval, paths: PathMode::Resolve, toplevel: false, data: false }).map_err(|e| e.at(cur.loc()))?;
         if !preserve_whitespace {
             if let Some(c) = cur.peek() {
                 if c.is_whitespace() {
@@ -407,7 +424,7 @@ impl Forms<'_> {
         heap: &mut Heap,
         eval: Option<&dyn ReadEval>,
     ) -> Result<Option<(Value, Loc)>, Error> {
-        let ctx = Ctx { features: self.features, ns: self.ns, eval, paths: PathMode::Resolve, toplevel: true };
+        let ctx = Ctx { features: self.features, ns: self.ns, eval, paths: PathMode::Resolve, toplevel: true, data: false };
         // Reading a text in a module makes it one of this session's modules.
         heap.names().declare_module(self.ns);
         if let Err(e) = skip_ws_comments(&mut self.cur, heap, ctx) {
@@ -703,7 +720,7 @@ fn read_datum_here(cur: &mut Cursor, heap: &mut Heap, ctx: Ctx<'_>) -> Result<Va
     // otherwise do with it — that is what registering one means. Looked up
     // before the built-in dispatch below, so `(` and `'` can be taken over
     // too; a character with no entry costs one hash lookup.
-    if let Some(c) = cur.peek() {
+    if let Some(c) = cur.peek().filter(|_| !ctx.data) {
         if let Some(f) = heap.macro_character(c) {
             return call_macro_char(cur, heap, ctx, f, c);
         }
@@ -796,7 +813,7 @@ fn call_macro_char(
     let Some(eval) = ctx.eval else {
         return Err(Error::ReadError(format!(
             "`{}` is a reader macro, and running one needs an evaluator this \
-             reader was not given (a plain `read`/`read-from-string` has none)",
+             reader was not given",
             ch
         )));
     };
@@ -1313,7 +1330,7 @@ fn read_hash(cur: &mut Cursor, heap: &mut Heap, ctx: Ctx<'_>) -> Result<Value, E
     // `set-dispatch-macro-character` worth having: `#b`/`#x`/`#.` are exactly
     // the shape a program wants to extend, and overriding one is the caller's
     // business.
-    if let Some(sub) = cur.peek() {
+    if let Some(sub) = cur.peek().filter(|_| !ctx.data) {
         if let Some(f) = heap.dispatch_macro_character('#', sub) {
             return call_macro_char(cur, heap, ctx, f, sub);
         }
@@ -1333,14 +1350,16 @@ fn read_hash(cur: &mut Cursor, heap: &mut Heap, ctx: Ctx<'_>) -> Result<Value, E
         // place. The one place the reader is not a function of its text
         // alone, and the reason `ReadEval` exists.
         Some('.') => {
+            if ctx.data {
+                return Err(Error::ReadError(
+                    "`#.` would run code, and `read-data` reads data: it never runs anything".to_string(),
+                ));
+            }
             cur.next(); // '.'
             let form = read_datum(cur, heap, ctx)?;
             let Some(eval) = ctx.eval else {
                 return Err(Error::ReadError(
-                    "`#.` needs to run code while reading, and this reader was given no evaluator \
-                     (a plain `read`/`read-from-string` has none — `#.` works where source is \
-                     being loaded)"
-                        .to_string(),
+                    "`#.` needs to run code while reading, and this reader was given no evaluator".to_string(),
                 ));
             };
             // Rooted across the call: evaluating allocates, and `form` is
