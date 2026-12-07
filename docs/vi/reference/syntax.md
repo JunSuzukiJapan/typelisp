@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/syntax.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
+<!-- translated-from: docs/ja/reference/syntax.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # Tham chiếu cú pháp typelisp
 
 typelisp là một ngôn ngữ Lisp có kiểu tĩnh, được viết bằng S-expression. Về danh sách các hàm và phương thức
@@ -17,10 +17,15 @@ dựng sẵn, xem [Hàm dựng sẵn](functions/README.md); về danh sách các
   - Một tệp module được kiểm tra như một đơn vị và được chạy bởi bên `use` nó, nên `#.` chỉ với tới thư viện
     chuẩn và những gì phiên đã chạy. Cả các định nghĩa của chính tệp lẫn của các module mà nó `use` **đều
     chưa chạy** (giống như `compile-file` của CL cần `eval-when`).
-  - `read` / `read-from-string` bên trong một chương trình cũng đánh giá `#.` (như trong CL).
-  - Đặt `*read-eval*` (mặc định `true`) thành `false` làm `#.` thành lỗi đọc ở mọi nơi: một công tắc để giữ
-    văn bản được đọc như dữ liệu không chạy mã (như trong CL). Nó được tham khảo ở mỗi `#.`, nên một `setf`
-    có hiệu lực từ dạng được đọc tiếp theo. Bên trong `with-standard-io-syntax` nó là `true`.
+  - Trong văn bản mà chương trình đọc bằng `read`, `read-from-string` và các hàm tương tự, `#.` chỉ được
+    đánh giá khi `*read-eval*` là `true`. Giá trị mặc định của `*read-eval*` là `false`, nên mặc định đó là
+    lỗi đọc (trong CL mặc định là `t`): văn bản đến từ bên ngoài không được chạy mã. Biến được xem ở mỗi
+    `#.`, nên một `setf` có hiệu lực từ dạng đọc tiếp theo. Bên trong `with-standard-io-syntax` nó là `false`.
+  - `#.` trong mã nguồn của chính chương trình (một tệp, `load`, REPL) luôn được đánh giá, bất kể
+    `*read-eval*`.
+  - Để chỉ đọc dữ liệu, hãy dùng `read-data` ([Hệ thống](functions/system.md#6-phân-tích-và-đánh-giá
+)). Hàm này không dùng `#.` hay macro
+    đọc, và không chạy gì cả.
 - **Boolean**: `true` / `false`.
 - **Số nguyên**: thập phân (`42`, `-7`). Một dấu `+`/`-` có thể đứng đầu. Các cơ số khác được viết bằng cú
   pháp cơ số của CL `#b`/`#o`/`#x`/`#NNr` (dấu đứng sau ký hiệu: `#x-ff`). Tiền tố `0x` không có trong CL

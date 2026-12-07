@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # 写给 Common Lisp 用户
 
 typelisp 继承了 Common Lisp（以下简称 CL）的语法和许多函数名，但它是静态类型语言。因此，CL 的写法并不总能直接通过。
@@ -223,6 +223,8 @@ typelisp 不区分函数与变量的命名空间。函数名可以直接作为�
   循环，用 `(break)` 或 `(return 值)` 退出。`return` 退出的是最内层的循环（退出函数用 `return-from`）。
 - `format` 的输出目标是 `false`（返回字符串）、`true`（标准输出）或流。格式指令与 CL 相同。
 - 从字符串读取用 `(read "...")`，从流读取用 `(read-sexpr s)`。两者都返回 `Result`。
+- `*read-eval*` 的默认值是 `false`（CL 是 `t`）。`read` 等读取的文本中的 `#.` 只有设为 `true` 时才求值。
+  程序自身源代码中的 `#.` 总是求值。只读取数据时，有既不用 `#.` 也不用读取器宏的 `read-data`。
 - `eval` 在求值之前对传入的表达式进行类型检查，返回 `Result`。与源代码中一样不能前向引用。
 - 没有 `eval-when`。
 - 函数名不使用 `?` 或 `!` 后缀。谓词与 CL 一样用 `-p` / `p`（`zerop`、`sexpr-null`），或者在前面加 `is-`（`is-some`）。

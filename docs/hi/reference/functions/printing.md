@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/printing.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/reference/functions/printing.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # प्रिंटिंग
 
 `print`/`println`/`format`, एक-आर्ग्युमेंट प्रिंटर, सुंदर प्रिंटर, `print-object`, और प्रिंटिंग को नियंत्रित करने वाले वेरिएबल। फ़ॉर्मैट निर्देशों की सूची [format.md](format.md) में है। स्ट्रीम से पढ़ना और लिखना [स्ट्रीम और फ़ाइलें](streams-files.md) में है।
@@ -288,4 +288,4 @@ CL इन्हें `let` से बाँधता है, लेकिन �
 (with-standard-io-syntax (println "~a" x))   ; सब कुछ मानक मानों पर वापस रखकर प्रिंट करें
 ```
 
-`with-standard-io-syntax` अपनी बॉडी को सभी प्रिंटर नियंत्रण वेरिएबल को उनके मानक मानों पर और `*read-eval*` को `true` पर रखकर चलाता है।
+`with-standard-io-syntax` अपनी बॉडी को सभी प्रिंटर नियंत्रण वेरिएबल को उनके मानक मानों पर और `*read-eval*` को `false` पर रखकर चलाता है।

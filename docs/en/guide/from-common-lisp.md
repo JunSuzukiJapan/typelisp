@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # For Common Lisp Programmers
 
 typelisp inherits Common Lisp's (CL's) syntax and many of its function names, but it is a
@@ -257,6 +257,9 @@ argument of `intern` is a module path in place of a package name.
   The format directives are the same as in CL.
 - Reading from a string is `(read "...")`, and reading from a stream is `(read-sexpr s)`. Both return
   a `Result`.
+- `*read-eval*` defaults to `false` (CL's default is `t`). `#.` in text read with `read` and the like is
+  evaluated only once it is `true`. `#.` in the program's own source is always evaluated. To read data
+  only, there is `read-data`, which uses neither `#.` nor reader macros.
 - `eval` type-checks the given expression before evaluating it, and returns a `Result`. Forward
   references are not possible, just as in source code.
 - There is no `eval-when`.

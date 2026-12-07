@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/http.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
+<!-- translated-from: docs/ja/reference/functions/http.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # HTTP
 
 Typy i funkcje `std::http`: klient i serwer HTTP/1.1. `https` działa przez TLS (`tls-connect` w [Sieci](network.md)).
@@ -34,7 +34,7 @@ Keep-alive, HTTP/2 i kompresja (`Content-Encoding`) nie są obsługiwane.
 |---|---|
 | `Request` | Żądanie. Pola to `method`, `target` (ścieżka i zapytanie), `headers` (`Vector<#{string string}>`, w kolejności zapisu) i `body` (`Vector<int>`) |
 | `Response` | Odpowiedź. Pola to `status` (`int`), `reason`, `headers` i `body` (`Vector<int>`) |
-| `HttpError` | `Err`, gdy wymiana się nie uda (brak połączenia, druga strona wysłała coś, co nie jest HTTP, za dużo przekierowań). Implementuje `Error` |
+| `HttpError` | `Err` wymiany, która się nie powiodła (brak połączenia, druga strona wysłała coś, co nie jest HTTP, za dużo przekierowań, żądanie, którego nie da się wysłać). Implementuje `Error` |
 
 Treść to bajty, a `Content-Length` to ich liczba. Aby czytać ją jako napis, użyj `text`; jako JSON — `body-json`.
 
@@ -60,6 +60,14 @@ Przekierowanie (301, 302, 303, 307, 308) jest śledzone do jego `Location`. Po 3
 żądanie to `GET` bez treści (jak w przeglądarkach). 307 i 308 kontynuują z tą samą metodą i treścią. `Location` może
 być adresem URL, ścieżką na tym samym serwerze (`/new`) lub ścieżką względną wobec bieżącej (`b`).
 
+Gdy pochodzenie (schemat, host, port) celu przekierowania różni się od pierwotnego, nagłówki
+`Authorization`, `Cookie` i `Proxy-Authorization` są usuwane przed kontynuacją. Przekierowanie z `https` na
+`http` nie jest wykonywane: jest to `Err`.
+
+Metoda, która nie jest tokenem, nazwa nagłówka, która nie jest tokenem, lub znak sterujący (na przykład
+koniec wiersza) w wartości nagłówka albo w ścieżce `url` powodują zwrócenie `Err` bez wysłania czegokolwiek.
+Koniec wiersza w wartości nie może dopisać nagłówków ani żądań.
+
 Treść czytana jest według `Content-Length` albo w postaci `Transfer-Encoding: chunked`. W odpowiedzi bez żadnego z nich
 treścią jest wszystko do zamknięcia połączenia. Odpowiedź na `HEAD` oraz 204 i 304 nie mają treści.
 
@@ -67,12 +75,30 @@ treścią jest wszystko do zamknięcia połączenia. Odpowiedź na `HEAD` oraz 2
 
 | Nazwa | Forma | Typ | Opis |
 |---|---|---|---|
-| `http-serve` | `(http-serve host port handler)` | `(string,int,(fn (Request) Response))→HttpError` | Nasłuchuje na `host` i `port` i wywołuje `http-serve-on` |
-| `http-serve-on` | `(http-serve-on l handler)` | `(socket-listener,(fn (Request) Response))→HttpError` | Uruchamia zadanie dla każdego połączenia na nasłuchu `l`, czyta jedno żądanie i odsyła odpowiedź `handler` |
+| `http-serve` | `(http-serve host port handler &key timeout max-header-bytes max-body-bytes)` | `(string,int,(fn (Request) Response),&key f64 int int)→HttpError` | Nasłuchuje na `host` i `port` i wywołuje `http-serve-on` |
+| `http-serve-on` | `(http-serve-on l handler &key timeout max-header-bytes max-body-bytes)` | `(socket-listener,(fn (Request) Response),&key f64 int int)→HttpError` | Uruchamia zadanie dla każdego połączenia na nasłuchu `l`, czyta jedno żądanie i odsyła odpowiedź `handler` |
+
+Słowa kluczowe:
+
+| Słowo kluczowe | Domyślnie | Znaczenie |
+|---|---|---|
+| `:timeout` | `30.0` | Sekundy na nadejście całego żądania i sekundy na wysłanie całej odpowiedzi |
+| `:max-header-bytes` | `65536` | Największa liczba bajtów wiersza żądania i nagłówków razem |
+| `:max-body-bytes` | `10485760` | Największa liczba bajtów treści |
 
 Obie wracają, z przyczyną, tylko gdy `accept` się nie powiedzie (na przykład po zamknięciu nasłuchu przez `close`). Dla
 serwera `https` przekaż nasłuch z `tls-listen` do `http-serve-on`. Na żądanie, które nie jest HTTP, odpowiedź to 400.
 Odpowiedź dostaje `Content-Length` i `Connection: close`.
+
+Żądanie przekraczające limity dostaje odpowiedź bez przekazania go `handler`: 408, jeśli nie nadeszło w
+całości w ciągu `timeout` sekund, 431, jeśli wiersz żądania i nagłówki przekraczają `max-header-bytes`, 413,
+jeśli treść przekracza `max-body-bytes`. `Content-Length` powyżej limitu jest odrzucane od razu; treść
+`chunked` jest liczona podczas czytania. Jeśli odpowiedzi nie da się wysłać w całości w ciągu `timeout`
+sekund, połączenie jest zamykane.
+
+Odpowiedź zwrócona przez `handler`, której nie da się zapisać (znak sterujący we frazie przyczyny lub w
+wartości nagłówka, nazwa nagłówka niebędąca tokenem, status, który nie ma trzech cyfr), nie jest wysyłana;
+klient dostaje 500. Treść nie podaje przyczyny. Pozostałe połączenia działają dalej.
 
 ## 4. Metody `Request` i `Response`
 

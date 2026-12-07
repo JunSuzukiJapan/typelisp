@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/syntax.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
+<!-- translated-from: docs/ja/reference/syntax.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # typelisp 语法参考
 
 typelisp 是一种静态类型的 Lisp，语法采用 S 表达式。内置函数和方法的一览见[内置函数](functions/README.md)，类型一览见
@@ -13,9 +13,13 @@ typelisp 是一种静态类型的 Lisp，语法采用 S 表达式。内置函数
   - `(load ...)` 和 REPL 逐个形式求值，所以可以调用**同一文本中前面定义的函数**（CL 的 `load`）。
   - 模块文件作为一个单元检查，执行由 `use` 它的一方进行，所以 `#.` 能达到的只有标准库和该会话已经执行过的东西。文件自身的
     定义以及它 `use` 的模块的定义都**还没有运行**（与 CL 的 `compile-file` 需要 `eval-when` 相同）。
-  - 程序中的 `read` / `read-from-string` 也会求值 `#.`（与 CL 相同）。
-  - 把 `*read-eval*`（默认 `true`）设为 `false`，`#.` 在任何地方都是读取错误——这是不让作为数据读取的文本执行代码的开关
-    （与 CL 相同）。每次遇到 `#.` 都会读取它，所以 `setf` 从下一个读取的形式开始生效。在 `with-standard-io-syntax` 中为 `true`。
+  - 程序用 `read`、`read-from-string` 等读取的文本中的 `#.`，只有在 `*read-eval*` 为 `true` 时才求值。
+    `*read-eval*` 的默认值是 `false`，所以默认是读取错误（CL 的默认值是 `t`），为的是不让外部来的文本
+    执行代码。每遇到 `#.` 都会读取它，所以 `setf` 从下一个读取的形式起生效。在 `with-standard-io-syntax`
+    中为 `false`。
+  - 程序自身源代码（文件、`load`、REPL）中的 `#.` 无论 `*read-eval*` 如何都会求值。
+  - 只读取数据时请用 `read-data`（[系统](functions/system.md#6-解析与求值
+)）。它既不用 `#.` 也不用读取器宏，不执行任何东西。
 - **布尔值**：`true` / `false`。
 - **整数**：十进制（`42`、`-7`）。可以前置符号 `+`/`-`。十进制以外用 CL 的基数宏 `#b`/`#o`/`#x`/`#NNr` 书写（符号在标记之后，
   `#x-ff`）。CL 中没有 `0x` 前缀，所以不采用——`0xff` 会被读作符号。

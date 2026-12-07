@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # Dành cho lập trình viên Common Lisp
 
 typelisp kế thừa cú pháp của Common Lisp (CL) và nhiều tên hàm của nó, nhưng là một ngôn ngữ có kiểu
@@ -253,6 +253,9 @@ thứ hai của `intern` là đường dẫn module thay cho tên package.
   định dạng giống như trong CL.
 - Đọc từ một chuỗi là `(read "...")`, và đọc từ một stream là `(read-sexpr s)`. Cả hai đều trả về một
   `Result`.
+- Giá trị mặc định của `*read-eval*` là `false` (trong CL là `t`). `#.` trong văn bản đọc bằng `read` và
+  các hàm tương tự chỉ được đánh giá khi nó là `true`. `#.` trong mã nguồn của chính chương trình luôn được
+  đánh giá. Để chỉ đọc dữ liệu có `read-data`, hàm không dùng `#.` hay macro đọc.
 - `eval` kiểm tra kiểu biểu thức được đưa vào trước khi đánh giá, và trả về một `Result`. Không thể
   tham chiếu tiến, giống như trong mã nguồn.
 - Không có `eval-when`.

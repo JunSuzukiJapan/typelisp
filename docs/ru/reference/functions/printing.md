@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/printing.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/reference/functions/printing.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # Печать
 
 `print`/`println`/`format`, функции печати с одним аргументом, красивая печать, `print-object` и переменные,
@@ -371,4 +371,4 @@ CL связывает их через `let`, но `let` в этом языке �
 ```
 
 `with-standard-io-syntax` выполняет тело со всеми управляющими переменными печати в стандартных значениях и
-`*read-eval*`, равным `true`.
+`*read-eval*`, равным `false`.

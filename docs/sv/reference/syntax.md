@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/syntax.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
+<!-- translated-from: docs/ja/reference/syntax.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # Syntaxreferens för typelisp
 
 typelisp är ett statiskt typat Lisp, skrivet med S-uttryck. För listan över inbyggda funktioner och
@@ -18,10 +18,14 @@ och för att läsa felmeddelanden, [errors.md](errors.md).
   - En modulfil kontrolleras som en enhet och körs av den som gör `use` på den, så `#.` når bara
     standardbiblioteket och det sessionen redan har kört. Varken filens egna definitioner eller de i
     modulerna den gör `use` på **har körts än** (precis som CL:s `compile-file` behöver `eval-when`).
-  - `read` / `read-from-string` inuti ett program utvärderar också `#.` (som i CL).
-  - Att sätta `*read-eval*` (standard `true`) till `false` gör `#.` till ett läsfel överallt: en
-    brytare för att hindra text som läses som data från att köra kod (som i CL). Den konsulteras vid varje
-    `#.`, så en `setf` får effekt från nästa form som läses. Inuti `with-standard-io-syntax` är den `true`.
+  - I text som ett program läser med `read`, `read-from-string` och liknande evalueras `#.` bara så länge
+    `*read-eval*` är `true`. Standardvärdet för `*read-eval*` är `false`, så som standard är det ett
+    läsfel (i CL är standardvärdet `t`): text som kommer utifrån får inte köra kod. Det läses vid varje
+    `#.`, så en `setf` gäller från nästa form som läses. Inuti `with-standard-io-syntax` är det `false`.
+  - `#.` i programmets egen källkod (en fil, `load`, REPL:en) evalueras oavsett vad `*read-eval*` säger.
+  - Använd `read-data` ([System](functions/system.md#6-tolkning-och-utvärdering
+)) för att bara läsa data. Det använder varken `#.` eller
+    läsmakron, och kör ingenting.
 - **Booleska värden**: `true` / `false`.
 - **Heltal**: decimala (`42`, `-7`). Ett tecken `+`/`-` får komma först. Andra baser skrivs med CL:s
   basnotation `#b`/`#o`/`#x`/`#NNr` (tecknet kommer efter markören: `#x-ff`). Prefixet `0x` finns inte i

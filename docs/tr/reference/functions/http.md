@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/http.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
+<!-- translated-from: docs/ja/reference/functions/http.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # HTTP
 
 `std::http` türleri ve fonksiyonları: bir HTTP/1.1 istemcisi ve sunucusu. `https`, TLS üzerinden konuşulur
@@ -35,7 +35,7 @@ kapatır. Keep-alive, HTTP/2 ve sıkıştırma (`Content-Encoding`) ele alınmaz
 |---|---|
 | `Request` | Bir istek. Alanları `method`, `target` (yol ve sorgu), `headers` (`Vector<#{string string}>`, yazıldığı sırayla) ve `body` (`Vector<int>`) |
 | `Response` | Bir yanıt. Alanları `status` (`int`), `reason`, `headers` ve `body` (`Vector<int>`) |
-| `HttpError` | Bir alışveriş başarısız olduğunda dönen `Err` (bağlanılamadı, karşı taraf HTTP olmayan bir şey gönderdi, çok fazla yönlendirme). `Error`'u gerçekler |
+| `HttpError` | Başarısız bir alışverişin `Err`'i (bağlantı yok, karşı taraf HTTP olmayan bir şey gönderdi, çok fazla yönlendirme, gönderilemeyen bir istek). `Error`'u uygular |
 
 Gövde bayttır ve `Content-Length` onların sayısıdır. Dize olarak okumak için `text`, JSON olarak okumak için
 `body-json` kullanılır.
@@ -62,6 +62,14 @@ Bir yönlendirme (301, 302, 303, 307, 308) `Location`'una izlenir. 303'ten sonra
 sonra sonraki istek gövdesiz bir `GET`'tir (tarayıcılardaki gibi). 307 ve 308 aynı yöntem ve gövdeyle devam eder.
 `Location` bir URL, aynı sunucuda bir yol (`/new`) ya da geçerli yola göre bir yol (`b`) olabilir.
 
+Yönlendirme hedefinin kökeni (şema, ana bilgisayar, port) asıl kökenden farklıysa `Authorization`, `Cookie` ve
+`Proxy-Authorization` başlıkları çıkarılarak devam edilir. `https`'ten `http`'ye yönlendirme izlenmez: bu bir
+`Err`'dir.
+
+Belirteç olmayan bir yöntem, belirteç olmayan bir başlık adı veya bir başlık değerinde ya da `url`'nin
+yolunda bir denetim karakteri (örneğin satır sonu) varsa hiçbir şey gönderilmeden `Err` döner. Bir değerdeki
+satır sonu başlık ya da istek ekleyemez.
+
 Gövde `Content-Length`'e göre ya da `Transfer-Encoding: chunked` biçiminde okunur. İkisi de olmayan bir yanıtta bağlantı
 kapanana kadarki her şey gövdedir. `HEAD`'e verilen yanıtın ve 204 ile 304'ün gövdesi yoktur.
 
@@ -69,12 +77,29 @@ kapanana kadarki her şey gövdedir. `HEAD`'e verilen yanıtın ve 204 ile 304'�
 
 | Ad | Biçim | Tür | Açıklama |
 |---|---|---|---|
-| `http-serve` | `(http-serve host port handler)` | `(string,int,(fn (Request) Response))→HttpError` | `host` ve `port` üzerinde dinler ve `http-serve-on` çağırır |
-| `http-serve-on` | `(http-serve-on l handler)` | `(socket-listener,(fn (Request) Response))→HttpError` | `l` dinleyicisindeki her bağlantı için bir görev başlatır, bir istek okur ve `handler`'ın yanıtını geri gönderir |
+| `http-serve` | `(http-serve host port handler &key timeout max-header-bytes max-body-bytes)` | `(string,int,(fn (Request) Response),&key f64 int int)→HttpError` | `host` ve `port` üzerinde dinler ve `http-serve-on` çağırır |
+| `http-serve-on` | `(http-serve-on l handler &key timeout max-header-bytes max-body-bytes)` | `(socket-listener,(fn (Request) Response),&key f64 int int)→HttpError` | `l` dinleyicisindeki her bağlantı için bir görev başlatır, bir istek okur ve `handler`'ın yanıtını geri gönderir |
+
+Anahtar sözcükler:
+
+| Anahtar sözcük | Varsayılan | Anlam |
+|---|---|---|
+| `:timeout` | `30.0` | İsteğin tamamen gelmesi için saniye, yanıtın tamamen gönderilmesi için saniye |
+| `:max-header-bytes` | `65536` | İstek satırı ve başlıkların birlikte en fazla bayt sayısı |
+| `:max-body-bytes` | `10485760` | Gövdenin en fazla bayt sayısı |
 
 İkisi de yalnızca `accept` başarısız olduğunda (örneğin dinleyici `close` ile kapatıldıktan sonra) nedeniyle birlikte
 döner. Bir `https` sunucusu için `http-serve-on`'a bir `tls-listen` dinleyicisi verin. HTTP olmayan bir isteğe 400 ile
 yanıt verilir. Yanıta `Content-Length` ve `Connection: close` eklenir.
+
+Sınırları aşan bir istek `handler`'a verilmeden yanıtlanır: `timeout` saniye içinde tamamen gelmediyse 408,
+istek satırı ve başlıklar `max-header-bytes`'ı aşarsa 431, gövde `max-body-bytes`'ı aşarsa 413. Sınırın
+üstündeki bir `Content-Length` hemen reddedilir; `chunked` gövde okunurken sayılır. Yanıt `timeout` saniye
+içinde tamamen gönderilemezse bağlantı kapatılır.
+
+`handler`'ın döndürdüğü, yazılamayan bir yanıt (gerekçe ifadesinde ya da bir başlık değerinde denetim
+karakteri, belirteç olmayan bir başlık adı, üç basamaklı olmayan bir durum) gönderilmez; istemciye 500 ile
+yanıt verilir. Gövde nedenini söylemez. Diğer bağlantılar sürer.
 
 ## 4. `Request` ve `Response` metotları
 

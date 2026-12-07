@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # Para programadores de Common Lisp
 
 typelisp herda a sintaxe do Common Lisp (CL) e muitos dos seus nomes de função, mas é uma linguagem com
@@ -254,6 +254,9 @@ palavras-chave, `keyword`. `(std::symbol::symbol->string :foo)` devolve `"foo"` 
 - O destino de `format` é `false` (devolver uma string), `true` (saída padrão) ou um stream. As diretivas de
   formato são as mesmas do CL.
 - Ler de uma string é `(read "...")`, e ler de um stream é `(read-sexpr s)`. Ambos devolvem um `Result`.
+- O padrão de `*read-eval*` é `false` (em CL, `t`). `#.` em texto lido com `read` e afins só é avaliado
+  quando ele é `true`. `#.` no próprio código-fonte do programa é sempre avaliado. Para ler apenas dados,
+  existe `read-data`, que não usa nem `#.` nem macros de leitura.
 - `eval` verifica os tipos da expressão dada antes de avaliá-la e devolve um `Result`. Referências antecipadas
   não são possíveis, assim como no código-fonte.
 - Não existe `eval-when`.

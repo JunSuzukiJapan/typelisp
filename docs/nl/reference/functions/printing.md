@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/printing.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/reference/functions/printing.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # Afdrukken
 
 `print`/`println`/`format`, de printers met één argument, de pretty printer, `print-object` en de
@@ -387,4 +387,4 @@ CL bindt deze met `let`, maar `let` in deze taal bindt lexicaal, dus gebruik `dl
 ```
 
 `with-standard-io-syntax` voert zijn body uit met alle besturingsvariabelen van de printer op hun
-standaardwaarden en `*read-eval*` op `true`.
+standaardwaarden en `*read-eval*` op `false`.

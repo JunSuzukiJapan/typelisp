@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/printing.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/reference/functions/printing.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # 打印
 
 `print`/`println`/`format`、单参数打印函数、pretty printer、`print-object`，以及控制打印的变量。格式指令一览见
@@ -325,4 +325,4 @@ CL 用 `let` 绑定这些变量，但本语言的 `let` 是词法绑定，所以
 (with-standard-io-syntax (println "~a" x))   ; 全部恢复为标准值再打印
 ```
 
-`with-standard-io-syntax` 把所有打印控制变量设为标准值、把 `*read-eval*` 设为 `true`，然后执行主体。
+`with-standard-io-syntax` 把所有打印控制变量设为标准值、把 `*read-eval*` 设为 `false`，然后执行主体。

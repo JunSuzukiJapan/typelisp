@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # Untuk Pemrogram Common Lisp
 
 typelisp mewarisi sintaks Common Lisp (CL) dan banyak nama fungsinya, tetapi ia adalah bahasa dengan
@@ -261,6 +261,9 @@ Keyword `:foo` ada dan, seperti di CL, dievaluasi menjadi dirinya sendiri dan te
   stream. Direktif format sama seperti di CL.
 - Membaca dari string adalah `(read "...")`, dan membaca dari stream adalah `(read-sexpr s)`. Keduanya
   mengembalikan `Result`.
+- Nilai bawaan `*read-eval*` adalah `false` (di CL `t`). `#.` dalam teks yang dibaca dengan `read` dan
+  sejenisnya baru dievaluasi bila nilainya `true`. `#.` di sumber program itu sendiri selalu dievaluasi.
+  Untuk membaca data saja ada `read-data`, yang tidak memakai `#.` maupun makro pembaca.
 - `eval` memeriksa tipe ekspresi yang diberikan sebelum mengevaluasinya, dan mengembalikan `Result`.
   Rujukan maju tidak dimungkinkan, sama seperti pada kode sumber.
 - Tidak ada `eval-when`.

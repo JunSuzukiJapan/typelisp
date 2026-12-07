@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # Pour les programmeurs Common Lisp
 
 typelisp reprend la syntaxe de Common Lisp (CL) et beaucoup de ses noms de fonctions, mais c'est un langage à
@@ -258,6 +258,9 @@ renvoie `:foo`. Le second argument d'`intern` est un chemin de module à la plac
   directives de format sont les mêmes qu'en CL.
 - On lit depuis une chaîne avec `(read "...")` et depuis un flux avec `(read-sexpr s)`. Les deux renvoient un
   `Result`.
+- `*read-eval*` vaut `false` par défaut (en CL, `t`). `#.` dans un texte lu avec `read` et consorts n'est
+  évalué qu'une fois qu'il vaut `true`. `#.` dans le source même du programme est toujours évalué. Pour ne
+  lire que des données, il y a `read-data`, qui n'utilise ni `#.` ni les macros de lecture.
 - `eval` vérifie les types de l'expression donnée avant de l'évaluer et renvoie un `Result`. Les références
   anticipées sont impossibles, comme dans le code source.
 - Il n'y a pas d'`eval-when`.

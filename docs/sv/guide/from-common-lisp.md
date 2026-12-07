@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # För Common Lisp-programmerare
 
 typelisp ärver syntaxen och många av funktionsnamnen från Common Lisp (CL), men är ett statiskt typat
@@ -257,6 +257,9 @@ Det andra argumentet till `intern` är en modulsökväg i stället för ett pake
   Formatdirektiven är desamma som i CL.
 - Att läsa från en sträng är `(read "...")`, och att läsa från en ström är `(read-sexpr s)`. Båda
   returnerar ett `Result`.
+- Standardvärdet för `*read-eval*` är `false` (i CL `t`). `#.` i text som läses med `read` och liknande
+  evalueras först när det är `true`. `#.` i programmets egen källkod evalueras alltid. För att bara läsa
+  data finns `read-data`, som varken använder `#.` eller läsmakron.
 - `eval` typkontrollerar det givna uttrycket innan det utvärderas och returnerar ett `Result`.
   Framåtreferenser är inte möjliga, precis som i källkod.
 - Det finns inget `eval-when`.

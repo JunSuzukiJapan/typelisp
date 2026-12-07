@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/http.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
+<!-- translated-from: docs/ja/reference/functions/http.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # HTTP
 
 De typen en functies van `std::http`: een HTTP/1.1-client en -server. `https` wordt over TLS gesproken (`tls-connect`
@@ -35,7 +35,7 @@ bij [Netwerk](network.md)). De server start één taak per verbinding.
 |---|---|
 | `Request` | Een verzoek. De velden zijn `method`, `target` (pad en query), `headers` (`Vector<#{string string}>`, in geschreven volgorde) en `body` (`Vector<int>`) |
 | `Response` | Een antwoord. De velden zijn `status` (`int`), `reason`, `headers` en `body` (`Vector<int>`) |
-| `HttpError` | De `Err` wanneer een uitwisseling mislukt (geen verbinding, de andere kant stuurde iets dat geen HTTP is, te veel omleidingen). Implementeert `Error` |
+| `HttpError` | De `Err` van een mislukte uitwisseling (geen verbinding, de andere kant stuurde iets dat geen HTTP is, te veel omleidingen, een verzoek dat niet verstuurd kan worden). Implementeert `Error` |
 
 Een body bestaat uit bytes, en `Content-Length` is hun aantal. Om hem als string te lezen gebruik je `text`; als JSON,
 `body-json`.
@@ -62,6 +62,14 @@ Een omleiding (301, 302, 303, 307, 308) wordt naar haar `Location` gevolgd. Na e
 `POST`, is het volgende verzoek een `GET` zonder body (zoals browsers doen). 307 en 308 gaan door met dezelfde methode en
 body. `Location` kan een URL zijn, een pad op dezelfde server (`/new`) of een pad relatief aan het huidige (`b`).
 
+Als de oorsprong (schema, host, poort) van het omleidingsdoel verschilt van de oorspronkelijke, worden de
+headers `Authorization`, `Cookie` en `Proxy-Authorization` weggelaten voordat het verder gaat. Een omleiding
+van `https` naar `http` wordt niet gevolgd: die is een `Err`.
+
+Een methode die geen token is, een headernaam die geen token is, of een stuurteken (bijvoorbeeld een
+regeleinde) in een headerwaarde of in het pad van `url` laat het `Err` teruggeven zonder iets te versturen.
+Een regeleinde in een waarde kan geen headers of verzoeken toevoegen.
+
 Een body wordt gelezen volgens `Content-Length` of in de vorm `Transfer-Encoding: chunked`. Bij een antwoord met geen
 van beide is alles tot het sluiten van de verbinding de body. Het antwoord op `HEAD`, en 204 en 304, hebben geen body.
 
@@ -69,12 +77,30 @@ van beide is alles tot het sluiten van de verbinding de body. Het antwoord op `H
 
 | Naam | Vorm | Type | Beschrijving |
 |---|---|---|---|
-| `http-serve` | `(http-serve host port handler)` | `(string,int,(fn (Request) Response))→HttpError` | Luistert op `host` en `port` en roept `http-serve-on` aan |
-| `http-serve-on` | `(http-serve-on l handler)` | `(socket-listener,(fn (Request) Response))→HttpError` | Start voor elke verbinding op de luisteraar `l` een taak, leest één verzoek en stuurt het antwoord van `handler` terug |
+| `http-serve` | `(http-serve host port handler &key timeout max-header-bytes max-body-bytes)` | `(string,int,(fn (Request) Response),&key f64 int int)→HttpError` | Luistert op `host` en `port` en roept `http-serve-on` aan |
+| `http-serve-on` | `(http-serve-on l handler &key timeout max-header-bytes max-body-bytes)` | `(socket-listener,(fn (Request) Response),&key f64 int int)→HttpError` | Start voor elke verbinding op de luisteraar `l` een taak, leest één verzoek en stuurt het antwoord van `handler` terug |
+
+Trefwoorden:
+
+| Sleutelwoord | Standaard | Betekenis |
+|---|---|---|
+| `:timeout` | `30.0` | Seconden tot het verzoek volledig binnen is, en seconden tot het antwoord volledig verstuurd is |
+| `:max-header-bytes` | `65536` | Hoogste aantal bytes van de verzoekregel en de headers samen |
+| `:max-body-bytes` | `10485760` | Hoogste aantal bytes van de body |
 
 Beide keren alleen terug, met de reden, wanneer `accept` mislukt (bijvoorbeeld nadat de luisteraar met `close` is
 gesloten). Voor een `https`-server geef je een luisteraar van `tls-listen` aan `http-serve-on`. Een verzoek dat geen HTTP
 is, krijgt 400. Een antwoord krijgt `Content-Length` en `Connection: close`.
+
+Een verzoek boven de grenzen wordt beantwoord zonder het aan `handler` te geven: 408 als het niet binnen
+`timeout` seconden volledig binnen is, 431 als de verzoekregel en de headers `max-header-bytes` overschrijden,
+413 als de body `max-body-bytes` overschrijdt. Een `Content-Length` boven de grens wordt meteen geweigerd; een
+`chunked` body wordt tijdens het lezen geteld. Als het antwoord niet binnen `timeout` seconden volledig
+verstuurd kan worden, wordt de verbinding gesloten.
+
+Een antwoord van `handler` dat niet geschreven kan worden (een stuurteken in de reden of in een headerwaarde,
+een headernaam die geen token is, een status die geen drie cijfers heeft) wordt niet verstuurd; de client
+krijgt 500. De body zegt niet waarom. Andere verbindingen gaan door.
 
 ## 4. Methoden van `Request` en `Response`
 

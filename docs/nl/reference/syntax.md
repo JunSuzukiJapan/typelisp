@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/syntax.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
+<!-- translated-from: docs/ja/reference/syntax.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # typelisp-syntaxisreferentie
 
 typelisp is een statisch getypeerde Lisp, geschreven in S-expressies. Voor de lijst met ingebouwde
@@ -19,11 +19,16 @@ functies en methoden zie [Ingebouwde functies](functions/README.md); voor de lij
     `#.` kan alleen de standaardbibliotheek bereiken en wat de sessie al heeft uitgevoerd. Noch de eigen
     definities van het bestand, noch die van de modules die het met `use` gebruikt, **zijn al uitgevoerd**
     (net zoals `compile-file` van CL `eval-when` nodig heeft).
-  - `read` / `read-from-string` binnen een programma evalueren `#.` ook (zoals in CL).
-  - `*read-eval*` (standaard `true`) op `false` zetten maakt `#.` overal een leesfout: een schakelaar om
-    te voorkomen dat als data gelezen tekst code uitvoert (zoals in CL). Hij wordt bij elke `#.`
-    geraadpleegd, dus een `setf` werkt vanaf de volgende gelezen vorm. Binnen
-    `with-standard-io-syntax` is hij `true`.
+  - In tekst die een programma leest met `read`, `read-from-string` en dergelijke wordt `#.` alleen
+    geëvalueerd zolang `*read-eval*` `true` is. De standaardwaarde van `*read-eval*` is `false`, dus
+    standaard is het een leesfout (in CL is de standaard `t`): tekst die van buiten komt voert geen code
+    uit. Het wordt bij elke `#.` gelezen, dus een `setf` werkt vanaf de volgende gelezen vorm. Binnen
+    `with-standard-io-syntax` is het `false`.
+  - `#.` in de eigen broncode van het programma (een bestand, `load`, de REPL) wordt geëvalueerd, wat
+    `*read-eval*` ook zegt.
+  - Gebruik `read-data` ([Systeem](functions/system.md#6-parsen-en-evalueren
+)) om alleen gegevens te lezen. Het gebruikt `#.` noch
+    leesmacro's, en voert niets uit.
 - **Booleans**: `true` / `false`.
 - **Gehele getallen**: decimaal (`42`, `-7`). Er mag eerst een teken `+`/`-` komen. Andere grondtallen
   worden geschreven met de radixsyntaxis van CL `#b`/`#o`/`#x`/`#NNr` (het teken komt na de markering:

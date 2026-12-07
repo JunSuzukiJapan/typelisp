@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/http.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
+<!-- translated-from: docs/ja/reference/functions/http.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # HTTP
 
 Các kiểu và hàm của `std::http`: một máy khách và máy chủ HTTP/1.1. `https` chạy trên TLS (`tls-connect` trong
@@ -35,7 +35,7 @@ Máy chủ khởi một tác vụ cho mỗi kết nối.
 |---|---|
 | `Request` | Một yêu cầu. Các trường là `method`, `target` (đường dẫn và truy vấn), `headers` (`Vector<#{string string}>`, theo thứ tự đã viết) và `body` (`Vector<int>`) |
 | `Response` | Một phản hồi. Các trường là `status` (`int`), `reason`, `headers` và `body` (`Vector<int>`) |
-| `HttpError` | `Err` khi một lần trao đổi thất bại (không kết nối được, phía bên kia gửi thứ không phải HTTP, quá nhiều chuyển hướng). Hiện thực `Error` |
+| `HttpError` | `Err` của một lần trao đổi thất bại (không kết nối được, phía bên kia gửi thứ không phải HTTP, quá nhiều lần chuyển hướng, một yêu cầu không gửi được). Hiện thực `Error` |
 
 Thân là các byte, và `Content-Length` là số byte đó. Để đọc nó thành chuỗi, dùng `text`; thành JSON, dùng `body-json`.
 
@@ -61,6 +61,14 @@ Một chuyển hướng (301, 302, 303, 307, 308) được theo tới `Location`
 yêu cầu tiếp theo là `GET` không thân (như trình duyệt). 307 và 308 tiếp tục với cùng phương thức và thân. `Location` có
 thể là một URL, một đường dẫn trên cùng máy chủ (`/new`) hoặc đường dẫn tương đối với đường dẫn hiện tại (`b`).
 
+Khi nguồn gốc (scheme, host, cổng) của đích chuyển hướng khác nguồn gốc ban đầu, các header `Authorization`,
+`Cookie` và `Proxy-Authorization` bị bỏ đi trước khi tiếp tục. Chuyển hướng từ `https` sang `http` không được
+đi theo: đó là `Err`.
+
+Phương thức không phải token, tên header không phải token, hoặc ký tự điều khiển (ví dụ xuống dòng) trong giá
+trị header hay trong đường dẫn của `url` làm hàm trả về `Err` mà không gửi gì. Ký tự xuống dòng trong một giá
+trị không thể thêm header hay yêu cầu.
+
 Thân được đọc theo `Content-Length` hoặc ở dạng `Transfer-Encoding: chunked`. Với phản hồi không có cả hai, mọi thứ cho đến
 khi kết nối đóng là thân. Phản hồi cho `HEAD`, và 204 cùng 304, không có thân.
 
@@ -68,12 +76,29 @@ khi kết nối đóng là thân. Phản hồi cho `HEAD`, và 204 cùng 304, kh
 
 | Tên | Dạng | Kiểu | Mô tả |
 |---|---|---|---|
-| `http-serve` | `(http-serve host port handler)` | `(string,int,(fn (Request) Response))→HttpError` | Lắng nghe trên `host` và `port` rồi `http-serve-on` |
-| `http-serve-on` | `(http-serve-on l handler)` | `(socket-listener,(fn (Request) Response))→HttpError` | Khởi một tác vụ cho mỗi kết nối trên bộ lắng nghe `l`, đọc một yêu cầu và gửi lại phản hồi của `handler` |
+| `http-serve` | `(http-serve host port handler &key timeout max-header-bytes max-body-bytes)` | `(string,int,(fn (Request) Response),&key f64 int int)→HttpError` | Lắng nghe trên `host` và `port` rồi `http-serve-on` |
+| `http-serve-on` | `(http-serve-on l handler &key timeout max-header-bytes max-body-bytes)` | `(socket-listener,(fn (Request) Response),&key f64 int int)→HttpError` | Khởi một tác vụ cho mỗi kết nối trên bộ lắng nghe `l`, đọc một yêu cầu và gửi lại phản hồi của `handler` |
+
+Từ khóa:
+
+| Từ khóa | Mặc định | Ý nghĩa |
+|---|---|---|
+| `:timeout` | `30.0` | Số giây để yêu cầu đến đủ, và số giây để gửi xong phản hồi |
+| `:max-header-bytes` | `65536` | Số byte tối đa của dòng yêu cầu và các header cộng lại |
+| `:max-body-bytes` | `10485760` | Số byte tối đa của thân |
 
 Cả hai chỉ trả về, kèm lý do, khi `accept` thất bại (ví dụ sau khi đóng bộ lắng nghe bằng `close`). Với máy chủ `https`,
 truyền bộ lắng nghe của `tls-listen` cho `http-serve-on`. Yêu cầu không phải HTTP được trả lời 400. Phản hồi được thêm
 `Content-Length` và `Connection: close`.
+
+Yêu cầu vượt giới hạn được trả lời mà không chuyển cho `handler`: 408 nếu không đến đủ trong `timeout`
+giây, 431 nếu dòng yêu cầu và các header vượt `max-header-bytes`, 413 nếu thân vượt `max-body-bytes`.
+`Content-Length` vượt giới hạn bị từ chối ngay; thân `chunked` được đếm trong khi đọc. Nếu không gửi xong phản
+hồi trong `timeout` giây, kết nối bị đóng.
+
+Phản hồi `handler` trả về mà không ghi được (ký tự điều khiển trong cụm lý do hay giá trị header, tên header
+không phải token, mã trạng thái không phải ba chữ số) sẽ không được gửi; máy khách được trả lời 500. Thân không
+nêu lý do. Các kết nối khác vẫn tiếp tục.
 
 ## 4. Các phương thức của `Request` và `Response`
 

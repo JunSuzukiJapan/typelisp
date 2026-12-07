@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/syntax.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
+<!-- translated-from: docs/ja/reference/syntax.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # typelisp Sözdizimi Başvurusu
 
 typelisp, S-ifadelerle yazılan, statik tür denetimli bir Lisp'tir. Yerleşik fonksiyonların ve metotların
@@ -19,11 +19,15 @@ hata mesajlarının okunması için [errors.md](errors.md) belgelerine bakın.
     `#.` yalnızca standart kütüphaneye ve oturumun zaten çalıştırdığı şeylere erişebilir. Ne dosyanın
     kendi tanımları ne de `use` ettiği modüllerin tanımları **henüz çalışmamıştır** (CL'nin
     `compile-file`'ının `eval-when`'e ihtiyaç duyması gibi).
-  - Bir program içindeki `read` / `read-from-string` de `#.`'yı değerlendirir (CL'deki gibi).
-  - `*read-eval*`'i (varsayılan `true`) `false` yapmak, `#.`'yı her yerde bir okuma hatası yapar:
-    veri olarak okunan metnin kod çalıştırmasını engelleyen bir anahtar (CL'deki gibi). Her `#.`'da
-    danışılır; bu yüzden bir `setf`, okunan sonraki formdan itibaren etkili olur.
-    `with-standard-io-syntax` içinde `true`'dur.
+  - Bir programın `read`, `read-from-string` ve benzerleriyle okuduğu metinde `#.` yalnızca `*read-eval*`
+    `true` iken değerlendirilir. `*read-eval*`'in varsayılanı `false` olduğundan varsayılan olarak bir okuma
+    hatasıdır (CL'de varsayılan `t`): dışarıdan gelen metin kod çalıştırmaz. Her `#.`'da okunur; bu yüzden
+    bir `setf` okunan bir sonraki formdan itibaren etkili olur. `with-standard-io-syntax` içinde `false`'tur.
+  - Programın kendi kaynağındaki (bir dosya, `load`, REPL) `#.`, `*read-eval*` ne derse desin
+    değerlendirilir.
+  - Yalnızca veri okumak için `read-data` ([Sistem](functions/system.md#6-ayrıştırma-ve-değerlendirme
+)) kullanın. Ne `#.` ne de okuyucu
+    makrolarını kullanır ve hiçbir şey çalıştırmaz.
 - **Mantıksal değerler**: `true` / `false`.
 - **Tamsayılar**: onluk (`42`, `-7`). Önce bir `+`/`-` işareti gelebilir. Diğer tabanlar CL'nin taban
   sözdizimi `#b`/`#o`/`#x`/`#NNr` ile yazılır (işaret belirteçten sonra gelir: `#x-ff`). `0x` öneki

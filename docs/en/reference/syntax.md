@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/syntax.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
+<!-- translated-from: docs/ja/reference/syntax.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # typelisp Syntax Reference
 
 typelisp is a statically typed Lisp, written in S-expressions. For the list of built-in functions and
@@ -18,10 +18,14 @@ and for reading error messages, [errors.md](errors.md).
   - A module file is checked as a unit and run by whoever `use`s it, so `#.` can reach only the standard
     library and what the session has already run. Neither the file's own definitions nor those of the
     modules it `use`s **have run yet** (just as CL's `compile-file` needs `eval-when`).
-  - `read` / `read-from-string` inside a program evaluate `#.` too (as in CL).
-  - Setting `*read-eval*` (default `true`) to `false` makes `#.` a read error everywhere: a switch to keep
-    text read as data from running code (as in CL). It is consulted at every `#.`, so a `setf` takes
-    effect from the next form read. Inside `with-standard-io-syntax` it is `true`.
+  - In text a program reads with `read`, `read-from-string` and the like, `#.` is evaluated only while
+    `*read-eval*` is `true`. `*read-eval*` defaults to `false`, so by default it is a read error (CL's
+    default is `t`): text that comes from outside does not get to run code. It is consulted at every `#.`,
+    so a `setf` takes effect from the next form read. Inside `with-standard-io-syntax` it is `false`.
+  - `#.` in the program's own source (a file, `load`, the REPL) is evaluated whatever `*read-eval*` says.
+  - To read data only, use `read-data` ([System](functions/system.md#6-parsing-and-evaluation
+)). It uses neither `#.` nor reader
+    macros, and runs nothing.
 - **Booleans**: `true` / `false`.
 - **Integers**: decimal (`42`, `-7`). A sign `+`/`-` may come first. Other bases are written with CL's
   radix syntax `#b`/`#o`/`#x`/`#NNr` (the sign goes after the marker: `#x-ff`). The `0x` prefix is not

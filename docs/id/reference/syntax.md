@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/syntax.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
+<!-- translated-from: docs/ja/reference/syntax.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # Referensi Sintaks typelisp
 
 typelisp adalah Lisp dengan tipe statis, ditulis dalam S-expression. Untuk daftar fungsi bawaan dan
@@ -19,11 +19,15 @@ untuk membaca pesan kesalahan, [errors.md](errors.md).
     `#.` hanya dapat menjangkau pustaka standar dan apa yang sudah dijalankan sesi. Baik definisi
     berkas itu sendiri maupun definisi modul yang di-`use`-nya **belum dijalankan** (sama seperti
     `compile-file` pada CL memerlukan `eval-when`).
-  - `read` / `read-from-string` di dalam program juga mengevaluasi `#.` (seperti di CL).
-  - Menyetel `*read-eval*` (bawaan `true`) ke `false` membuat `#.` menjadi kesalahan pembacaan di
-    mana-mana: sakelar agar teks yang dibaca sebagai data tidak menjalankan kode (seperti di CL). Ia
-    dirujuk pada setiap `#.`, sehingga `setf` berlaku mulai dari bentuk berikutnya yang dibaca. Di
-    dalam `with-standard-io-syntax` nilainya `true`.
+  - Dalam teks yang dibaca program dengan `read`, `read-from-string`, dan sejenisnya, `#.` hanya dievaluasi
+    selama `*read-eval*` bernilai `true`. Nilai bawaan `*read-eval*` adalah `false`, jadi secara bawaan itu
+    galat pembacaan (di CL bawaannya `t`): teks yang datang dari luar tidak menjalankan kode. Nilainya
+    diperiksa pada setiap `#.`, jadi `setf` berlaku mulai bentuk berikutnya yang dibaca. Di dalam
+    `with-standard-io-syntax` nilainya `false`.
+  - `#.` di sumber program itu sendiri (berkas, `load`, REPL) dievaluasi apa pun nilai `*read-eval*`.
+  - Untuk membaca data saja, gunakan `read-data` ([Sistem](functions/system.md#6-parsing-dan-evaluasi
+)). Fungsi ini tidak memakai `#.`
+    maupun makro pembaca, dan tidak menjalankan apa pun.
 - **Boolean**: `true` / `false`.
 - **Bilangan bulat**: desimal (`42`, `-7`). Tanda `+`/`-` boleh di depan. Basis lain ditulis dengan
   sintaks radix CL `#b`/`#o`/`#x`/`#NNr` (tanda ditaruh setelah penanda: `#x-ff`). Awalan `0x` tidak

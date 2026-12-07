@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/system.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
+<!-- translated-from: docs/ja/reference/functions/system.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # เวลา สภาพแวดล้อม และการ implement
 
 ฟังก์ชันสำหรับเวลา การสอบถามสภาพแวดล้อมขณะรัน เครื่องมือของการ implement การแยกวิเคราะห์และ
@@ -201,9 +201,10 @@ determined*) POSIX ไม่มีที่บันทึกชื่อไซ�
 |---|---|---|---|
 | `parse-int` | `(parse-int s &key radix junk-allowed)` | `string→Result<int,ParseIntError>` | `parse-integer` ของ CL ข้ามช่องว่างนำหน้าและตามหลัง (ชุดเดียวกับ `trim`) อ่านเครื่องหมาย `+`/`-` อย่างมากหนึ่งตัว แล้วเป็นหลักในฐาน `radix` (ค่าเริ่มต้น 10, 2 ถึง 36; หลักที่เกิน 10 ใช้ตัวพิมพ์ใหญ่หรือเล็กก็ได้) ไม่มีขีดจำกัดจำนวนหลัก (`int`) อักขระอื่นที่เหลือให้ `Err` เมื่อใช้ `:junk-allowed true` จะหยุดที่ตัวที่ไม่ใช่หลักตัวแรกและเพิกเฉยส่วนที่เหลือ แต่ให้ `Err` หากไม่มีหลักเลยสักตัว (สอดคล้องกับ `nil` ของ CL) ไม่คืนค่าที่สองของ CL (ตำแหน่งที่การอ่านจบ) `radix` ที่เกินช่วงจะ panic (เป็นความผิดพลาดของผู้เรียก ไม่ใช่ของข้อความ) |
 | `parse-float` | `(parse-float s)` | `string→Result<f64,ParseFloatError>` | จำนวนทศนิยม รับ `inf`/`nan` ด้วย |
-| `read` | `(read s)` | `string→Result<Option<Sexpr>,ReadError>` | อ่านหนึ่ง `Sexpr` จาก `s` (ด้วยตัวอ่านเดียวกับที่อ่านซอร์สโค้ด) วงเล็บไม่สมดุล สตริงที่ไม่ปิด และทำนองเดียวกันให้ `Err` การอ่านจากสตรีมคือ `read-sexpr` ([สตรีม](streams-files.md#6-ฟังก์ชัน-generic-และการดำเนินการกับไฟล์)) |
+| `read` | `(read s)` | `string→Result<Option<Sexpr>,ReadError>` | อ่านหนึ่ง `Sexpr` จาก `s` (ด้วยตัวอ่านเดียวกับที่อ่านซอร์สโค้ด) วงเล็บไม่สมดุล สตริงที่ไม่ปิด และทำนองเดียวกันให้ `Err` การอ่านจากสตรีมคือ `read-sexpr` ([สตรีม](streams-files.md#6-ฟังก์ชัน-generic-และการดำเนินการกับไฟล์)) `#.` จะถูกประเมินค่าเฉพาะเมื่อ `*read-eval*` เป็น `true` โดยค่าเริ่มต้นให้ `Err` |
 | `read-from-string` | `(read-from-string s [start])` | `(string,int)→Result<cons-cell<Option<Sexpr>,int>,ReadError>` | `read` บวก **ตำแหน่งที่การอ่านจบ** `(car r)` คือค่าและ `(cdr r)` คือตำแหน่งของอักขระถัดไปที่จะอ่าน `start` ค่าเริ่มต้นเป็น 0 |
 | `read-from-string-preserving-whitespace` | เหมือนข้างบน | เหมือนข้างบน | เหมือนกัน แต่ไม่ใช้ช่องว่างที่จบ datum ความต่างเห็นได้ในตำแหน่งที่คืน |
+| `read-data` | `(read-data s)` | `string→Result<Option<Sexpr>,ReadError>` | อ่านข้อมูลหนึ่งชิ้นจาก `s` อ่านเฉพาะไวยากรณ์มาตรฐาน ไม่ใช้ทั้ง `#.` และรีดเดอร์มาโคร (ที่ลงทะเบียนด้วย `set-macro-character` และฟังก์ชันทำนองเดียวกัน) `#.` ให้ `Err` ไม่ว่า `*read-eval*` จะเป็นอะไร ไม่รันสิ่งใดเลย จึงใช้สำหรับอ่านข้อความที่มาจากภายนอก อยู่ใน `std::reader`: `(use std::reader::read-data)` |
 | `eval` | `(eval form)` | `Option<Sexpr>→Result<Option<Sexpr>,EvalError>` | ตรวจสอบชนิดของ `form` ตอนรันและประเมินค่า ตาม `eval` ของ CL |
 
 CL คืน **สองค่า** (ค่าและตำแหน่ง) จาก `read-from-string` แต่ภาษานี้ไม่มี
@@ -404,7 +405,7 @@ hover ของ language server (`typl-lsp`) แสดง docstring ด้วย
 | `assert-equal` | `(assert-equal left right)` / `(assert-equal left right msg)` | `(T,T[,string])→()` โดย `T` อิมพลีเมนต์ `Equal` และ `print-object` | ถ้าทั้งสองไม่เท่ากันตาม `equal` จะ panic และพิมพ์ทั้งสองฝั่ง (สองบรรทัด `  left: ...` / ` right: ...`) บรรทัดแรกคือ `assertion failed: <นิพจน์ตามที่เขียน>` เมื่อไม่ระบุข้อความ และคือ `msg` เมื่อระบุ ใช้เป็นหลักภายในฟังก์ชัน `#[test]` ([ไวยากรณ์](../syntax.md)) คือ `assert_eq!` ของ Rust |
 | `warn` | `(warn control args...)` | `(string,...)→()` | เขียนหนึ่งบรรทัดที่นำหน้าด้วย `WARNING: ` ไปยัง `*error-output*` และ **ทำงานต่อ** วิธีรายงานบางอย่างโดยไม่คืน `Result` และไม่จบโปรแกรม |
 | `dlet` | `(dlet ((*var* val)...) body...)` | — | แทนที่โกลบอลเฉพาะระหว่าง `body` และคืนค่าเดิมตอนออก CL เขียนสิ่งนี้เป็น `let` แต่ `let` ในภาษานี้ผูกแบบ lexical เสมอ จึงมีชื่อแยก (บทบาทเดียวกับแมโครชื่อเดียวกันของ Emacs Lisp) คืนค่าเดิมไม่ว่าจะออกจากตัวเนื้อหาด้วยวิธีใด: จบตามปกติ, `throw`, `panic`, `break`/`return` **ไม่ใช่การผูกต่อ task** |
-| `with-standard-io-syntax` | `(with-standard-io-syntax body...)` | — | รัน `body` โดยให้ตัวแปรควบคุมตัวพิมพ์ทุกตัวอยู่ที่ค่ามาตรฐานและ `*read-eval*` เป็น `true` ([การพิมพ์](printing.md#6-การควบคุมปริมาณที่พิมพ์)) |
+| `with-standard-io-syntax` | `(with-standard-io-syntax body...)` | — | รัน `body` โดยให้ตัวแปรควบคุมตัวพิมพ์ทุกตัวอยู่ที่ค่ามาตรฐานและ `*read-eval*` เป็น `false` ([การพิมพ์](printing.md#6-การควบคุมปริมาณที่พิมพ์)) |
 | `exit` | `(exit code)` | `int→!` | จบโพรเซส |
 | `dump` | `(dump path)` | `string→bool` | เขียนสภาพแวดล้อมปัจจุบัน (ข้อมูลชนิดบวกตัวเนื้อหาที่คอมไพล์แล้ว) ลงไฟล์เดียว `typl --image <path>` เริ่มใหม่จากมัน ใช้ได้เฉพาะในอินเทอร์พรีเตอร์ ([เอกสารอ้างอิงไวยากรณ์ 10.1](../syntax.md#101-dump)) |
 

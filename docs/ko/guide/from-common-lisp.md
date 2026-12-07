@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # Common Lisp 사용자를 위해
 
 typelisp는 Common Lisp(CL)의 문법과 많은 함수 이름을 이어받았지만 정적 타입 언어이다. 그래서 CL 코드가 쓴 그대로
@@ -232,6 +232,9 @@ CL과 다른 점은 세 가지다. 요소의 타입이 모두 같아야 한다(`
   `return-from`).
 - `format`의 출력 대상은 `false`(문자열을 반환), `true`(표준 출력), 또는 스트림이다. 서식 지시자는 CL과 같다.
 - 문자열에서 읽기는 `(read "...")`, 스트림에서 읽기는 `(read-sexpr s)`이다. 둘 다 `Result`를 반환한다.
+- `*read-eval*`의 기본값은 `false`입니다(CL은 `t`). `read` 등이 읽는 텍스트의 `#.`는 `true`로 했을 때만
+  평가됩니다. 프로그램 자신의 소스의 `#.`는 항상 평가됩니다. 데이터만 읽으려면 `#.`도 리더 매크로도 쓰지
+  않는 `read-data`가 있습니다.
 - `eval`은 받은 식을 타입 검사한 뒤에 평가하고 `Result`를 반환한다. 소스 코드에서와 마찬가지로 전방 참조는 할 수 없다.
 - `eval-when`은 없다.
 - 함수 이름에 `?`나 `!` 접미사를 쓰지 않는다. 술어는 CL처럼 `-p` / `p`(`zerop`, `sexpr-null`)나 앞에 `is-`를

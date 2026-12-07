@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/http.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
+<!-- translated-from: docs/ja/reference/functions/http.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # HTTP
 
 Die Typen und Funktionen von `std::http`: ein HTTP/1.1-Client und -Server. `https` wird über TLS gesprochen
@@ -35,7 +35,7 @@ Task an (wie bei [Netzwerk](network.md)). Der Server startet eine Task pro Verbi
 |---|---|
 | `Request` | Eine Anfrage. Ihre Felder sind `method`, `target` (Pfad und Query), `headers` (`Vector<#{string string}>`, in geschriebener Reihenfolge) und `body` (`Vector<int>`) |
 | `Response` | Eine Antwort. Ihre Felder sind `status` (`int`), `reason`, `headers` und `body` (`Vector<int>`) |
-| `HttpError` | Das `Err`, wenn ein Austausch fehlschlägt (keine Verbindung, die Gegenseite schickte etwas, das kein HTTP ist, zu viele Weiterleitungen). Implementiert `Error` |
+| `HttpError` | Das `Err` eines fehlgeschlagenen Austauschs (keine Verbindung, die Gegenseite hat etwas geschickt, das kein HTTP ist, zu viele Weiterleitungen, eine Anfrage, die sich nicht senden lässt). Implementiert `Error` |
 
 Ein Body sind Bytes, und `Content-Length` ist ihre Anzahl. Als Zeichenkette liest man ihn mit `text`, als JSON mit
 `body-json`.
@@ -62,6 +62,14 @@ Eine Weiterleitung (301, 302, 303, 307, 308) wird zu ihrem `Location` verfolgt. 
 `POST` folgt ein `GET` ohne Body (wie in Browsern). 307 und 308 setzen mit derselben Methode und demselben Body fort.
 `Location` kann eine URL sein, ein Pfad auf demselben Server (`/new`) oder ein relativer Pfad zum aktuellen (`b`).
 
+Unterscheidet sich der Ursprung (Schema, Host, Port) des Weiterleitungsziels vom ursprünglichen, werden die
+Header `Authorization`, `Cookie` und `Proxy-Authorization` vor dem Weitermachen entfernt. Einer Weiterleitung
+von `https` nach `http` wird nicht gefolgt: sie ist ein `Err`.
+
+Ist die Methode kein Token, ein Header-Name kein Token oder steht ein Steuerzeichen (etwa ein
+Zeilenumbruch) in einem Header-Wert oder im Pfad von `url`, wird nichts gesendet und `Err` zurückgegeben. Ein
+Zeilenumbruch in einem Wert kann keine Header oder Anfragen anhängen.
+
 Ein Body wird nach `Content-Length` oder in der Form `Transfer-Encoding: chunked` gelesen. Bei einer Antwort mit
 keinem von beiden ist alles bis zum Schließen der Verbindung der Body. Antworten auf `HEAD` sowie 204 und 304 haben
 keinen Body.
@@ -70,12 +78,30 @@ keinen Body.
 
 | Name | Form | Typ | Beschreibung |
 |---|---|---|---|
-| `http-serve` | `(http-serve host port handler)` | `(string,int,(fn (Request) Response))→HttpError` | Lauscht auf `host` und `port` und ruft `http-serve-on` auf |
-| `http-serve-on` | `(http-serve-on l handler)` | `(socket-listener,(fn (Request) Response))→HttpError` | Startet für jede Verbindung am Listener `l` eine Task, liest eine Anfrage und sendet die Antwort von `handler` zurück |
+| `http-serve` | `(http-serve host port handler &key timeout max-header-bytes max-body-bytes)` | `(string,int,(fn (Request) Response),&key f64 int int)→HttpError` | Lauscht auf `host` und `port` und ruft `http-serve-on` auf |
+| `http-serve-on` | `(http-serve-on l handler &key timeout max-header-bytes max-body-bytes)` | `(socket-listener,(fn (Request) Response),&key f64 int int)→HttpError` | Startet für jede Verbindung am Listener `l` eine Task, liest eine Anfrage und sendet die Antwort von `handler` zurück |
+
+Schlüsselwörter:
+
+| Schlüsselwort | Standard | Bedeutung |
+|---|---|---|
+| `:timeout` | `30.0` | Sekunden, bis die Anfrage vollständig angekommen ist, und Sekunden, bis die Antwort vollständig gesendet ist |
+| `:max-header-bytes` | `65536` | Höchstzahl der Bytes von Anfragezeile und Headern zusammen |
+| `:max-body-bytes` | `10485760` | Höchstzahl der Bytes des Rumpfs |
 
 Beide kehren nur mit dem Grund zurück, wenn `accept` fehlschlägt (etwa nachdem der Listener mit `close` geschlossen
 wurde). Für einen `https`-Server übergibt man einen `tls-listen`-Listener an `http-serve-on`. Eine Anfrage, die kein
 HTTP ist, wird mit 400 beantwortet. Eine Antwort erhält `Content-Length` und `Connection: close`.
+
+Eine Anfrage über den Grenzen wird beantwortet, ohne sie `handler` zu übergeben: 408, wenn sie nicht
+innerhalb von `timeout` Sekunden vollständig angekommen ist, 431, wenn Anfragezeile und Header
+`max-header-bytes` überschreiten, 413, wenn der Rumpf `max-body-bytes` überschreitet. Eine `Content-Length`
+über der Grenze wird sofort abgelehnt; ein `chunked`-Rumpf wird beim Lesen gezählt. Lässt sich die Antwort
+nicht innerhalb von `timeout` Sekunden vollständig senden, wird die Verbindung geschlossen.
+
+Eine von `handler` zurückgegebene Antwort, die sich nicht schreiben lässt (ein Steuerzeichen im Grundtext
+oder in einem Header-Wert, ein Header-Name, der kein Token ist, ein Status, der nicht dreistellig ist), wird
+nicht gesendet; der Client erhält 500. Der Rumpf nennt den Grund nicht. Andere Verbindungen laufen weiter.
 
 ## 4. Methoden von `Request` und `Response`
 

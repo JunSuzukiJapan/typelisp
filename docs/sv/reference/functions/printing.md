@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/printing.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/reference/functions/printing.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # Utskrift
 
 `print`/`println`/`format`, utskriftsfunktionerna med ett argument, den snygga skrivaren (pretty printer),
@@ -376,4 +376,4 @@ CL binder dessa med `let`, men `let` i det här språket binder lexikalt, så an
 ```
 
 `with-standard-io-syntax` kör sin kropp med alla utskriftskontrollvariabler på sina standardvärden och
-`*read-eval*` satt till `true`.
+`*read-eval*` satt till `false`.

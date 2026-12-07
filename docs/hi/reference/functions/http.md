@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/http.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
+<!-- translated-from: docs/ja/reference/functions/http.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # HTTP
 
 `std::http` के टाइप और फ़ंक्शन: एक HTTP/1.1 क्लाइंट और सर्वर। `https` TLS के ऊपर चलता है ([नेटवर्क](network.md) का
@@ -35,7 +35,7 @@
 |---|---|
 | `Request` | एक अनुरोध। इसके फ़ील्ड `method`, `target` (पथ और क्वेरी), `headers` (`Vector<#{string string}>`, लिखे गए क्रम में) और `body` (`Vector<int>`) हैं |
 | `Response` | एक जवाब। इसके फ़ील्ड `status` (`int`), `reason`, `headers` और `body` (`Vector<int>`) हैं |
-| `HttpError` | वह `Err` जब आदान-प्रदान विफल हो (कनेक्ट नहीं हो सका, दूसरी ओर ने HTTP के अलावा कुछ भेजा, बहुत अधिक रीडायरेक्ट)। `Error` लागू करता है |
+| `HttpError` | विफल हुए आदान-प्रदान का `Err` (कनेक्शन नहीं, दूसरी ओर ने HTTP के अलावा कुछ भेजा, बहुत अधिक रीडायरेक्ट, ऐसा अनुरोध जो भेजा नहीं जा सकता)। `Error` लागू करता है |
 
 बॉडी बाइट है, और `Content-Length` उनकी गिनती है। स्ट्रिंग के रूप में पढ़ने के लिए `text`, JSON के रूप में `body-json`
 का उपयोग करें।
@@ -62,6 +62,14 @@
 अगला अनुरोध बिना बॉडी का `GET` होता है (ब्राउज़रों की तरह)। 307 और 308 उसी मेथड और बॉडी के साथ जारी रहते हैं। `Location`
 एक URL, उसी सर्वर का पथ (`/new`), या मौजूदा पथ के सापेक्ष पथ (`b`) हो सकता है।
 
+जब रीडायरेक्ट के गंतव्य का ओरिजिन (स्कीम, होस्ट, पोर्ट) मूल से अलग हो, तो आगे बढ़ने से पहले हेडर
+`Authorization`, `Cookie` और `Proxy-Authorization` हटा दिए जाते हैं। `https` से `http` पर रीडायरेक्ट का
+पालन नहीं किया जाता: वह `Err` है।
+
+यदि मेथड टोकन न हो, हेडर का नाम टोकन न हो, या हेडर के मान में या `url` के पथ में कोई नियंत्रण वर्ण (जैसे
+नई पंक्ति) हो, तो कुछ भेजे बिना `Err` लौटता है। किसी मान में नई पंक्ति डालकर हेडर या अनुरोध नहीं जोड़े जा
+सकते।
+
 बॉडी उसके `Content-Length` से या `Transfer-Encoding: chunked` रूप में पढ़ी जाती है। जिस जवाब में दोनों में से कोई न हो,
 उसमें कनेक्शन बंद होने तक सब कुछ बॉडी है। `HEAD` के जवाब, और 204 तथा 304 की कोई बॉडी नहीं होती।
 
@@ -69,12 +77,29 @@
 
 | नाम | फ़ॉर्म | टाइप | विवरण |
 |---|---|---|---|
-| `http-serve` | `(http-serve host port handler)` | `(string,int,(fn (Request) Response))→HttpError` | `host` और `port` पर सुनता है और `http-serve-on` करता है |
-| `http-serve-on` | `(http-serve-on l handler)` | `(socket-listener,(fn (Request) Response))→HttpError` | लिसनर `l` के हर कनेक्शन के लिए टास्क शुरू करता है, एक अनुरोध पढ़ता है और `handler` का जवाब लौटाता है |
+| `http-serve` | `(http-serve host port handler &key timeout max-header-bytes max-body-bytes)` | `(string,int,(fn (Request) Response),&key f64 int int)→HttpError` | `host` और `port` पर सुनता है और `http-serve-on` करता है |
+| `http-serve-on` | `(http-serve-on l handler &key timeout max-header-bytes max-body-bytes)` | `(socket-listener,(fn (Request) Response),&key f64 int int)→HttpError` | लिसनर `l` के हर कनेक्शन के लिए टास्क शुरू करता है, एक अनुरोध पढ़ता है और `handler` का जवाब लौटाता है |
+
+कीवर्ड:
+
+| कीवर्ड | डिफ़ॉल्ट | अर्थ |
+|---|---|---|
+| `:timeout` | `30.0` | अनुरोध के पूरा पहुँचने तक के सेकंड, और उत्तर के पूरा भेजे जाने तक के सेकंड |
+| `:max-header-bytes` | `65536` | अनुरोध पंक्ति और हेडर मिलाकर अधिकतम बाइट |
+| `:max-body-bytes` | `10485760` | बॉडी के अधिकतम बाइट |
 
 दोनों सिर्फ़ तब, कारण के साथ, लौटते हैं जब `accept` विफल हो (जैसे लिसनर को `close` करने के बाद)। `https` सर्वर के लिए
 `http-serve-on` को `tls-listen` का लिसनर दें। जो अनुरोध HTTP नहीं है उसका जवाब 400 है। जवाब में `Content-Length` और
 `Connection: close` जुड़ते हैं।
+
+सीमा से बाहर के अनुरोध का उत्तर `handler` को दिए बिना दिया जाता है: `timeout` सेकंड में पूरा न पहुँचे तो 408,
+अनुरोध पंक्ति और हेडर `max-header-bytes` से अधिक हों तो 431, बॉडी `max-body-bytes` से अधिक हो तो 413। सीमा
+से अधिक `Content-Length` तुरंत अस्वीकार होता है; `chunked` बॉडी पढ़ते समय गिनी जाती है। यदि उत्तर `timeout`
+सेकंड में पूरा न भेजा जा सके, तो कनेक्शन बंद कर दिया जाता है।
+
+`handler` द्वारा लौटाया गया उत्तर जो लिखा न जा सके (कारण वाक्यांश या हेडर के मान में नियंत्रण वर्ण, टोकन न
+होने वाला हेडर नाम, तीन अंकों का न होने वाला स्टेटस) भेजा नहीं जाता; क्लाइंट को 500 से उत्तर दिया जाता है।
+बॉडी कारण नहीं बताती। अन्य कनेक्शन चलते रहते हैं।
 
 ## 4. `Request` और `Response` के मेथड
 

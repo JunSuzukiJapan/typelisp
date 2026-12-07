@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/system.md @ 861b15c8e92ddab0354983b44d8c96362879d033 -->
+<!-- translated-from: docs/ja/reference/functions/system.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # Zaman, Ortam ve Gerçekleştirim
 
 Zaman, çalışma zamanı ortamı hakkındaki sorgular, gerçekleştirim araçları, metin ayrıştırma ve
@@ -203,9 +203,10 @@ başına somut türlerdir ([Hata türleri](option-result.md#3-hata-türleri-ve-e
 |---|---|---|---|
 | `parse-int` | `(parse-int s &key radix junk-allowed)` | `string→Result<int,ParseIntError>` | CL'nin `parse-integer`'ı. Baştaki ve sondaki boşlukları atlar (`trim` ile aynı küme), en çok bir `+`/`-` işareti, sonra `radix` tabanında (varsayılan 10, 2 ile 36; 10'un üzerindeki basamaklar iki harf büyüklüğünde de) basamakları okur. Basamak sayısına sınır yoktur (`int`). Artakalan diğer karakterler `Err` verir. `:junk-allowed true` ile ilk basamak olmayan karakterde durur ve geri kalanı yok sayar, ancak tek bir basamak bile yoksa `Err` verir (CL'nin `nil`'ine karşılık gelir). CL'nin ikinci değerini (okumanın bittiği konum) döndürmez. Aralık dışı bir `radix` panic olur (metindeki değil, çağıranın hatası) |
 | `parse-float` | `(parse-float s)` | `string→Result<f64,ParseFloatError>` | Bir kayan noktalı sayı. `inf`/`nan` de kabul eder |
-| `read` | `(read s)` | `string→Result<Option<Sexpr>,ReadError>` | `s`'den bir `Sexpr` okur (kaynak kodu okuyanla aynı okuyucuyla). Dengesiz parantezler, sonlandırılmamış string'ler vb. `Err` verir. Bir akıştan okumak `read-sexpr`'dir ([Akışlar](streams-files.md#6-jenerik-fonksiyonlar-ve-dosya-işlemleri)) |
+| `read` | `(read s)` | `string→Result<Option<Sexpr>,ReadError>` | `s`'den bir `Sexpr` okur (kaynak kodu okuyanla aynı okuyucuyla). Dengesiz parantezler, sonlandırılmamış string'ler vb. `Err` verir. Bir akıştan okumak `read-sexpr`'dir ([Akışlar](streams-files.md#6-jenerik-fonksiyonlar-ve-dosya-işlemleri)). `#.` yalnızca `*read-eval*` `true` iken değerlendirilir; varsayılan olarak `Err` verir. |
 | `read-from-string` | `(read-from-string s [start])` | `(string,int)→Result<cons-cell<Option<Sexpr>,int>,ReadError>` | `read` artı **okumanın bittiği konum**. `(car r)` değer, `(cdr r)` okunacak sonraki karakterin konumudur. `start` varsayılan olarak 0'dır |
 | `read-from-string-preserving-whitespace` | Yukarıdakiyle aynı | Yukarıdakiyle aynı | Aynısı, ancak veriyi bitiren boşluğu tüketmez. Fark döndürülen konumda görünür |
+| `read-data` | `(read-data s)` | `string→Result<Option<Sexpr>,ReadError>` | `s`'den bir veri okur. Yalnızca standart sözdizimini okur: ne `#.` ne de okuyucu makroları (`set-macro-character` ve benzerleriyle kaydedilenler) kullanılır. `#.`, `*read-eval*` ne derse desin `Err` verir. Hiçbir şey çalıştırmaz; dışarıdan gelen metni okumak için kullanılacak işlev budur. `std::reader` içindedir: `(use std::reader::read-data)` |
 | `eval` | `(eval form)` | `Option<Sexpr>→Result<Option<Sexpr>,EvalError>` | `form`'un türlerini çalışma zamanında denetler ve değerlendirir. CL'nin `eval`'ini izler |
 
 CL, `read-from-string`'ten **iki değer** (değer ve konum) döndürür, ancak bu dilde çoklu değerler
@@ -416,7 +417,7 @@ kalmaz: derlenen şey gövdenin açılmış biçimidir.
 | `assert-equal` | `(assert-equal left right)` / `(assert-equal left right msg)` | `(T,T[,string])→()`; `T`, `Equal` ve `print-object`'i uygular | İkisi `equal`'a göre eşit değilse iki tarafı da yazdırarak panic yapar (iki satır, `  left: ...` / ` right: ...`). İlk satır mesaj yoksa `assertion failed: <yazıldığı haliyle ifade>`, varsa `msg`'dir. Esas olarak `#[test]` fonksiyonlarının içinde kullanılır ([Sözdizimi](../syntax.md)). Rust'ın `assert_eq!`'i |
 | `warn` | `(warn control args...)` | `(string,...)→()` | `*error-output*`'a `WARNING: ` önekli bir satır yazar ve **devam eder**. Bir `Result` döndürmeden ve programı bitirmeden bir şeyi bildirmenin yolu |
 | `dlet` | `(dlet ((*var* val)...) body...)` | — | Globalleri yalnızca `body` süresince değiştirir ve çıkışta geri yükler. CL bunu `let` olarak yazar, ancak bu dilde `let` her zaman sözcüksel olarak bağlar; bu yüzden ayrı ad (aynı adlı Emacs Lisp makrosuyla aynı rol). Gövdeden nasıl çıkılırsa çıkılsın geri yükler: normal tamamlanma, `throw`, `panic`, `break`/`return`. **Task başına bir bağlama değildir** |
-| `with-standard-io-syntax` | `(with-standard-io-syntax body...)` | — | `body`'yi her yazıcı denetim değişkeni standart değerinde ve `*read-eval*` `true` olarak ayarlı çalıştırır ([Yazdırma](printing.md#6-ne-kadarının-yazdırılacağını-denetleme)) |
+| `with-standard-io-syntax` | `(with-standard-io-syntax body...)` | — | `body`'yi her yazıcı denetim değişkeni standart değerinde ve `*read-eval*` `false` olarak ayarlı çalıştırır ([Yazdırma](printing.md#6-ne-kadarının-yazdırılacağını-denetleme)) |
 | `exit` | `(exit code)` | `int→!` | Süreci bitirir |
 | `dump` | `(dump path)` | `string→bool` | Geçerli ortamı (tür bilgisi artı derlenmiş gövdeler) tek bir dosyaya yazar. `typl --image <path>` ondan yeniden başlar. Yalnızca yorumlayıcıya özgü ([Sözdizimi Başvurusu 10.1](../syntax.md#101-dumplar)) |
 

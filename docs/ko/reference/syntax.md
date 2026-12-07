@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/syntax.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
+<!-- translated-from: docs/ja/reference/syntax.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # typelisp 문법 레퍼런스
 
 typelisp는 S 식으로 쓰는 정적 타입 Lisp이다. 내장 함수와 메서드의 목록은 [내장 함수](functions/README.md), 타입 목록은
@@ -14,10 +14,14 @@ typelisp는 S 식으로 쓰는 정적 타입 Lisp이다. 내장 함수와 메서
   - 모듈 파일은 하나의 단위로 검사되고 실행은 그것을 `use`하는 쪽이 하므로, `#.`이 닿을 수 있는 것은 표준 라이브러리와
     세션이 이미 실행한 것뿐이다. 파일 자신의 정의도, 그것이 `use`하는 모듈의 정의도 **아직 실행되지 않았다**(CL의
     `compile-file`에 `eval-when`이 필요한 것과 같다).
-  - 프로그램 안의 `read` / `read-from-string`도 `#.`을 평가한다(CL과 같다).
-  - `*read-eval*`(기본값 `true`)을 `false`로 하면 `#.`은 어디서나 읽기 오류가 된다. 데이터로 읽는 텍스트가 코드를 실행하지
-    못하게 하는 스위치이다(CL과 같다). `#.`을 만날 때마다 참조하므로 `setf`는 다음에 읽는 형식부터 효과가 있다.
-    `with-standard-io-syntax` 안에서는 `true`이다.
+  - 프로그램이 `read`, `read-from-string` 등으로 읽는 텍스트의 `#.`는 `*read-eval*`가 `true`일 때만
+    평가한다. `*read-eval*`의 기본값은 `false`이므로 기본으로는 읽기 오류가 된다(CL의 기본값은 `t`).
+    밖에서 온 텍스트가 코드를 실행하지 못하게 하기 위해서다. `#.`마다 읽으므로 `setf`는 다음에 읽는
+    폼부터 효과가 있다. `with-standard-io-syntax` 안에서는 `false`.
+  - 프로그램 자신의 소스(파일, `load`, REPL)의 `#.`는 `*read-eval*`와 관계없이 평가한다.
+  - 데이터만 읽으려면 `read-data`([시스템](functions/system.md#6-해석과-평가
+))를 쓴다. `#.`도 리더 매크로도 쓰지 않으며
+    아무것도 실행하지 않는다.
 - **진리값**: `true` / `false`.
 - **정수**: 10진수(`42`, `-7`). 앞에 부호 `+`/`-`를 붙일 수 있다. 10진수 이외는 CL의 기수 구문 `#b`/`#o`/`#x`/`#NNr`로
   쓴다(부호는 표시 뒤: `#x-ff`). `0x` 접두사는 CL에 없으므로 채택하지 않는다. `0xff`는 심볼로 읽힌다.

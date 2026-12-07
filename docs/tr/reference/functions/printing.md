@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/printing.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/reference/functions/printing.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
 # Yazdırma
 
 `print`/`println`/`format`, tek bağımsız değişkenli yazıcılar, pretty printer, `print-object` ve
@@ -378,4 +378,4 @@ CL bunları `let` ile bağlar, ancak bu dilde `let` sözcüksel olarak bağlar; 
 ```
 
 `with-standard-io-syntax`, gövdesini tüm yazıcı denetim değişkenleri standart değerlerinde ve
-`*read-eval*` `true` olarak ayarlı çalıştırır.
+`*read-eval*` `false` olarak ayarlı çalıştırır.
