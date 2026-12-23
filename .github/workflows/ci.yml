@@ -51,8 +51,7 @@ jobs:
       - uses: ./.github/actions/setup-build
         with:
           rust-version: ${{ env.RUST_VERSION }}
-          # Homebrew has no bottles of QEMU for Intel any more and builds it,
-          # with what it depends on, from source: over an hour, for nothing
+          # On Intel, coreutils and QEMU are built from source, for nothing
           # this job runs.
           run-tests: "false"
       - uses: Swatinem/rust-cache@v2
