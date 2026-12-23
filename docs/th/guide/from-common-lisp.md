@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 808be64f6e3fba0756a64e462bf4ebacdf632ed7 -->
 # สำหรับโปรแกรมเมอร์ Common Lisp
 
 typelisp สืบทอดไวยากรณ์และชื่อฟังก์ชันจำนวนมากของ Common Lisp (CL) แต่เป็นภาษาที่มี
@@ -226,6 +226,32 @@ typelisp ไม่แยกเนมสเปซของฟังก์ชั�
   (describe 1)     ; => "an int"
   (describe "s")   ; => "something"
   ```
+
+- หากต้องการวิธีเขียนที่ใกล้เคียงกับ `defgeneric` / `defmethod` ของ CL สามารถสร้างได้ด้วยแมโคร `def-method` ต่อไปนี้จะขยายเป็น `impl` ของ trait ที่มีชื่อเดียวกับเมทอด
+
+  ```lisp
+  (defmacro def-generic (name params ret)
+    `(deftrait ,name () (defun ,name (self ,@params) ,ret)))
+
+  (defmacro def-method (name params ret &rest body)
+    (match params
+      ((Some (Sexpr::Cons (Sexpr::Cons var (Sexpr::Cons ty _)) more))
+       `(impl ,name ,ty
+          (defun ,name (self ,@more) ,ret
+            (let ((,var self)) ,@body))))
+      (_ (panic "def-method: the first parameter is (name Type)"))))
+
+  (def-generic label ((prefix string)) string)
+  (def-method label ((n int) (prefix string)) string
+    (format false "~a: int ~a" prefix n))
+  (def-method label ((s string) (prefix string)) string
+    (format false "~a: string ~a" prefix s))
+
+  (label 1 "a")     ; => "a: int 1"
+  (label "x" "b")   ; => "b: string x"
+  ```
+
+  `defmethod` เป็นคำสงวน แมโครจึงต้องใช้ชื่ออื่น ละ `def-generic` ไม่ได้ และเมทอดชื่อเดียวกันทั้งหมดต้องใช้ชนิดของพารามิเตอร์ (ยกเว้นตัวแรก) และชนิดค่าที่คืนตามที่ประกาศไว้ที่นั่น ในที่นี้เป้าหมายก็ถูกกำหนดจากชนิดของอาร์กิวเมนต์ตัวแรกเท่านั้นเช่นกัน
 - หากต้องการให้การดำเนินการร่วมกันข้ามชนิด ให้ใช้ trait (`deftrait` / `impl`) สำหรับค่าที่
   ชนิดจริงถูกตัดสินตอนรัน ให้ใช้ชนิด `:dyn Trait`
   ([เอกสารอ้างอิงไวยากรณ์ 3.9](../reference/syntax.md#39-deftrait--impl--trait))

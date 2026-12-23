@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 808be64f6e3fba0756a64e462bf4ebacdf632ed7 -->
 # Common Lisp प्रोग्रामरों के लिए
 
 typelisp, Common Lisp (CL) का सिंटैक्स और उसके कई फ़ंक्शन नाम विरासत में लेता है, लेकिन यह स्टैटिक रूप से टाइप की गई भाषा है। इसी कारण CL कोड हमेशा जस का तस काम नहीं करता। यह गाइड उन जगहों को इकट्ठा करती है जहाँ CL के आदी लोग अक्सर अटकते हैं, साथ में यह भी कि कोड को कैसे दोबारा लिखें।
@@ -198,6 +198,32 @@ CL से तीन अंतर हैं। सभी एलिमेंट �
   (describe 1)     ; => "an int"
   (describe "s")   ; => "something"
   ```
+
+- अगर CL के `defgeneric` / `defmethod` जैसा लिखने का तरीका चाहिए, तो उसे मैक्रो से बनाया जा सकता है। नीचे का `def-method` उसी नाम के trait के `impl` में विस्तारित होता है जो मेथड का नाम है।
+
+  ```lisp
+  (defmacro def-generic (name params ret)
+    `(deftrait ,name () (defun ,name (self ,@params) ,ret)))
+
+  (defmacro def-method (name params ret &rest body)
+    (match params
+      ((Some (Sexpr::Cons (Sexpr::Cons var (Sexpr::Cons ty _)) more))
+       `(impl ,name ,ty
+          (defun ,name (self ,@more) ,ret
+            (let ((,var self)) ,@body))))
+      (_ (panic "def-method: the first parameter is (name Type)"))))
+
+  (def-generic label ((prefix string)) string)
+  (def-method label ((n int) (prefix string)) string
+    (format false "~a: int ~a" prefix n))
+  (def-method label ((s string) (prefix string)) string
+    (format false "~a: string ~a" prefix s))
+
+  (label 1 "a")     ; => "a: int 1"
+  (label "x" "b")   ; => "b: string x"
+  ```
+
+  `defmethod` आरक्षित शब्द है, इसलिए मैक्रो को दूसरा नाम देना होता है। `def-generic` छोड़ा नहीं जा सकता, और एक ही नाम के सभी मेथड वहाँ घोषित पैरामीटर टाइप (पहले पैरामीटर को छोड़कर) और रिटर्न टाइप का उपयोग करते हैं। यहाँ भी लक्ष्य केवल पहले आर्ग्युमेंट के टाइप से तय होता है।
 - टाइपों में साझा ऑपरेशन देने के लिए trait (`deftrait` / `impl`) का उपयोग करें। जिन मानों का ठोस टाइप रन टाइम पर तय होता है, उनके लिए टाइप `:dyn Trait` का उपयोग करें ([सिंटैक्स संदर्भ 3.9](../reference/syntax.md#39-deftrait--impl--trait))।
 
 `defstruct` कैसे भिन्न है:

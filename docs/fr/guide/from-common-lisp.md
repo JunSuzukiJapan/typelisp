@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 808be64f6e3fba0756a64e462bf4ebacdf632ed7 -->
 # Pour les programmeurs Common Lisp
 
 typelisp reprend la syntaxe de Common Lisp (CL) et beaucoup de ses noms de fonctions, mais c'est un langage à
@@ -234,6 +234,32 @@ Il n'y a ni `defclass`, ni `defgeneric`, ni combinaison de méthodes.
   (describe 1)     ; => "an int"
   (describe "s")   ; => "something"
   ```
+
+- Si vous voulez une écriture proche de `defgeneric` / `defmethod` de CL, vous pouvez la construire avec des macros. Le `def-method` ci-dessous s'expanse en un `impl` d'un trait portant le même nom que la méthode.
+
+  ```lisp
+  (defmacro def-generic (name params ret)
+    `(deftrait ,name () (defun ,name (self ,@params) ,ret)))
+
+  (defmacro def-method (name params ret &rest body)
+    (match params
+      ((Some (Sexpr::Cons (Sexpr::Cons var (Sexpr::Cons ty _)) more))
+       `(impl ,name ,ty
+          (defun ,name (self ,@more) ,ret
+            (let ((,var self)) ,@body))))
+      (_ (panic "def-method: the first parameter is (name Type)"))))
+
+  (def-generic label ((prefix string)) string)
+  (def-method label ((n int) (prefix string)) string
+    (format false "~a: int ~a" prefix n))
+  (def-method label ((s string) (prefix string)) string
+    (format false "~a: string ~a" prefix s))
+
+  (label 1 "a")     ; => "a: int 1"
+  (label "x" "b")   ; => "b: string x"
+  ```
+
+  `defmethod` est un mot réservé, la macro doit donc porter un autre nom. `def-generic` ne peut pas être omis, et toutes les méthodes de même nom prennent les types de paramètres (sauf le premier) et le type de retour qui y sont déclarés. Ici aussi, seul le type du premier argument détermine la cible.
 - Pour donner des opérations communes à plusieurs types, utilisez des traits (`deftrait` / `impl`). Pour des
   valeurs dont le type concret n'est connu qu'à l'exécution, utilisez le type `:dyn Trait`
   ([Référence de la syntaxe 3.9](../reference/syntax.md#39-deftrait--impl--traits)).

@@ -15,6 +15,11 @@ inputs:
       Debian/Ubuntu only: the suite apt.llvm.org is asked for (noble, trixie).
       Empty everywhere else.
     default: ""
+  run-tests:
+    description: >
+      macOS only: whether the job runs the test suite or the distribution's
+      checks, which need coreutils and QEMU. "false" leaves both out.
+    default: "true"
 
 runs:
   using: composite
@@ -25,6 +30,8 @@ runs:
     - name: Install LLVM 22 (Homebrew)
       if: runner.os == 'macOS'
       shell: bash
+      env:
+        RUN_TESTS: ${{ inputs.run-tests }}
       run: |
         # A runner's network fails now and then (a DNS lookup, once); three
         # tries, a little apart, before the job does.
@@ -36,7 +43,8 @@ runs:
         for f in $(brew list --formula | grep -E '^llvm(@[0-9]+)?$'); do
           if [ "$f" != llvm@22 ]; then brew uninstall --ignore-dependencies "$f"; fi
         done
-        retry brew install llvm@22 coreutils qemu
+        retry brew install llvm@22
+        if [ "$RUN_TESTS" = true ]; then retry brew install coreutils qemu; fi
 
     - name: Install build dependencies (apt)
       if: runner.os == 'Linux' && inputs.apt-suite != ''

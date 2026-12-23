@@ -228,6 +228,35 @@ CL の `equal` です。自前の型は `(impl Equal 型 ...)` を書くと、�
   (describe "s")   ; => "something"
   ```
 
+- CL の `defgeneric` / `defmethod` に近い書き方がほしければ、マクロで作れます。次の
+  `def-method` は、メソッドと同じ名前のトレイトの `impl` に展開されます。
+
+  ```lisp
+  (defmacro def-generic (name params ret)
+    `(deftrait ,name () (defun ,name (self ,@params) ,ret)))
+
+  (defmacro def-method (name params ret &rest body)
+    (match params
+      ((Some (Sexpr::Cons (Sexpr::Cons var (Sexpr::Cons ty _)) more))
+       `(impl ,name ,ty
+          (defun ,name (self ,@more) ,ret
+            (let ((,var self)) ,@body))))
+      (_ (panic "def-method: the first parameter is (name Type)"))))
+
+  (def-generic label ((prefix string)) string)
+  (def-method label ((n int) (prefix string)) string
+    (format false "~a: int ~a" prefix n))
+  (def-method label ((s string) (prefix string)) string
+    (format false "~a: string ~a" prefix s))
+
+  (label 1 "a")     ; => "a: int 1"
+  (label "x" "b")   ; => "b: string x"
+  ```
+
+  `defmethod` は予約語なので、マクロには別の名前を付けます。`def-generic` は省略できず、
+  同じ名前のメソッドの引数（最初の引数を除く）と戻り値の型は、そこで宣言した形にそろえます。
+  呼び出し先を決めるのは、ここでも最初の引数の型だけです。
+
 - 型をまたいで共通の操作を持たせるときはトレイト（`deftrait` / `impl`）を使います。実行時に
   中身の型が決まる値を扱うときは `:dyn Trait` 型にします
   （[構文リファレンス 3.9](../reference/syntax.md#39-deftrait--impl--トレイト機構)）。

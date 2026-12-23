@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 808be64f6e3fba0756a64e462bf4ebacdf632ed7 -->
 # Per i programmatori Common Lisp
 
 typelisp eredita la sintassi di Common Lisp (CL) e molti dei suoi nomi di funzione, ma è un linguaggio
@@ -235,6 +235,32 @@ Non esistono `defclass`, `defgeneric` né la combinazione dei metodi.
   (describe 1)     ; => "an int"
   (describe "s")   ; => "something"
   ```
+
+- Se vuoi qualcosa di simile a `defgeneric` / `defmethod` di CL, puoi costruirlo con le macro. Il `def-method` seguente si espande in un `impl` di un trait con lo stesso nome del metodo.
+
+  ```lisp
+  (defmacro def-generic (name params ret)
+    `(deftrait ,name () (defun ,name (self ,@params) ,ret)))
+
+  (defmacro def-method (name params ret &rest body)
+    (match params
+      ((Some (Sexpr::Cons (Sexpr::Cons var (Sexpr::Cons ty _)) more))
+       `(impl ,name ,ty
+          (defun ,name (self ,@more) ,ret
+            (let ((,var self)) ,@body))))
+      (_ (panic "def-method: the first parameter is (name Type)"))))
+
+  (def-generic label ((prefix string)) string)
+  (def-method label ((n int) (prefix string)) string
+    (format false "~a: int ~a" prefix n))
+  (def-method label ((s string) (prefix string)) string
+    (format false "~a: string ~a" prefix s))
+
+  (label 1 "a")     ; => "a: int 1"
+  (label "x" "b")   ; => "b: string x"
+  ```
+
+  `defmethod` è una parola riservata, quindi la macro ha bisogno di un altro nome. `def-generic` non si può omettere, e tutti i metodi con lo stesso nome usano i tipi dei parametri (tranne il primo) e il tipo di ritorno dichiarati lì. Anche qui la destinazione è decisa solo dal tipo del primo argomento.
 - Per fornire operazioni comuni a più tipi, usa i trait (`deftrait` / `impl`). Per valori il cui tipo
   concreto è deciso a runtime, usa il tipo `:dyn Trait`
   ([Riferimento della sintassi 3.9](../reference/syntax.md#39-deftrait--impl--trait)).

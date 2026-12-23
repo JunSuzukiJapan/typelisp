@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 808be64f6e3fba0756a64e462bf4ebacdf632ed7 -->
 # 給 Common Lisp 使用者
 
 typelisp 繼承了 Common Lisp（以下簡稱 CL）的語法與許多函式名稱，但它是靜態型別語言。因此 CL 的寫法不一定能直接通過。本指南整理了熟悉
@@ -205,6 +205,32 @@ typelisp 不區分函式與變數的命名空間。函式名稱可以直接作�
   (describe 1)     ; => "an int"
   (describe "s")   ; => "something"
   ```
+
+- 如果想要接近 CL 的 `defgeneric` / `defmethod` 的寫法，可以用巨集來實現。下面的 `def-method` 會展開為與方法同名的 trait 的 `impl`。
+
+  ```lisp
+  (defmacro def-generic (name params ret)
+    `(deftrait ,name () (defun ,name (self ,@params) ,ret)))
+
+  (defmacro def-method (name params ret &rest body)
+    (match params
+      ((Some (Sexpr::Cons (Sexpr::Cons var (Sexpr::Cons ty _)) more))
+       `(impl ,name ,ty
+          (defun ,name (self ,@more) ,ret
+            (let ((,var self)) ,@body))))
+      (_ (panic "def-method: the first parameter is (name Type)"))))
+
+  (def-generic label ((prefix string)) string)
+  (def-method label ((n int) (prefix string)) string
+    (format false "~a: int ~a" prefix n))
+  (def-method label ((s string) (prefix string)) string
+    (format false "~a: string ~a" prefix s))
+
+  (label 1 "a")     ; => "a: int 1"
+  (label "x" "b")   ; => "b: string x"
+  ```
+
+  `defmethod` 是保留字，因此巨集要使用別的名稱。`def-generic` 不能省略，同名方法的參數型別（第一個參數除外）與回傳型別都要與那裡宣告的一致。在這裡，呼叫對象同樣只由第一個引數的型別決定。
 - 要讓不同型別擁有共同的操作，使用 trait（`deftrait` / `impl`）。處理內部型別在執行期才決定的值時，使用 `:dyn Trait` 型別
   （[語法參考 3.9](../reference/syntax.md#39-deftrait--impl--trait-機制)）。
 
