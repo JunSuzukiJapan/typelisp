@@ -44,7 +44,32 @@ runs:
           if [ "$f" != llvm@22 ]; then brew uninstall --ignore-dependencies "$f"; fi
         done
         retry brew install llvm@22
-        if [ "$RUN_TESTS" = true ]; then retry brew install coreutils qemu; fi
+        if [ "$RUN_TESTS" != true ]; then exit 0; fi
+        retry brew install coreutils
+        if [ "$RUNNER_ARCH" = ARM64 ]; then
+          retry brew install qemu
+        else
+          # What scripts/build-qemu.sh, below, needs. The runner image has
+          # them, and `brew install` would build a newer one from source.
+          for f in glib ninja pkgconf; do
+            brew list --formula "$f" >/dev/null 2>&1 || retry brew install "$f"
+          done
+        fi
+
+    # Homebrew has no QEMU built for an Intel Mac: scripts/build-qemu.sh
+    # makes the three programs the tests run, once per version of the script.
+    - name: Restore QEMU (macOS, Intel)
+      if: runner.os == 'macOS' && runner.arch == 'X64' && inputs.run-tests == 'true'
+      uses: actions/cache@v6
+      with:
+        path: ~/qemu
+        key: qemu-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build-qemu.sh') }}
+    - name: Build QEMU (macOS, Intel)
+      if: runner.os == 'macOS' && runner.arch == 'X64' && inputs.run-tests == 'true'
+      shell: bash
+      run: |
+        scripts/build-qemu.sh "$HOME/qemu"
+        echo "$HOME/qemu/bin" >> "$GITHUB_PATH"
 
     - name: Install build dependencies (apt)
       if: runner.os == 'Linux' && inputs.apt-suite != ''
