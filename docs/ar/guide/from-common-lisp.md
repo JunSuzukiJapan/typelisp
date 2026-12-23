@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 808be64f6e3fba0756a64e462bf4ebacdf632ed7 -->
 # لمبرمجي Common Lisp
 
 ترث typelisp صياغة Common Lisp (واختصارًا CL) وكثيرًا من أسماء دواله، لكنها لغة ذات أنواع ساكنة. ولهذا
@@ -225,6 +225,32 @@
   (describe 1)     ; => "an int"
   (describe "s")   ; => "something"
   ```
+
+- إذا أردت كتابة قريبة من `defgeneric` / `defmethod` في CL فيمكنك بناؤها بالماكرو. يتوسع `def-method` التالي إلى `impl` لسمة تحمل اسم التابع نفسه.
+
+  ```lisp
+  (defmacro def-generic (name params ret)
+    `(deftrait ,name () (defun ,name (self ,@params) ,ret)))
+
+  (defmacro def-method (name params ret &rest body)
+    (match params
+      ((Some (Sexpr::Cons (Sexpr::Cons var (Sexpr::Cons ty _)) more))
+       `(impl ,name ,ty
+          (defun ,name (self ,@more) ,ret
+            (let ((,var self)) ,@body))))
+      (_ (panic "def-method: the first parameter is (name Type)"))))
+
+  (def-generic label ((prefix string)) string)
+  (def-method label ((n int) (prefix string)) string
+    (format false "~a: int ~a" prefix n))
+  (def-method label ((s string) (prefix string)) string
+    (format false "~a: string ~a" prefix s))
+
+  (label 1 "a")     ; => "a: int 1"
+  (label "x" "b")   ; => "b: string x"
+  ```
+
+  `defmethod` كلمة محجوزة، لذلك يحتاج الماكرو إلى اسم آخر. ولا يمكن حذف `def-generic`، وتستعمل كل التوابع ذات الاسم نفسه أنواع المعاملات (ما عدا المعامل الأول) ونوع الإرجاع المصرح بها فيه. وهنا أيضًا لا يحدد الهدف إلا نوع الوسيط الأول.
 - ولإعطاء عمليات مشتركة بين الأنواع استخدم السمات (`deftrait` / `impl`). وللقيم التي يتحدد نوعها
   الملموس وقت التشغيل استخدم النوع `:dyn Trait`
   ([مرجع الصياغة 3.9](../reference/syntax.md#39-deftrait--impl--السمات)).

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 808be64f6e3fba0756a64e462bf4ebacdf632ed7 -->
 # Dành cho lập trình viên Common Lisp
 
 typelisp kế thừa cú pháp của Common Lisp (CL) và nhiều tên hàm của nó, nhưng là một ngôn ngữ có kiểu
@@ -229,6 +229,32 @@ Không có `defclass`, `defgeneric` hay kết hợp phương thức.
   (describe 1)     ; => "an int"
   (describe "s")   ; => "something"
   ```
+
+- Nếu muốn cách viết gần với `defgeneric` / `defmethod` của CL, bạn có thể tạo bằng macro. `def-method` dưới đây được khai triển thành `impl` của một trait cùng tên với phương thức.
+
+  ```lisp
+  (defmacro def-generic (name params ret)
+    `(deftrait ,name () (defun ,name (self ,@params) ,ret)))
+
+  (defmacro def-method (name params ret &rest body)
+    (match params
+      ((Some (Sexpr::Cons (Sexpr::Cons var (Sexpr::Cons ty _)) more))
+       `(impl ,name ,ty
+          (defun ,name (self ,@more) ,ret
+            (let ((,var self)) ,@body))))
+      (_ (panic "def-method: the first parameter is (name Type)"))))
+
+  (def-generic label ((prefix string)) string)
+  (def-method label ((n int) (prefix string)) string
+    (format false "~a: int ~a" prefix n))
+  (def-method label ((s string) (prefix string)) string
+    (format false "~a: string ~a" prefix s))
+
+  (label 1 "a")     ; => "a: int 1"
+  (label "x" "b")   ; => "b: string x"
+  ```
+
+  `defmethod` là từ dành riêng, nên macro cần một tên khác. Không thể bỏ `def-generic`, và mọi phương thức cùng tên đều dùng các kiểu tham số (trừ tham số đầu tiên) và kiểu trả về được khai báo ở đó. Ở đây cũng vậy, chỉ kiểu của đối số đầu tiên quyết định đích gọi.
 - Để đưa ra các thao tác chung cho nhiều kiểu, hãy dùng trait (`deftrait` / `impl`). Với các giá trị mà
   kiểu cụ thể được quyết định lúc chạy, hãy dùng kiểu `:dyn Trait`
   ([Tham chiếu cú pháp 3.9](../reference/syntax.md#39-deftrait--impl--trait)).

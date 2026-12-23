@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 808be64f6e3fba0756a64e462bf4ebacdf632ed7 -->
 # Common Lisp 사용자를 위해
 
 typelisp는 Common Lisp(CL)의 문법과 많은 함수 이름을 이어받았지만 정적 타입 언어이다. 그래서 CL 코드가 쓴 그대로
@@ -217,6 +217,32 @@ CL과 다른 점은 세 가지다. 요소의 타입이 모두 같아야 한다(`
   (describe 1)     ; => "an int"
   (describe "s")   ; => "something"
   ```
+
+- CL의 `defgeneric` / `defmethod`에 가까운 표기가 필요하면 매크로로 만들 수 있다. 다음 `def-method`는 메서드와 이름이 같은 트레이트의 `impl`로 전개된다.
+
+  ```lisp
+  (defmacro def-generic (name params ret)
+    `(deftrait ,name () (defun ,name (self ,@params) ,ret)))
+
+  (defmacro def-method (name params ret &rest body)
+    (match params
+      ((Some (Sexpr::Cons (Sexpr::Cons var (Sexpr::Cons ty _)) more))
+       `(impl ,name ,ty
+          (defun ,name (self ,@more) ,ret
+            (let ((,var self)) ,@body))))
+      (_ (panic "def-method: the first parameter is (name Type)"))))
+
+  (def-generic label ((prefix string)) string)
+  (def-method label ((n int) (prefix string)) string
+    (format false "~a: int ~a" prefix n))
+  (def-method label ((s string) (prefix string)) string
+    (format false "~a: string ~a" prefix s))
+
+  (label 1 "a")     ; => "a: int 1"
+  (label "x" "b")   ; => "b: string x"
+  ```
+
+  `defmethod`는 예약어이므로 매크로에는 다른 이름을 붙인다. `def-generic`은 생략할 수 없으며, 이름이 같은 메서드의 매개변수 타입(첫 번째 매개변수 제외)과 반환 타입은 모두 거기서 선언한 형태를 따른다. 여기서도 호출할 대상은 첫 번째 인수의 타입만으로 정해진다.
 - 타입에 공통 연산을 주려면 트레이트(`deftrait` / `impl`)를 쓴다. 구체적인 타입이 실행 중에 정해지는 값에는
   `:dyn Trait` 타입을 쓴다([문법 레퍼런스 3.9](../reference/syntax.md#39-deftrait--impl--트레이트-기구)).
 

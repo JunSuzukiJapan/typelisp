@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 808be64f6e3fba0756a64e462bf4ebacdf632ed7 -->
 # Para programadores de Common Lisp
 
 typelisp hereda la sintaxis de Common Lisp (CL) y muchos de sus nombres de funciones, pero es un lenguaje
@@ -233,6 +233,32 @@ No existen `defclass`, `defgeneric` ni la combinación de métodos.
   (describe 1)     ; => "an int"
   (describe "s")   ; => "something"
   ```
+
+- Si quieres algo parecido a `defgeneric` / `defmethod` de CL, puedes construirlo con macros. El siguiente `def-method` se expande a un `impl` de un trait con el mismo nombre que el método.
+
+  ```lisp
+  (defmacro def-generic (name params ret)
+    `(deftrait ,name () (defun ,name (self ,@params) ,ret)))
+
+  (defmacro def-method (name params ret &rest body)
+    (match params
+      ((Some (Sexpr::Cons (Sexpr::Cons var (Sexpr::Cons ty _)) more))
+       `(impl ,name ,ty
+          (defun ,name (self ,@more) ,ret
+            (let ((,var self)) ,@body))))
+      (_ (panic "def-method: the first parameter is (name Type)"))))
+
+  (def-generic label ((prefix string)) string)
+  (def-method label ((n int) (prefix string)) string
+    (format false "~a: int ~a" prefix n))
+  (def-method label ((s string) (prefix string)) string
+    (format false "~a: string ~a" prefix s))
+
+  (label 1 "a")     ; => "a: int 1"
+  (label "x" "b")   ; => "b: string x"
+  ```
+
+  `defmethod` es una palabra reservada, así que la macro necesita otro nombre. `def-generic` no se puede omitir, y todos los métodos del mismo nombre usan los tipos de parámetros (salvo el primero) y el tipo de retorno declarados ahí. También aquí el destino se decide solo por el tipo del primer argumento.
 - Para dar operaciones comunes a varios tipos, usa traits (`deftrait` / `impl`). Para valores cuyo tipo
   concreto se decide en tiempo de ejecución, usa el tipo `:dyn Trait`
   ([Referencia de sintaxis 3.9](../reference/syntax.md#39-deftrait--impl--traits)).

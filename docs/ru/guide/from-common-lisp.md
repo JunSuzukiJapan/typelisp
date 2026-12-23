@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 808be64f6e3fba0756a64e462bf4ebacdf632ed7 -->
 # Для программистов на Common Lisp
 
 typelisp наследует синтаксис Common Lisp (CL) и многие имена его функций, но это язык со статической типизацией.
@@ -229,6 +229,32 @@ typelisp не разделяет пространства имён функци�
   (describe 1)     ; => "an int"
   (describe "s")   ; => "something"
   ```
+
+- Если нужна запись, близкая к `defgeneric` / `defmethod` из CL, её можно построить на макросах. Приведённый ниже `def-method` раскрывается в `impl` трейта с тем же именем, что и у метода.
+
+  ```lisp
+  (defmacro def-generic (name params ret)
+    `(deftrait ,name () (defun ,name (self ,@params) ,ret)))
+
+  (defmacro def-method (name params ret &rest body)
+    (match params
+      ((Some (Sexpr::Cons (Sexpr::Cons var (Sexpr::Cons ty _)) more))
+       `(impl ,name ,ty
+          (defun ,name (self ,@more) ,ret
+            (let ((,var self)) ,@body))))
+      (_ (panic "def-method: the first parameter is (name Type)"))))
+
+  (def-generic label ((prefix string)) string)
+  (def-method label ((n int) (prefix string)) string
+    (format false "~a: int ~a" prefix n))
+  (def-method label ((s string) (prefix string)) string
+    (format false "~a: string ~a" prefix s))
+
+  (label 1 "a")     ; => "a: int 1"
+  (label "x" "b")   ; => "b: string x"
+  ```
+
+  `defmethod` — зарезервированное слово, поэтому макросу нужно другое имя. `def-generic` нельзя опустить, и у всех методов с одним именем типы параметров (кроме первого) и тип возвращаемого значения такие, как объявлено в нём. Здесь цель тоже определяется только типом первого аргумента.
 - Чтобы дать разным типам общие операции, используйте трейты (`deftrait` / `impl`). Для значений, конкретный тип
   которых определяется во время выполнения, используйте тип `:dyn Trait`
   ([Справочник по синтаксису 3.9](../reference/syntax.md#39-deftrait--impl--трейты)).

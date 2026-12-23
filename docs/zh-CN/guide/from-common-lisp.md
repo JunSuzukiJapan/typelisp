@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 808be64f6e3fba0756a64e462bf4ebacdf632ed7 -->
 # 写给 Common Lisp 用户
 
 typelisp 继承了 Common Lisp（以下简称 CL）的语法和许多函数名，但它是静态类型语言。因此，CL 的写法并不总能直接通过。
@@ -207,6 +207,32 @@ typelisp 不区分函数与变量的命名空间。函数名可以直接作为�
   (describe 1)     ; => "an int"
   (describe "s")   ; => "something"
   ```
+
+- 如果想要接近 CL 的 `defgeneric` / `defmethod` 的写法，可以用宏来实现。下面的 `def-method` 会展开为与方法同名的 trait 的 `impl`。
+
+  ```lisp
+  (defmacro def-generic (name params ret)
+    `(deftrait ,name () (defun ,name (self ,@params) ,ret)))
+
+  (defmacro def-method (name params ret &rest body)
+    (match params
+      ((Some (Sexpr::Cons (Sexpr::Cons var (Sexpr::Cons ty _)) more))
+       `(impl ,name ,ty
+          (defun ,name (self ,@more) ,ret
+            (let ((,var self)) ,@body))))
+      (_ (panic "def-method: the first parameter is (name Type)"))))
+
+  (def-generic label ((prefix string)) string)
+  (def-method label ((n int) (prefix string)) string
+    (format false "~a: int ~a" prefix n))
+  (def-method label ((s string) (prefix string)) string
+    (format false "~a: string ~a" prefix s))
+
+  (label 1 "a")     ; => "a: int 1"
+  (label "x" "b")   ; => "b: string x"
+  ```
+
+  `defmethod` 是保留字，因此宏要使用别的名字。`def-generic` 不能省略，同名方法的参数类型（第一个参数除外）和返回类型都要与那里声明的一致。在这里，调用目标同样只由第一个参数的类型决定。
 - 要让不同类型拥有共同的操作，使用 trait（`deftrait` / `impl`）。处理内部类型在运行时才确定的值时，使用 `:dyn Trait`
   类型（[语法参考 3.9](../reference/syntax.md#39-deftrait--impl--trait-机制)）。
 

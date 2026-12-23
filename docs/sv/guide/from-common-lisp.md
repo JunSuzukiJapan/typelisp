@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 808be64f6e3fba0756a64e462bf4ebacdf632ed7 -->
 # För Common Lisp-programmerare
 
 typelisp ärver syntaxen och många av funktionsnamnen från Common Lisp (CL), men är ett statiskt typat
@@ -233,6 +233,32 @@ Det finns inget `defclass`, `defgeneric` eller metodkombination.
   (describe 1)     ; => "an int"
   (describe "s")   ; => "something"
   ```
+
+- Vill du ha något som liknar CL:s `defgeneric` / `defmethod` kan du bygga det med makron. `def-method` nedan expanderar till en `impl` av ett trait med samma namn som metoden.
+
+  ```lisp
+  (defmacro def-generic (name params ret)
+    `(deftrait ,name () (defun ,name (self ,@params) ,ret)))
+
+  (defmacro def-method (name params ret &rest body)
+    (match params
+      ((Some (Sexpr::Cons (Sexpr::Cons var (Sexpr::Cons ty _)) more))
+       `(impl ,name ,ty
+          (defun ,name (self ,@more) ,ret
+            (let ((,var self)) ,@body))))
+      (_ (panic "def-method: the first parameter is (name Type)"))))
+
+  (def-generic label ((prefix string)) string)
+  (def-method label ((n int) (prefix string)) string
+    (format false "~a: int ~a" prefix n))
+  (def-method label ((s string) (prefix string)) string
+    (format false "~a: string ~a" prefix s))
+
+  (label 1 "a")     ; => "a: int 1"
+  (label "x" "b")   ; => "b: string x"
+  ```
+
+  `defmethod` är ett reserverat ord, så makrot behöver ett annat namn. `def-generic` kan inte utelämnas, och metoder med samma namn har alla de parametertyper (utom för den första parametern) och den returtyp som deklareras där. Även här avgörs målet bara av det första argumentets typ.
 - För att ge operationer gemensamt över typer används traits (`deftrait` / `impl`). För värden vars
   konkreta typ avgörs vid körning används typen `:dyn Trait`
   ([Syntaxreferens 3.9](../reference/syntax.md#39-deftrait--impl--traits)).

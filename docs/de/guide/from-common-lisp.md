@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 808be64f6e3fba0756a64e462bf4ebacdf632ed7 -->
 # Für Common-Lisp-Programmierer
 
 typelisp übernimmt die Syntax von Common Lisp (CL) und viele seiner Funktionsnamen, ist aber eine statisch
@@ -236,6 +236,32 @@ Es gibt kein `defclass`, kein `defgeneric` und keine Methodenkombination.
   (describe 1)     ; => "an int"
   (describe "s")   ; => "something"
   ```
+
+- Wer etwas möchte, das `defgeneric` / `defmethod` aus CL nahekommt, kann es mit Makros bauen. Das folgende `def-method` expandiert zu einem `impl` eines Traits, der genauso heißt wie die Methode.
+
+  ```lisp
+  (defmacro def-generic (name params ret)
+    `(deftrait ,name () (defun ,name (self ,@params) ,ret)))
+
+  (defmacro def-method (name params ret &rest body)
+    (match params
+      ((Some (Sexpr::Cons (Sexpr::Cons var (Sexpr::Cons ty _)) more))
+       `(impl ,name ,ty
+          (defun ,name (self ,@more) ,ret
+            (let ((,var self)) ,@body))))
+      (_ (panic "def-method: the first parameter is (name Type)"))))
+
+  (def-generic label ((prefix string)) string)
+  (def-method label ((n int) (prefix string)) string
+    (format false "~a: int ~a" prefix n))
+  (def-method label ((s string) (prefix string)) string
+    (format false "~a: string ~a" prefix s))
+
+  (label 1 "a")     ; => "a: int 1"
+  (label "x" "b")   ; => "b: string x"
+  ```
+
+  `defmethod` ist ein reserviertes Wort, das Makro braucht also einen anderen Namen. `def-generic` darf nicht weggelassen werden, und gleichnamige Methoden haben alle die dort deklarierten Parametertypen (außer beim ersten Parameter) und den dort deklarierten Rückgabetyp. Auch hier entscheidet nur der Typ des ersten Arguments über das Ziel.
 - Um Typen gemeinsame Operationen zu geben, verwendet man Traits (`deftrait` / `impl`). Für Werte, deren
   konkreter Typ erst zur Laufzeit feststeht, verwendet man den Typ `:dyn Trait`
   ([Syntaxreferenz 3.9](../reference/syntax.md#39-deftrait--impl--traits)).
