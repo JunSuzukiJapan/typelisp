@@ -64,7 +64,7 @@ pub use handles::*;
 /// The (typelisp-hosted) compiler's view of LLVM — `llvm-module`/
 /// `llvm-function`/`llvm-builder`/`llvm-value` instance and static methods.
 /// Same metadata-only pattern as the rest of `eval_builtin_method` (the
-/// types in `typeck::builtins::llvm` carry no `defmethod` body).
+/// types in `typeck::builtins::llvm` carry no method body).
 /// Every arm holds [`crate::compile::COMPILE_LOCK`] for its duration — see
 /// that constant's doc comment for why concurrent access to the one
 /// process-wide LLVM `Context` must never happen — nesting inside the

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/traits.md @ 6271c6d8b68694e1d27dd2e349b08117d2ef2bfb -->
+<!-- translated-from: docs/ja/reference/functions/traits.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Trait Standar
 
 Trait untuk iterasi, perbandingan, aritmetika, serta penambahan dan pengambilan elemen. Trait standar lainnya ada di bab masing-masing:
@@ -14,7 +14,7 @@ di [Tipe](../types.md). Cara mendefinisikan trait ada di
 ```lisp
 (deftrait Iter ()
   (:type Item)
-  (defmethod next (self) Option<Item>))
+  (defun next (self) Option<Item>))
 ```
 
 `Vector<T>`/`HashTable<K,V>`/`Array<T>` mengimplementasikan `Iter` melalui `vector-iter<T>`/
@@ -32,12 +32,12 @@ elemen dapat dibandingkan.
 
 ```lisp
 (deftrait Equal ()
-  (defmethod equal (self (other Self)) bool))                ; wajib diimplementasikan
+  (defun equal (self (other Self)) bool))                ; wajib diimplementasikan
 (deftrait Ord (Equal)                                     ; mewarisi Equal
-  (defmethod < (self (other Self)) bool)                     ; wajib diimplementasikan
-  (defmethod <= (self (other Self)) bool (not (< other self)))
-  (defmethod > (self (other Self)) bool (< other self))
-  (defmethod >= (self (other Self)) bool (not (< self other))))
+  (defun < (self (other Self)) bool)                     ; wajib diimplementasikan
+  (defun <= (self (other Self)) bool (not (< other self)))
+  (defun > (self (other Self)) bool (< other self))
+  (defun >= (self (other Self)) bool (not (< self other))))
 ```
 
 Untuk mengimplementasikan `Equal` tulis `equal`, dan untuk `Ord` cukup `<`. Implementasi bawaan
@@ -79,17 +79,17 @@ Lapisan agar kode generik dapat mensyaratkan "tipe yang dapat dijumlahkan". **Ar
 konkret memakai operator bawaan** ([Bilangan](numbers.md)) dan tidak melalui lapisan ini.
 
 ```lisp
-(deftrait Add () (defmethod + (self (other Self)) Self))
-(deftrait Sub () (defmethod - (self (other Self)) Self))
-(deftrait Mul () (defmethod * (self (other Self)) Self))
-(deftrait Div () (:type Output) (defmethod / (self (other Self)) Output))
-(deftrait Rem () (defmethod rem (self (other Self)) Self))
+(deftrait Add () (defun + (self (other Self)) Self))
+(deftrait Sub () (defun - (self (other Self)) Self))
+(deftrait Mul () (defun * (self (other Self)) Self))
+(deftrait Div () (:type Output) (defun / (self (other Self)) Output))
+(deftrait Rem () (defun rem (self (other Self)) Self))
 (deftrait Bits ()
-  (defmethod logand (self (other Self)) Self)
-  (defmethod logior (self (other Self)) Self)
-  (defmethod logxor (self (other Self)) Self)
-  (defmethod lognot (self) Self)
-  (defmethod ash (self (count int)) Self))                   ; the distance is always int
+  (defun logand (self (other Self)) Self)
+  (defun logior (self (other Self)) Self)
+  (defun logxor (self (other Self)) Self)
+  (defun lognot (self) Self)
+  (defun ash (self (count int)) Self))                   ; the distance is always int
 (deftrait Number (Add Sub Mul Rem Ord))                   ; tanpa metode; gabungan lima
 ```
 
@@ -120,7 +120,7 @@ harus menetapkan setiap tipe terkait). Fungsi generik yang membagi menerima tipe
 ```lisp
 (deftrait Push ()
   (:type Item)
-  (defmethod push (self (x Item)) ()))
+  (defun push (self (x Item)) ()))
 ```
 
 Koleksi yang dapat ditambahi elemen satu per satu. Fungsi generik meminta "tipe yang dapat ditambahi
@@ -154,7 +154,7 @@ Tipe itu juga dapat menjadi objek trait, seperti pada `:dyn Push<int>`.
 ```lisp
 (deftrait Pop ()
   (:type Item)
-  (defmethod pop (self) Option<Item>))
+  (defun pop (self) Option<Item>))
 ```
 
 Koleksi yang elemen terakhir yang ditambahkan `push` dapat diambil kembali darinya. `None` jika

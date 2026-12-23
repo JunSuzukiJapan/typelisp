@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/streams-files.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/reference/functions/streams-files.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # 流与文件
 
 流的 trait 与方法、具体流类型、文件操作、路径名。网络套接字也是流的一员，见[网络](network.md)。
@@ -156,11 +156,11 @@ trait 解析（第 9 章）。
 ```lisp
 (defstruct counter (n i32))
 (impl Stream counter
-  (defmethod open-stream-p (self) bool true)
-  (defmethod close (self) () ()))
+  (defun open-stream-p (self) bool true)
+  (defun close (self) () ()))
 (impl OutputStream counter
   (:type Item char)
-  (defmethod write-item (self (c char)) () (setf self::n (+ self::n 1))))
+  (defun write-item (self (c char)) () (setf self::n (+ self::n 1))))
 (impl CharOutput counter)              ; 其余方法全部使用默认实现
 
 (write-line (make-instance 'counter :n 0) "four")   ; write-line、terpri、fresh-line 都能工作

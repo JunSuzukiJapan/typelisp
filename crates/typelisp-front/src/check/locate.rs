@@ -228,7 +228,7 @@ pub fn hover_text(heap: &Heap, node: Value, def_locs: &DefLocs, docs: &Docs) -> 
     }
 }
 
-/// Every local (`let`/`lambda`/`labels` binding, or a `defun`/`defmethod`/
+/// Every local (`let`/`lambda`/`labels` binding, or a `defun`/
 /// `defmacro`'s own parameter) in lexical scope at `(line, col)` in `file` —
 /// for the LSP's completion (`src/bin/lsp.rs`) to offer alongside
 /// `Checker::completion_candidates`'s module-level names.
@@ -278,7 +278,7 @@ fn scope_walk(heap: &Heap, form: Value, target: Value, scope: &mut Vec<String>) 
     let mark = scope.len();
     let found = match tag.well_known() {
         // `(defun PATH ((SYM R)...) RET-R E...)` — the parameters are in
-        // scope throughout the body. A `defmethod`'s receiver is simply its
+        // scope throughout the body. A method's receiver is simply its
         // first parameter, so it needs no case of its own.
         wk::DEFUN => {
             scope.extend(param_names(heap, form, 1));

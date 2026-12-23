@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Para programadores de Common Lisp
 
 typelisp hereda la sintaxis de Common Lisp (CL) y muchos de sus nombres de funciones, pero es un lenguaje
@@ -208,16 +208,30 @@ lleva otro tipo es un error.
 No existen `defclass`, `defgeneric` ni la combinación de métodos.
 
 - Los tipos de datos se definen con `defstruct` (estructuras) y `defenum` (tipos suma).
-- `defmethod` existe, pero no es una función genérica. Los métodos se agrupan por tipo en un `impl` y se escriben con `defmethod` (la misma forma que el impl inherente de Rust), o se escriben fuera de un `impl` como `(defmethod m ((x Tipo) ...) ...)`. El destino se decide solo por **el tipo estático del primer argumento**; no hay despacho múltiple.
+- No existe `defmethod`. Los métodos se escriben con `defun`, agrupados por tipo en un `impl` (la misma forma que el impl inherente de Rust). El destino se decide solo por **el tipo estático del primer argumento**; no hay despacho múltiple.
 
   ```lisp
   (defstruct point (x i32) (y i32))
 
   (impl point
-    (defmethod new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; método estático
-    (defmethod norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; método
+    (defun new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; método estático
+    (defun norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; método
 
   (norm2 (point::new 3 4))   ; => 25
+  ```
+
+- Un método por defecto especializado en `t`, junto con métodos para clases concretas, se escribe con un trait.
+
+  ```lisp
+  (deftrait Describe ()
+    (defun describe (self) string))
+  (impl Describe int
+    (defun describe (self) string "an int"))
+  (impl<T> Describe T
+    (defun describe (self) string "something"))
+
+  (describe 1)     ; => "an int"
+  (describe "s")   ; => "something"
   ```
 - Para dar operaciones comunes a varios tipos, usa traits (`deftrait` / `impl`). Para valores cuyo tipo
   concreto se decide en tiempo de ejecución, usa el tipo `:dyn Trait`

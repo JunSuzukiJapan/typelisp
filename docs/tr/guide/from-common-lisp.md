@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Common Lisp Programcıları İçin
 
 typelisp, Common Lisp'in (CL) sözdizimini ve fonksiyon adlarının çoğunu devralır, ancak statik tür
@@ -209,16 +209,30 @@ bir hatadır.
 `defclass`, `defgeneric` ya da metot kombinasyonu yoktur.
 
 - Veri türleri `defstruct` (struct'lar) ve `defenum` (toplam türler) ile tanımlanır.
-- `defmethod` vardır ama genel (generic) bir fonksiyon değildir. Metotlar ya her tür için bir `impl` içinde toplanıp `defmethod` ile yazılır (Rust'ın içsel impl'iyle aynı biçim) ya da `impl` dışında `(defmethod m ((x Tür) ...) ...)` biçiminde yazılır. Hedef yalnızca **ilk argümanın statik türüne** göre belirlenir; çoklu gönderim yoktur.
+- `defmethod` yoktur. Metotlar `defun` ile, her tür için bir `impl` içinde toplanarak yazılır (Rust'ın içsel impl'iyle aynı biçim). Hedef yalnızca **ilk argümanın statik türüne** göre belirlenir; çoklu gönderim yoktur.
 
   ```lisp
   (defstruct point (x i32) (y i32))
 
   (impl point
-    (defmethod new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; statik metot
-    (defmethod norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; metot
+    (defun new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; statik metot
+    (defun norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; metot
 
   (norm2 (point::new 3 4))   ; => 25
+  ```
+
+- `t` üzerine özelleştirilmiş varsayılan metot ile belirli sınıfların metotları birlikte bir trait ile yazılır.
+
+  ```lisp
+  (deftrait Describe ()
+    (defun describe (self) string))
+  (impl Describe int
+    (defun describe (self) string "an int"))
+  (impl<T> Describe T
+    (defun describe (self) string "something"))
+
+  (describe 1)     ; => "an int"
+  (describe "s")   ; => "something"
   ```
 - Türler arasında ortak işlemler vermek için trait'leri (`deftrait` / `impl`) kullanın. Somut türü
   çalışma zamanında belirlenen değerler için `:dyn Trait` türünü kullanın

@@ -1,6 +1,6 @@
 //! An inherent `impl`: methods of one type.
 //!
-//! `(impl<T, U> Pair<T, U> (defmethod name<V>? (self param...) Ret body...)...)`.
+//! `(impl<T, U> Pair<T, U> (defun name<V>? (self param...) Ret body...)...)`.
 //! The `<T, U>` after `impl` declares the type parameters the target and the
 //! items use; a name written in the target declares nothing
 //! (`docs/dev/checker-rebuild-plan.md` 7.3). Each method's type parameters
@@ -14,7 +14,7 @@ use crate::{wk, Error, Heap, Loc, Value};
 use typelisp_mem::symbols::member_symbol;
 use typelisp_mem::SymRef;
 
-use super::defmethod::{define_method, receiver_type_path, Method};
+use super::define_method::{define_method, receiver_type_path, Method};
 use super::bounds::parse_where;
 use super::defun::{parse_header, parse_param, split_doc, split_where};
 use super::lambda_list::{name_loc, parse_lambda_list, Written};
@@ -25,7 +25,23 @@ use super::registry::{Definition, Registry};
 use super::scope::TypeScope;
 use super::type_syntax::{parse_type, TypeCx};
 
-const ITEM_SHAPE: &str = "impl: an item is (pub? defmethod name (params...) ReturnType body...), the name `name<T...>` when the method has type parameters of its own";
+/// What an item of an `impl` that is no method is told.
+pub(crate) const METHOD_SHAPE: &str = "impl: a method is written (defun name (params...) ReturnType body...), or (pub defun ...) to make it public";
+
+/// The error for `defmethod`, wherever it is written: Common Lisp's form,
+/// which this language does not have.
+pub(crate) fn no_defmethod() -> Error {
+    Error::TypeError(
+        "defmethod: there is no `defmethod`; a method is a `defun` inside an `impl` — (impl Type (defun name (self (arg Type2)...) ReturnType body...)). \
+         To give several types a method of one name, or a standard library type a new method, define a trait — \
+         (deftrait Trait () (defun name (self) ReturnType)) — and an `impl` for each type — \
+         (impl Trait Type (defun name (self) ReturnType body...)); \
+         (impl<T> Trait T (defun name (self) ReturnType body...)) covers every type without one of its own"
+            .into(),
+    )
+}
+
+const ITEM_SHAPE: &str = "impl: an item is (pub? defun name (params...) ReturnType body...), the name `name<T...>` when the method has type parameters of its own";
 
 /// `(impl ...)` — `parts` without the head — and its core form, unrooted.
 /// `type_names` are what `impl<...>` declares. The caller undoes the
@@ -40,7 +56,7 @@ pub(crate) fn check_impl(
 ) -> Result<Value, Error> {
     let ns = d.site.ns;
     let Some((target, target_at)) = parts.first() else {
-        return Err(Error::TypeError("impl: (impl<T...>? Type (defmethod ...)...)".into()));
+        return Err(Error::TypeError("impl: (impl<T...>? Type (defun ...)...)".into()));
     };
     // `(impl Trait Type ...)` names a type second; an inherent `impl` has an
     // item, a `(:where ...)` or nothing there.
@@ -76,7 +92,7 @@ pub(crate) fn check_impl(
     crate::check::forms::module_form(heap, &owner, &forms)
 }
 
-/// One `(pub? defmethod ...)` item of an `impl` of `owner`, its target
+/// One `(pub? defun ...)` item of an `impl` of `owner`, its target
 /// written `target`: its code, rooted, or `None` when it is generic.
 #[allow(clippy::too_many_arguments)]
 fn check_item(
@@ -99,10 +115,11 @@ fn check_item(
     let [(Value::Symbol(head), _), (header, _), (params, _), (ret, ret_at), body @ ..] = elems else {
         return Err(Error::TypeError(ITEM_SHAPE.into()));
     };
-    if !head.is(wk::DEFMETHOD) {
-        return Err(Error::TypeError(
-            "impl: a method is written (defmethod name (params...) ReturnType body...), or (pub defmethod ...) to make it public".into(),
-        ));
+    if head.is(wk::DEFMETHOD) {
+        return Err(no_defmethod());
+    }
+    if !head.is(wk::DEFUN) {
+        return Err(Error::TypeError(METHOD_SHAPE.into()));
     }
     let (name, own_names) = parse_header(heap, *header)?;
     let ns = d.site.ns;
@@ -144,7 +161,7 @@ fn check_item(
     // One instantiation's method is documented under its code's name.
     let key = inst.as_ref().map_or(method, |args| super::generic::method_specialization(&owner, method, args));
     d.record(reg, Definition::Method(owner, key), doc);
-    let def = Method { owner, method, name, instance, public, home: None, params: list, ret, bounds, inst };
+    let def = Method { owner, method, name, instance, public, params: list, ret, bounds, inst };
     define_method(reg, d, heap, requests, &scope, Some(&target_ty), def, body)
 }
 

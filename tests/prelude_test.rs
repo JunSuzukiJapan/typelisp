@@ -14,7 +14,7 @@ use typelisp::{load_prelude, load_compiler, Checker, Error, EvalError, Heap, Int
 // reloading the prelude from scratch each time — loading it ~100+ times is
 // negligible under a normal `cargo test` but dominates runtime under `cargo
 // miri test` (where each instruction is far more expensive). Reusing state
-// is safe here because `defun`/`defmethod` registration is a plain
+// is safe here because `defun` registration is a plain
 // `HashMap::insert` (last definition wins) and every test that needs a
 // helper function defines it itself in the same source string before using
 // it, so cross-test name reuse (e.g. `f`, `is-a`) never observes a stale

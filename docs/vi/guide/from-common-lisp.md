@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Dành cho lập trình viên Common Lisp
 
 typelisp kế thừa cú pháp của Common Lisp (CL) và nhiều tên hàm của nó, nhưng là một ngôn ngữ có kiểu
@@ -204,16 +204,30 @@ không được đánh giá (`'done`), và một `throw` đến một `catch` c�
 Không có `defclass`, `defgeneric` hay kết hợp phương thức.
 
 - Các kiểu dữ liệu được định nghĩa bằng `defstruct` (struct) và `defenum` (sum type).
-- Có `defmethod`, nhưng nó không phải hàm generic. Phương thức hoặc được gom theo từng kiểu trong một `impl` và viết bằng `defmethod` (cùng dạng với impl cố hữu của Rust), hoặc viết bên ngoài `impl` dưới dạng `(defmethod m ((x Kiểu) ...) ...)`. Đích gọi chỉ được quyết định bởi **kiểu tĩnh của đối số đầu tiên**; không có phân phối đa hình bội.
+- Không có `defmethod`. Phương thức được viết bằng `defun`, gom theo từng kiểu trong một `impl` (cùng dạng với impl cố hữu của Rust). Đích gọi chỉ được quyết định bởi **kiểu tĩnh của đối số đầu tiên**; không có phân phối đa hình bội.
 
   ```lisp
   (defstruct point (x i32) (y i32))
 
   (impl point
-    (defmethod new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; phương thức tĩnh
-    (defmethod norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; phương thức
+    (defun new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; phương thức tĩnh
+    (defun norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; phương thức
 
   (norm2 (point::new 3 4))   ; => 25
+  ```
+
+- Phương thức mặc định chuyên biệt hóa trên `t`, cùng với các phương thức cho từng lớp cụ thể, được viết bằng trait.
+
+  ```lisp
+  (deftrait Describe ()
+    (defun describe (self) string))
+  (impl Describe int
+    (defun describe (self) string "an int"))
+  (impl<T> Describe T
+    (defun describe (self) string "something"))
+
+  (describe 1)     ; => "an int"
+  (describe "s")   ; => "something"
   ```
 - Để đưa ra các thao tác chung cho nhiều kiểu, hãy dùng trait (`deftrait` / `impl`). Với các giá trị mà
   kiểu cụ thể được quyết định lúc chạy, hãy dùng kiểu `:dyn Trait`

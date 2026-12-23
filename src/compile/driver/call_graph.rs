@@ -49,14 +49,14 @@ pub(crate) fn call_graph_edges(interp: &Interp, heap: &Heap, node: &CompileTarge
             // not a method call, so — like the native primitive methods
             // below — they are never a real call target. `Vector::iter`
             // is deliberately excluded from this list: it is a genuine
-            // prelude `defmethod` (`vector-iter::new`) and must be
+            // prelude method (`vector-iter::new`) and must be
             // `compile`d like any other method.
             if path_is_builtin(&key.0, typelisp_mem::wk::VECTOR) && matches!(key.1.name(), "new" | "get" | "set" | "len" | "push" | "pop") {
                 return false;
             }
             // `HashTable<K,V>`'s builtin methods lowered to a `hashtable-op`
             // node (`core_bridge::translate_hashtable_method`) are likewise
-            // never a real call target. The prelude `defmethod`s — `iter`,
+            // never a real call target. The prelude methods — `iter`,
             // and `get`/`set`/`remove`/`maphash`/`size` — are deliberately
             // absent from that list, so they are validated and transitively
             // compiled like any other method.

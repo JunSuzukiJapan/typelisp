@@ -3,7 +3,7 @@
 //! [cl-parity-plan.md](../docs/dev/cl-parity-plan.md) Phase 1a/1b.
 //!
 //! Before this, `i8`/`i16`/`u8`/`u16`/`u32`/`f32` were registered as types a
-//! `defmethod` could name and had no methods at all — not even `+`. They now
+//! an `impl` could name and had no methods at all — not even `+`. They now
 //! carry the same built-in catalog `i32`/`f64` do, the same `Eq`/`Ord` impls,
 //! and the arithmetic traits that let a generic function ask for a type it
 //! can add.

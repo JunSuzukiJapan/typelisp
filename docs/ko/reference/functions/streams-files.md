@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/streams-files.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/reference/functions/streams-files.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # 스트림과 파일
 
 스트림의 트레이트와 메서드, 구체 스트림 타입, 파일 조작, 경로명. 네트워크 소켓도 스트림이며 [네트워크](network.md)에서
@@ -160,11 +160,11 @@ CL은 `(open name :element-type '(unsigned-byte 8))`처럼 **호출**에서 요�
 ```lisp
 (defstruct counter (n i32))
 (impl Stream counter
-  (defmethod open-stream-p (self) bool true)
-  (defmethod close (self) () ()))
+  (defun open-stream-p (self) bool true)
+  (defun close (self) () ()))
 (impl OutputStream counter
   (:type Item char)
-  (defmethod write-item (self (c char)) () (setf self::n (+ self::n 1))))
+  (defun write-item (self (c char)) () (setf self::n (+ self::n 1))))
 (impl CharOutput counter)              ; 남은 메서드는 모두 기본 구현
 
 (write-line (make-instance 'counter :n 0) "four")   ; write-line, terpri, fresh-line이 모두 동작한다

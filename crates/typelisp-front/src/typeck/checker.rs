@@ -60,7 +60,7 @@ pub trait ExpansionEnv {
 }
 
 /// What checking a top-level form produces: a *core top-level form*, one of
-/// `defun`/`defmethod`/`defmacro`/`defvar`/`defstruct`/`defenum`/`module`/
+/// `defun`/`defmacro`/`defvar`/`defstruct`/`defenum`/`module`/
 /// `use`/`load`/`expr` (`tests/core_vocabulary_test.rs` has an example of
 /// each).
 ///
@@ -69,7 +69,7 @@ pub trait ExpansionEnv {
 /// downstream needs a node for a body that must never run.
 pub type TopLevelForm = Value;
 
-/// What happens when a `defun`/`defmethod`/`defmacro`/`defvar`/`defstruct`
+/// What happens when a `defun`/`defmacro`/`defvar`/`defstruct`
 /// reuses a name already defined by *non-builtin* code (the same module, in
 /// the same namespace). Redefining a builtin (`typeck::builtins`) is always an
 /// error, regardless of this setting.

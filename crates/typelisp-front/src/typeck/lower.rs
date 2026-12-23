@@ -12,11 +12,9 @@ use crate::check::repr::Repr;
 use crate::types::{path_is_builtin, prim_type_path, Path, Type};
 use crate::{wk, Error, Heap, Value};
 use typelisp_mem::SymRef;
-use typelisp_mem::symbols::NsId;
 
 use super::generic::Requests;
-use super::every_type::Chosen;
-use super::registry::{every_type_owner, Registry};
+use super::registry::Registry;
 use super::sexpr_value::{encoding, no_encoding, Encoding};
 use super::subst::Subst;
 use super::tree::{Node, Pat, SelectArm, Typed};
@@ -28,8 +26,6 @@ pub(crate) struct Lowering<'a> {
     pub(crate) reg: &'a Registry,
     pub(crate) subst: &'a Subst,
     pub(crate) requests: &'a mut Requests,
-    /// The module the tree was written in, which is what it sees from.
-    pub(crate) here: NsId,
 }
 
 impl Lowering<'_> {
@@ -106,19 +102,6 @@ fn lower_node(heap: &mut Heap, lw: &mut Lowering, t: &Typed) -> Result<Value, Er
             lw.reg.call_form(heap, &path, &lw.settle(&t.ty), &lowered)
         }
         Node::MethodCall { owner, method, instance, targs, args } => {
-            // Every type's method is the receiver's own when its type has one.
-            if *owner == every_type_owner() {
-                let settled: Vec<Type> = targs.iter().map(|ty| lw.settle(ty)).collect();
-                match super::every_type::chosen(lw, *method, &settled)? {
-                    Some(Chosen::Method { owner, code, def, targs }) => {
-                        // A Rust builtin has one entry for every instantiation.
-                        let targs = if def.sig.builtin { Vec::new() } else { targs };
-                        return lower_method_call(heap, lw, &owner, code, true, &targs, args, &t.ty);
-                    }
-                    Some(Chosen::Dyn { trait_path, slot }) => return lower_dyn_call(heap, lw, &trait_path, *method, slot, args, &t.ty),
-                    None => {}
-                }
-            }
             lower_method_call(heap, lw, owner, *method, *instance, targs, args, &t.ty)
         }
         Node::TraitCall { trait_path, method, own, static_self, args } => {
@@ -391,22 +374,6 @@ fn lower_node(heap: &mut Heap, lw: &mut Lowering, t: &Typed) -> Result<Value, Er
             lower(heap, lw, &Typed { node: call, ty: Type::Ptr, loc: None })
         }
         Node::MethodRef { owner, method, targs, params, ret } => {
-            // Every type's method is the receiver's own when its type has one.
-            if *owner == every_type_owner() {
-                let settled: Vec<Type> = targs.iter().map(|ty| lw.settle(ty)).collect();
-                match super::every_type::chosen(lw, *method, &settled)? {
-                    Some(Chosen::Method { owner, code, def, targs }) => {
-                        let targs = match def.sig.builtin && !super::toplevel::builtin_needs_specialization(lw.reg, &owner, def) {
-                            true => Vec::new(),
-                            false => targs,
-                        };
-                        let node = Node::MethodRef { owner, method: code, targs, params: params.clone(), ret: ret.clone() };
-                        return lower_node(heap, lw, &Typed { node, ty: t.ty.clone(), loc: t.loc.clone() });
-                    }
-                    Some(Chosen::Dyn { trait_path, .. }) => return Err(dyn_method_value(*method, &trait_path)),
-                    None => {}
-                }
-            }
             let method = if targs.is_empty() {
                 *method
             } else {
@@ -417,7 +384,8 @@ fn lower_node(heap: &mut Heap, lw: &mut Lowering, t: &Typed) -> Result<Value, Er
             let ret = lw.settle(ret);
             // Called through the value, a builtin still builds its box.
             request_print_object(lw, &ret);
-            lw.reg.methodref_form(heap, owner, method, &params, &ret)
+            let owner = code_owner(lw, owner, targs);
+            lw.reg.methodref_form(heap, &owner, method, &params, &ret)
         }
         Node::FnRef { path, targs, params } => {
             let path = if targs.is_empty() {
@@ -671,14 +639,13 @@ fn request_print_object(lw: &mut Lowering, ty: &Type) {
     }
 }
 
-/// The error for every type's method `method` taken as a value where the
-/// receiver is a `:dyn trait_path`, whose own method of the name is called
-/// through its table and so is no value.
-fn dyn_method_value(method: SymRef, trait_path: &Path) -> Error {
-    Error::TypeError(format!(
-        "`{}` on a `:dyn {}`: the receiver's own `{}` is its trait's method, which cannot be taken as a value",
-        method, trait_path, method
-    ))
+/// The type whose method the code of a method of `owner` at `targs` is: a
+/// blanket `impl`'s is specialized as the method of the type it covers.
+fn code_owner(lw: &Lowering, owner: &Path, targs: &[Type]) -> Path {
+    match lw.reg.blanket_trait(owner) {
+        Some(_) => crate::types::nominal_path(&lw.settle(&targs[0])).expect("a blanket `impl` covers only a type with a name"),
+        None => *owner,
+    }
 }
 
 /// A call of the method `method` of `owner` at `targs` on `args` (the
@@ -698,11 +665,7 @@ fn lower_method_call(heap: &mut Heap, lw: &mut Lowering, owner: &Path, method: S
     let lowered: Vec<Arg> = lowered.iter().map(|(ty, form)| Arg { ty, form: *form }).collect();
     let ret = lw.settle(ty);
     request_print_object(lw, &ret);
-    // A blanket `impl`'s method is specialized as its type's.
-    let owner = match lw.reg.blanket_trait(owner) {
-        Some(_) => crate::types::nominal_path(&lw.settle(&targs[0])).expect("a blanket `impl` covers only a type with a name"),
-        None => *owner,
-    };
+    let owner = code_owner(lw, owner, targs);
     // A scalar builtin of literal arguments has one value.
     if lw.reg.method(&owner, code).is_some_and(|m| m.sig.builtin) {
         if let Some(folded) = crate::check::fold::fold_builtin_method(heap, &owner, code, &lowered, &ret)? {

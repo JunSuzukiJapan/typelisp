@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/collections.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/reference/functions/collections.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Strings, caracteres e coleções
 
 `string`, `char`, `Vector<T>`, `HashTable<K,V>`, `Array<T>`, `BitVector`, `HashSet<T>`, `SortedTable<K,V>` e `Deque<T>`.
@@ -118,7 +118,7 @@ implementa `Hash`, é um **erro de tipo** onde a tabela é criada (`f64` não te
 
 ```lisp
 (deftrait Hash (Equal)
-  (defmethod sxhash (self) int))              ; devolve um valor não negativo que cabe num fixnum
+  (defun sxhash (self) int))              ; devolve um valor não negativo que cabe num fixnum
 ```
 
 `Hash` está implementado para: `int` e os seis inteiros de largura fixa, `bool`, `char`, `string`, `symbol`
@@ -130,10 +130,10 @@ combinando-o com `*sxhash-mask*` (2^30-1) por `logand`. Para calcular o hash de 
 (use std::hash::*sxhash-mask*)
 (defstruct point (x int) (y int))
 (impl Equal point
-  (defmethod equal (self (other Self)) bool
+  (defun equal (self (other Self)) bool
     (if (= self::x other::x) (= self::y other::y) false)))
 (impl Hash point
-  (defmethod sxhash (self) int (logand (+ (* 31 self::x) self::y) *sxhash-mask*)))
+  (defun sxhash (self) int (logand (+ (* 31 self::x) self::y) *sxhash-mask*)))
 
 (let ((h (the HashTable<point,string> (HashTable::new :test 'equal))))
   (progn (set h (make-instance 'point :x 1 :y 2) "a")

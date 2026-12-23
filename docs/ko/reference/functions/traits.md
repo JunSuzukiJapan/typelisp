@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/traits.md @ 6271c6d8b68694e1d27dd2e349b08117d2ef2bfb -->
+<!-- translated-from: docs/ja/reference/functions/traits.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # 표준 트레이트
 
 반복, 비교, 산술, 요소의 추가와 꺼내기를 위한 트레이트. 그 밖의 표준 트레이트는 각자의 장에 있다: `Hash`([HashTable](collections.md#4-hashtablekv)),
@@ -12,7 +12,7 @@
 ```lisp
 (deftrait Iter ()
   (:type Item)
-  (defmethod next (self) Option<Item>))
+  (defun next (self) Option<Item>))
 ```
 
 `Vector<T>`/`HashTable<K,V>`/`Array<T>`는 각각 `vector-iter<T>`/`hashtable-iter<K,V>`/`array-iter<T>`를 통해 `Iter`를
@@ -27,12 +27,12 @@
 
 ```lisp
 (deftrait Equal ()
-  (defmethod equal (self (other Self)) bool))                ; 구현 필수
+  (defun equal (self (other Self)) bool))                ; 구현 필수
 (deftrait Ord (Equal)                                     ; Equal을 상속
-  (defmethod < (self (other Self)) bool)                     ; 구현 필수
-  (defmethod <= (self (other Self)) bool (not (< other self)))
-  (defmethod > (self (other Self)) bool (< other self))
-  (defmethod >= (self (other Self)) bool (not (< self other))))
+  (defun < (self (other Self)) bool)                     ; 구현 필수
+  (defun <= (self (other Self)) bool (not (< other self)))
+  (defun > (self (other Self)) bool (< other self))
+  (defun >= (self (other Self)) bool (not (< self other))))
 ```
 
 `Equal`을 구현하려면 `equal`을, `Ord`를 구현하려면 `<`만 쓰면 된다. `Ord`의 나머지는 기본 구현이
@@ -72,17 +72,17 @@
 거치지 않는다.
 
 ```lisp
-(deftrait Add () (defmethod + (self (other Self)) Self))
-(deftrait Sub () (defmethod - (self (other Self)) Self))
-(deftrait Mul () (defmethod * (self (other Self)) Self))
-(deftrait Div () (:type Output) (defmethod / (self (other Self)) Output))
-(deftrait Rem () (defmethod rem (self (other Self)) Self))
+(deftrait Add () (defun + (self (other Self)) Self))
+(deftrait Sub () (defun - (self (other Self)) Self))
+(deftrait Mul () (defun * (self (other Self)) Self))
+(deftrait Div () (:type Output) (defun / (self (other Self)) Output))
+(deftrait Rem () (defun rem (self (other Self)) Self))
 (deftrait Bits ()
-  (defmethod logand (self (other Self)) Self)
-  (defmethod logior (self (other Self)) Self)
-  (defmethod logxor (self (other Self)) Self)
-  (defmethod lognot (self) Self)
-  (defmethod ash (self (count int)) Self))                   ; 거리는 항상 int
+  (defun logand (self (other Self)) Self)
+  (defun logior (self (other Self)) Self)
+  (defun logxor (self (other Self)) Self)
+  (defun lognot (self) Self)
+  (defun ash (self (count int)) Self))                   ; 거리는 항상 int
 (deftrait Number (Add Sub Mul Rem Ord))                   ; 메서드 없음·5개의 합성
 ```
 
@@ -110,7 +110,7 @@
 ```lisp
 (deftrait Push ()
   (:type Item)
-  (defmethod push (self (x Item)) ()))
+  (defun push (self (x Item)) ()))
 ```
 
 요소를 하나씩 추가할 수 있는 컬렉션. 제네릭 함수는 `(:where (Push C (Item T)))`로 "`T`를 추가할 수 있는 타입"을 요구하고, 어느 컬렉션에든 같은 `(push c x)`로 추가한다.
@@ -141,7 +141,7 @@
 ```lisp
 (deftrait Pop ()
   (:type Item)
-  (defmethod pop (self) Option<Item>))
+  (defun pop (self) Option<Item>))
 ```
 
 `push`로 마지막에 추가한 요소를 꺼낼 수 있는 컬렉션. 비어 있으면 `None`. 제네릭 함수는 `(:where (Pop C (Item T)))`로 요구한다.

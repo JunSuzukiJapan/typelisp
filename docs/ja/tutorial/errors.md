@@ -70,11 +70,11 @@ Rust の `?` のような省略構文はありません。`Result` を返す関�
   (Invalid string int))     ; 値がおかしい
 
 (impl Error config-error
-  (defmethod message (self) string
+  (defun message (self) string
     (match self
       ((Missing key) (format false "missing key: ~a" key))
       ((Invalid key v) (format false "invalid value for ~a: ~a" key v))))
-  (defmethod source (self) Option<:dyn Error> (Option::None)))
+  (defun source (self) Option<:dyn Error> (Option::None)))
 
 (defun check-workers ((n int)) Result<int,config-error>
   (if (> n 0)

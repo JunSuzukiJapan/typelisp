@@ -252,7 +252,7 @@ pub const PRELUDE_COMPILE_UNSUPPORTED: &[(&str, &str)] = &[];
 /// sync.
 #[derive(Default)]
 pub struct PreludePlan {
-    /// Every `defun`/`defmethod` with a body to compile, in declaration order.
+    /// Every `defun` with a body to compile, in declaration order.
     pub items: Vec<CompileTarget>,
     /// Every `defvar`/`defconstant`, in declaration order.
     pub globals: Vec<Path>,
@@ -346,7 +346,7 @@ pub(crate) fn collect_item(heap: &Heap, tl: Value, plan: &mut PreludePlan) -> Re
         _ => {
             return Err(format!(
                 "prelude: top-level `{}` has no place in the compiled artifact — \
-                 the prelude is definitions only (defun/defmethod/defvar/defconstant/\
+                 the prelude is definitions only (defun/defvar/defconstant/\
                  defstruct/defenum/defmacro/deftrait/impl/module)",
                 core::op_spelling(heap, tl).unwrap_or_default()
             ))

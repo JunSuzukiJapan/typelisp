@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/syntax.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
+<!-- translated-from: docs/ja/reference/syntax.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Referensi Sintaks typelisp
 
 typelisp adalah Lisp dengan tipe statis, ditulis dalam S-expression. Untuk daftar fungsi bawaan dan
@@ -227,12 +227,12 @@ Nama bentuk khusus (kata cadangan seperti `if`, `let`, dan `step`, yang berarti 
     ```lisp
     (defstruct box (w i32) (h i32))
     (impl box
-      (defmethod grow (self &key (dw i32 0) (dh i32 0)) i32 ...))
+      (defun grow (self &key (dw i32 0) (dh i32 0)) i32 ...))
     (grow (make-instance 'box :w 1 :h 2) :dh 10)
 
     (defstruct point (x i32) (y i32))
     (impl point
-      (defmethod origin (&key (x i32 0) (y i32 0)) point (make-instance 'point :x x :y y)))   ; metode statis
+      (defun origin (&key (x i32 0) (y i32 0)) point (make-instance 'point :x x :y y)))   ; metode statis
     (point::origin :y 7)
     ```
 
@@ -653,29 +653,26 @@ tidak dapat (`setf` adalah kesalahan).
 
 ```lisp
 (impl Type
-  (defmethod name ((arg Type2) ...) RetType body...)            ; metode statis: (Type::name args...)
-  (defmethod name (self (arg Type2) ...) RetType body...)       ; metode instans: (name obj args...)
-  (pub defmethod name ...))                                      ; publik juga di luar modul tipe
+  (defun name ((arg Type2) ...) RetType body...)            ; metode statis: (Type::name args...)
+  (defun name (self (arg Type2) ...) RetType body...)       ; metode instans: (name obj args...)
+  (pub defun name ...))                                      ; publik juga di luar modul tipe
 
 ; tipe generik
 (impl<T> Type<T> (:where (Trait T)...) item...)
-
-; di luar impl: metode milik tipe parameter pertama
-(defmethod name ((x Type) (arg Type2) ...) RetType body...)
 ```
 
 Memberi metode pada tipe yang didefinisikan dengan `defstruct` (3.6) atau `defenum` (3.7). Ini setara
 dengan impl inheren di Rust (`impl Point { ... }`).
 
-- Sebuah item berbentuk `(defmethod nama (parameter...) TipeKembali badan...)`, sama dengan item di `impl` sebuah
+- Sebuah item berbentuk `(defun nama (parameter...) TipeKembali badan...)`, sama dengan item di `impl` sebuah
   trait (3.9).
-  Bentuk tanpa `defmethod`, `(nama (parameter...) ...)`, adalah galat.
+  Bentuk tanpa `defun`, `(nama (parameter...) ...)`, adalah galat.
 - Item yang parameter pertamanya `self` adalah **metode instans**, dipanggil sebagai `(name obj args...)`.
   `self` ditulis tanpa tipe (tipenya `Self`, yaitu tipe sasaran; `(self Type)` tidak diterima).
   Parameter sesudah `self` ditulis dengan tipenya.
 - Item tanpa `self` adalah **metode statis**, dipanggil sebagai `(Type::name args...)`. Metode statis yang
   membuat nilai adalah konstruktor tipe itu. Namanya bebas; disarankan `new`.
-- **Visibilitas diatur per item.** Hanya item yang ditulis `(pub defmethod name ...)` yang dapat dipakai di luar
+- **Visibilitas diatur per item.** Hanya item yang ditulis `(pub defun name ...)` yang dapat dipakai di luar
   modul yang mendefinisikan tipe. Tanpa `pub`, item hanya dapat dipakai di dalam modul itu.
 - Sebuah tipe boleh memiliki berapa pun `impl`.
 - Pemanggil menentukan metode dari tipe statis `obj` (dispatch tunggal dan statis). Metode dicari **hanya
@@ -684,7 +681,7 @@ dengan impl inheren di Rust (`impl Point { ... }`).
   badan, hanya jika diikuti bentuk badan). Ambil dengan `(documentation Type::name)`. Hal yang sama berlaku
   untuk metode di `impl` sebuah trait.
 - Hanya tipe milik program sendiri yang dapat memilikinya. Tipe pustaka standar seperti `Vector`, `Option`
-  atau `int` tidak bisa (galatnya berbunyi `... is a standard library type`). Untuk menambah metode pada tipe standar, gunakan `defmethod` di luar `impl` (di bawah), atau definisikan sebuah trait lalu tulis `impl`-nya untuk tipe itu.
+  atau `int` tidak bisa (galatnya berbunyi `... is a standard library type`). Untuk menambah metode pada tipe standar, definisikan sebuah trait lalu tulis `impl`-nya untuk tipe itu (di bawah).
 - Dalam `(impl X ...)`, jika yang mengikuti `X` adalah item (sebuah list), `:where`, atau tidak ada apa-apa,
   itulah impl inheren ini; jika berupa nama, itu adalah `impl` sebuah trait (`(impl Trait Type ...)`, 3.9).
 
@@ -692,11 +689,11 @@ dengan impl inheren di Rust (`impl Point { ... }`).
 (defstruct Point (pub x f64) (pub y f64))
 
 (impl Point
-  (pub defmethod new ((x f64) (y f64)) Point
+  (pub defun new ((x f64) (y f64)) Point
     (make-instance 'Point :x x :y y))
-  (pub defmethod origin () Point
+  (pub defun origin () Point
     (make-instance 'Point :x 0.0 :y 0.0))
-  (pub defmethod area (self) f64
+  (pub defun area (self) f64
     (* self::x self::y)))
 
 (Point::new 1.0 2.0)          ; metode statis
@@ -711,7 +708,7 @@ argumen tiap pemanggilan.
 (defstruct Box<T> (v T))
 
 (impl<T> Box<T>
-  (defmethod fmap<U> (self (f (fn (T) U))) Box<U>
+  (defun fmap<U> (self (f (fn (T) U))) Box<U>
     (make-instance 'Box :v (f self::v))))
 
 (fmap (make-instance 'Box :v 3) (lambda ((x int)) string (format false "~a" x)))   ; Box<string>
@@ -731,11 +728,11 @@ metode bernama sama.
 (defstruct Box<T> (v T))
 
 (impl Box<int>
-  (defmethod twice (self) int (* 2 self::v))
-  (defmethod make () Box<int> (make-instance 'Box :v 7)))
+  (defun twice (self) int (* 2 self::v))
+  (defun make () Box<int> (make-instance 'Box :v 7)))
 (impl Box<string>
-  (defmethod twice (self) string (format false "~a~a" self::v self::v))
-  (defmethod make () Box<string> (make-instance 'Box :v "s")))
+  (defun twice (self) string (format false "~a~a" self::v self::v))
+  (defun make () Box<string> (make-instance 'Box :v "s")))
 
 (twice (make-instance 'Box :v 4))      ; => 8
 (twice (make-instance 'Box :v "ab"))   ; => "abab"
@@ -755,52 +752,23 @@ metode bernama sama.
   instansiasinya: `Box<int>::twice`. Jika hanya satu instansiasi yang memiliki metode itu, `Box::twice` juga
   bisa.
 
-#### defmethod di luar impl
+#### Satu nama metode pada beberapa tipe
 
 ```lisp
-(defmethod some-method ((x int) (y int)) int
-  (+ x y))
-(defmethod some-method ((x f64) (y f64)) f64
-  (* x y))
+(deftrait Describe ()
+  (defun describe (self) string))
+(impl Describe int
+  (defun describe (self) string "an int"))
+(impl<T> Describe T
+  (defun describe (self) string "something"))
 
-(some-method 2 3)       ; => 5    metode int
-(some-method 2.0 3.0)   ; => 6.0  metode f64
+(describe 1)     ; => "an int"
+(describe "s")   ; => "something"
 ```
 
-`defmethod` yang ditulis di luar `impl` menjadi **metode milik tipe parameter pertamanya**. Metode hanya dicari dari tipe argumen pertama, sehingga satu nama dapat memiliki metode untuk setiap tipe parameter pertama.
-
-- Bedanya dengan `defmethod` di dalam `impl` hanyalah parameter pertamanya tidak bisa `self`. Parameter pertama ditulis `(nama Tipe)`, dan tipe itulah pemilik metodenya. Menulis `self` adalah galat.
-- **Dapat ditulis untuk tipe apa pun.** Metode dapat ditambahkan pada tipe pustaka standar seperti `int` dan `Vector`, juga pada tipe yang didefinisikan di modul lain (`impl` inheren hanya dapat ditulis oleh pihak yang mendefinisikan tipenya).
-- Visibilitasnya `(pub defmethod ...)`, sama seperti di dalam `impl`. Tanpa itu, metode hanya dapat dipakai di dalam modul yang mendefinisikannya.
-- Penerima bertipe generik mendeklarasikan parameter tipenya di nama metode (`second-elem<T>` dan `((v Vector<T>))`). Nama yang hanya ditulis di penerima tidak menjadi parameter tipe.
-
-```lisp
-(defmethod second-elem<T> ((v Vector<T>)) T
-  (get v 1))
-
-(second-elem #(10 20 30))   ; => 20
-```
-
-Jika tipe parameter pertama tepat sebuah parameter tipe yang dideklarasikan oleh nama method, method itu menjadi **method milik semua tipe**. Method ini dapat dipanggil dengan nilai bertipe apa pun sebagai argumen pertama.
-
-```lisp
-(defmethod pair-up<T, U> ((t T) (u U)) (T U)
-  `(,t ,u))
-(defmethod pair-up ((x int) (y int)) (int int)
-  `(,(* 10 x) ,(* 10 y)))
-
-(pair-up "a" 1)   ; => ("a" 1)    method milik semua tipe
-(pair-up 1 2)     ; => (10 20)    method milik int
-
-(defun twice<T> ((x T)) (T T) (pair-up x x))
-(twice 4)         ; => (40 40)    method milik int
-(twice "s")       ; => ("s" "s")  method milik semua tipe
-```
-
-- Jika tipe argumen pertama memiliki method bernama sama, method itu yang didahulukan. Mendefinisikan keduanya bukan konflik, dalam urutan apa pun.
-- Di dalam fungsi generik yang tipe argumen pertamanya adalah parameter tipe, pilihan ditentukan oleh tipe yang dipakai saat fungsi dipanggil. `twice` di atas memanggil method milik `int` jika dipanggil dengan `int`. Jika sebuah trait dalam batasan `:where` parameter tipe itu memiliki method bernama sama, method trait itu yang didahulukan.
-- Dalam hal itu, method milik tipe itu sendiri harus menerima dan mengembalikan tipe yang sama dengan method milik semua tipe, pada tipe-tipe pemanggilan itu. Jika berbeda, terjadi error di tempat fungsi dipanggil dengan tipe itu. Error juga terjadi jika salah satunya memiliki parameter `&optional` atau `&key`.
-- Visibilitas juga ditentukan dengan `(pub defmethod ...)`. Jika method milik tipe itu sendiri tidak terlihat dari modul tempat fungsi ditulis, yang dipanggil adalah method milik semua tipe.
+- Untuk menulis metode bernama sama bagi beberapa tipe, definisikan sebuah trait (3.9) lalu tulis `impl`-nya untuk setiap tipe. Tipe pustaka standar seperti `int` dan `Vector` pun bisa.
+- `(impl<T> Describe T ...)` berlaku untuk setiap tipe yang tidak punya `impl` sendiri (implementasi blanket di 3.9). Urutan penulisannya tidak berpengaruh.
+- `defmethod` tidak ada; menulisnya adalah galat. `defun` di luar `impl` adalah fungsi milik modulnya, apa pun tipe parameter pertamanya.
 
 ### 3.6 defstruct — struct (tipe buatan pengguna)
 
@@ -830,7 +798,7 @@ Jika tipe parameter pertama tepat sebuah parameter tipe yang dideklarasikan oleh
   kesalahan `unknown type` yang sama pada tipe argumen `defun` atau pada `the`. Jadi dua tipe yang
   saling merujuk tidak dapat ditulis.
 - **Variabel tipe hanyalah yang ditulis di posisi deklarasi.** Untuk `defun`/`defstruct`/`defenum`/`deftype`,
-  `<T>` pada nama; untuk `impl`, `impl<T>`; untuk `defmethod` di dalam atau di luar `impl`, `<U>` pada nama
+  `<T>` pada nama; untuk `impl`, `impl<T>`; untuk metode sebuah `impl`, `<U>` pada nama
   metode; untuk `deftrait`, `Self`, tipe terkait dari `(:type Item)`, dan `<U>` pada nama tiap metode. Nama
   yang muncul pertama kali di tempat lain (argumen, nilai kembali, `the`/`lambda` di badan) tidak menjadi
   variabel tipe; ia adalah `unknown type`.
@@ -978,20 +946,20 @@ untuk tipe, bukan sebuah tipe**.
 ```lisp
 (deftrait TraitName (SuperTrait...)      ; the supertrait list is required; () if none
   (:type AssocName)                       ; associated types (any number, optional)
-  (defmethod method-name (self params...) RetType)          ; no body = must be implemented
-  (defmethod method-name (self params...) RetType body...)) ; with a body = default implementation
+  (defun method-name (self params...) RetType)          ; no body = must be implemented
+  (defun method-name (self params...) RetType body...)) ; with a body = default implementation
 
 (impl TraitName TargetType
   (:where (Trait A)...)                   ; bounds applying to the whole impl (optional)
   (:type AssocName ConcreteType)          ; makes an associated type concrete
-  (defmethod method-name (self params...) RetType body...))
+  (defun method-name (self params...) RetType body...))
 ```
 
 Melalui `impl`, setiap metode didaftarkan sebagai metode `TargetType` dan dipanggil seperti metode `impl`
 inheren (3.5). Metode di `impl` sebuah trait selalu publik, tanpa `pub`. Trait dirujuk sebagai batas trait
 dalam klausa `:where` fungsi generik (lihat [3.1 defun](#31-defun--definisi-fungsi)). Nama trait juga dapat berupa jalur `::` seperti
 `m::Trait`.
-Deklarasi metode `deftrait` dan metode `impl` sebuah trait juga ditulis dengan `defmethod`, sama seperti `impl` inheren (`(method-name (self ...) ...)` tanpa `defmethod` adalah galat).
+Deklarasi metode `deftrait` dan metode `impl` sebuah trait juga ditulis dengan `defun`, sama seperti `impl` inheren (`(method-name (self ...) ...)` tanpa `defun` adalah galat).
 
 **Daftar supertrait (wajib)**: selalu ditulis tepat setelah nama trait. Setiap elemen adalah nama
 trait polos, atau, jika trait itu memiliki tipe terkait, `(Trait (Assoc Type))` dengan **semua tipe
@@ -1001,7 +969,7 @@ terkaitnya ditetapkan**.
 (deftrait Equal () ...)                       ; no supertraits
 (deftrait Ord (Equal) ...)                    ; Rust's trait Ord: PartialEq
 (deftrait CharSource ((Iter (Item char)))  ; pinning an associated type
-  (defmethod rewind (self) ()))
+  (defun rewind (self) ()))
 ```
 
 Pewarisan memiliki tiga efek. (1) `impl Ord X` mensyaratkan `impl Equal X` ditulis **lebih dulu**
@@ -1031,10 +999,10 @@ bisa menjadi `:dyn` (slot vtable hanya punya satu titik masuk).
 
 ```lisp
 (deftrait Mapper ()
-  (defmethod map-it<U> (self (f (fn (int) U))) U))
+  (defun map-it<U> (self (f (fn (int) U))) U))
 (defstruct Cell (v int))
 (impl Mapper Cell
-  (defmethod map-it<W> (self (f (fn (int) W))) W (f self::v)))
+  (defun map-it<W> (self (f (fn (int) W))) W (f self::v)))
 
 (map-it (make-instance 'Cell :v 3) (lambda ((n int)) bool (> n 2)))   ; => true
 ```
@@ -1051,7 +1019,7 @@ sekaligus untuk setiap tipe yang memenuhi batas.
 
 ```lisp
 (deftrait Clamp (Ord)
-  (defmethod clamp (self (lo Self) (hi Self)) Self
+  (defun clamp (self (lo Self) (hi Self)) Self
     (if (< self lo) lo (if (< hi self) hi self))))
 (impl<T> Clamp T (:where (Ord T)))          ; no body at all; everything is the default
 ```
@@ -1072,9 +1040,9 @@ implementasi bawaan, tulis `(Self::name args...)`.
 
 ```lisp
 (deftrait Zero ()
-  (defmethod zero () Self))
-(impl Zero int (defmethod zero () int 0))
-(impl<T> Zero Vector<T> (defmethod zero () Vector<T> (Vector::new)))
+  (defun zero () Self))
+(impl Zero int (defun zero () int 0))
+(impl<T> Zero Vector<T> (defun zero () Vector<T> (Vector::new)))
 
 (defun zeros<T> ((n int)) Vector<T> (:where (Zero T))
   (let ((v (the Vector<T> (Vector::new))))
@@ -1112,11 +1080,11 @@ Untuk menangani nilai yang tipe konkretnya ditentukan saat dijalankan, tipe obje
 (bab 2) memberikan dispatch dinamis melalui vtable:
 
 ```lisp
-(deftrait Drawable () (defmethod draw (self) string))
+(deftrait Drawable () (defun draw (self) string))
 (defstruct circle (r i32))
 (defstruct square (side i32))
-(impl Drawable circle (defmethod draw (self) string "circle"))
-(impl Drawable square (defmethod draw (self) string "square"))
+(impl Drawable circle (defun draw (self) string "circle"))
+(impl Drawable square (defun draw (self) string "square"))
 
 (defun render-all ((xs Vector<:dyn Drawable>)) ()
   (doiter (d (iter xs)) (println "~a" (draw d))))   ; one call site, an answer per implementation
@@ -1276,14 +1244,13 @@ path turunan dan deklarasi eksplisit tidak pernah bertabrakan.
 (pub defparameter ...)
 (pub defconstant ...)
 (pub defmacro ...)
-(pub defmethod ...)
 (pub defstruct ...)
 (pub defenum ...)
 (pub deftrait ...)
 (pub deftype ...)
 ```
 
-`pub` hanya dapat dipasang pada dua belas jenis di atas dan pada `use` (tidak pada `module`/`impl`).
+`pub` hanya dapat dipasang pada sebelas jenis di atas dan pada `use` (tidak pada `module`/`impl`).
 `(pub use path...)` **mengekspor ulang** apa yang dibawanya masuk: modul lain mencapainya lewat path
 yang melalui modul ini (`m::name`) dan membawanya masuk dengan `(use m::name)`. Hanya definisi yang
 dapat diekspor ulang; modul tidak.
@@ -1292,7 +1259,7 @@ dengan kata kunci definisi tepat setelah `pub`, bukan dalam bentuk `(pub (defun 
 definisi dengan tanda kurung. Satu `pub` membuat tepat satu definisi menjadi publik (beberapa definisi tidak
 dapat ditandai sekaligus).
 
-Metode `impl` dijadikan publik per item, dengan menulis `(pub defmethod name ...)` (3.5). Field struct ditulis
+Metode `impl` dijadikan publik per item, dengan menulis `(pub defun name ...)` (3.5). Field struct ditulis
 `(pub x i32)` (3.6).
 
 ### 3.14 defmacro — definisi makro

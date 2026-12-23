@@ -1,6 +1,6 @@
 //! An `impl` of a trait for a type: the trait's methods, given bodies.
 //!
-//! `(impl<T...>? Trait Type (:type Assoc Type)... (defmethod name (self param...) Ret body...)...)`.
+//! `(impl<T...>? Trait Type (:type Assoc Type)... (defun name (self param...) Ret body...)...)`.
 //! Each method is a method of `Type`, public wherever the value is, and its
 //! signature is the trait's with `Self` replaced by `Type` and each
 //! associated type by the type the `impl` binds it to, by position
@@ -19,7 +19,7 @@ use typelisp_mem::symbols::member_symbol;
 use typelisp_mem::SymRef;
 
 use super::define::Definer;
-use super::defmethod::{define_method, receiver_type_path, Method};
+use super::define_method::{define_method, receiver_type_path, Method};
 use super::defun::parse_header;
 use super::generic::Requests;
 use super::bounds::parse_where;
@@ -225,7 +225,7 @@ pub(crate) fn check_trait_impl(
         // A generic one is specialized where it is called.
         let Some(at) = at else { continue };
         let (template, subst) = default_body(reg, &trait_path, method, &at);
-        let mut lw = Lowering { reg, subst: &subst, requests, here: template.here.0 };
+        let mut lw = Lowering { reg, subst: &subst, requests };
         let (params, ret, body) = lower_template(heap, &mut lw, &template)?;
         let (instance, code_name) = match &inst {
             Some(args) => (reg.method_at(&owner, method, args).expect("defined above").instance, super::generic::method_specialization(&owner, method, args)),
@@ -303,7 +303,7 @@ fn items_of(
                 };
                 bound[i] = Some(parse_type(heap, &TypeCx { reg, ns, scope: head, self_type: Some(target_ty), notes }, *ty, ty_at.as_ref())?);
             }
-            [Value::Symbol(d), rest @ ..] | [Value::Symbol(_), Value::Symbol(d), rest @ ..] if d.is(wk::DEFMETHOD) => {
+            [Value::Symbol(d), rest @ ..] | [Value::Symbol(_), Value::Symbol(d), rest @ ..] if d.is(wk::DEFUN) => {
                 let Some(header) = rest.first() else {
                     return Err(Error::TypeError("impl: method must be (name (recv params...) ret body...)".into()));
                 };
@@ -324,10 +324,9 @@ fn items_of(
                 }
                 methods.push((m, *item));
             }
+            [Value::Symbol(d), ..] | [Value::Symbol(_), Value::Symbol(d), ..] if d.is(wk::DEFMETHOD) => return Err(super::impl_block::no_defmethod()),
             _ => {
-                return Err(Error::TypeError(
-                    "impl: a method is written (defmethod name (params...) ReturnType body...), or (pub defmethod ...) to make it public".into(),
-                ))
+                return Err(Error::TypeError(super::impl_block::METHOD_SHAPE.into()));
             }
         }
     }
@@ -472,11 +471,11 @@ fn define_defaulted(reg: &mut Registry, d: &mut Definer, heap: &Heap, tdef: &Tra
         // Lowered at once, the instantiation's own: no body to specialize.
         Some(args) => {
             d.inst_method(reg, &owner, method, args)?;
-            reg.define_inst_method(owner, method, args.to_vec(), MethodDef { sig, instance, home: None, inst_args: Some(args.to_vec()) });
+            reg.define_inst_method(owner, method, args.to_vec(), MethodDef { sig, instance, inst_args: Some(args.to_vec()) });
         }
         None => {
             d.method(reg, &owner, method)?;
-            reg.define_defaulted_method(owner, method, MethodDef { sig, instance, home: None, inst_args: None }, of.trait_path, at.clone());
+            reg.define_defaulted_method(owner, method, MethodDef { sig, instance, inst_args: None }, of.trait_path, at.clone());
         }
     }
     Ok((!generic).then_some(at))
@@ -759,6 +758,6 @@ fn check_method(
             (of.head[i], b.at(&to_head))
         })
         .collect();
-    let def = Method { owner, method, name, instance, public: true, home: None, params: LambdaList::plain(ps), ret, bounds, inst: of.inst.map(<[Type]>::to_vec) };
+    let def = Method { owner, method, name, instance, public: true, params: LambdaList::plain(ps), ret, bounds, inst: of.inst.map(<[Type]>::to_vec) };
     Ok((define_method(reg, d, heap, requests, &scope, Some(&target_ty), def, body)?, own))
 }

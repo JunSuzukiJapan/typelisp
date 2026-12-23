@@ -114,8 +114,8 @@ Rust の `std::error::Error` に倣い、**`Error` は型ではなくトレイ�
 (use std::num::ParseIntError)
 (defstruct io-err (path string))
 (impl Error io-err
-  (defmethod message (self) string (append "io failed: " self::path))
-  (defmethod source (self) Option<:dyn Error> (Option::None)))
+  (defun message (self) string (append "io failed: " self::path))
+  (defun source (self) Option<:dyn Error> (Option::None)))
 
 (defun open-it ((p string)) Result<i32, io-err>          ; 具象型をそのまま E に載せる
   (if (equal p "") (Result::Err (make-instance 'io-err :path "<empty>")) (Result::Ok 3)))

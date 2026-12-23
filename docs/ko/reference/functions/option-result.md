@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Option, Result, 오류 타입
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -110,8 +110,8 @@ Rust의 `std::error::Error`를 따라 **`Error`는 타입이 아니라 트레이
 (use std::num::ParseIntError)
 (defstruct io-err (path string))
 (impl Error io-err
-  (defmethod message (self) string (append "io failed: " self::path))
-  (defmethod source (self) Option<:dyn Error> (Option::None)))
+  (defun message (self) string (append "io failed: " self::path))
+  (defun source (self) Option<:dyn Error> (Option::None)))
 
 (defun open-it ((p string)) Result<i32, io-err>          ; 구체 타입을 그대로 E에 넣는다
   (if (equal p "") (Result::Err (make-instance 'io-err :path "<empty>")) (Result::Ok 3)))

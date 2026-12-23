@@ -1,7 +1,7 @@
 //! The primitive value types (`i8`..`u32`, `int`, the floats, `bool`,
 //! `char`, `string` ...) and their built-in methods.
 //!
-//! Every primitive has a method table, so a `defmethod` can target it. The
+//! Every primitive has a method table, so an `impl` can target it. The
 //! numbers, `string`, `char`, `bool` and `symbol` also get built-in methods
 //! (implemented by `eval_builtin_method` in `crate::eval::interp`).
 //! Arithmetic and comparison operators are *instance* methods, not free

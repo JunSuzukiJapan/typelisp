@@ -1,6 +1,6 @@
 //! A runtime mirror of the checker's modules
 //! ([`crate::typeck::registry::Namespace`]), holding every top-level
-//! `defun`/`defmethod`/`defvar`/`defstruct`/`defenum`. Each definition is
+//! `defun`/`defvar`/`defstruct`/`defenum`. Each definition is
 //! registered with its own defining module, under the symbol its name reads
 //! as there — so no single table spans the whole program.
 //!
@@ -69,9 +69,9 @@ impl FieldTemplates {
 pub(crate) struct ModuleTables {
     /// `defun`/`defmacro`, by name — defined directly in this module.
     pub(crate) fns: HashMap<SymRef, Rc<FnDef>>,
-    /// `defmethod`, by (the owning type's name, the method's member symbol)
+    /// Methods, by (the owning type's name, the method's member symbol)
     /// — stored with the *type's* defining module, not the method's own
-    /// definition site (a `defmethod` always lives alongside its type for
+    /// definition site (a method always lives alongside its type for
     /// this purpose, matching how the checker keys a method by its type).
     pub(crate) methods: HashMap<(SymRef, SymRef), Rc<FnDef>>,
     /// `defvar`/`defconstant`, by name.
@@ -244,7 +244,7 @@ impl ModuleScope {
     }
 
     /// Register `def` at `path`, replacing whatever was there. The raw door:
-    /// the interpreter's own `defun`/`defmethod` execution goes through
+    /// the interpreter's own `defun` execution goes through
     /// `Interp::register_fn`, which builds the `FnDef` out of a checked core
     /// form. This is for a caller that already holds one — the backend's SCC
     /// tests build two mutually recursive `FnDef`s directly, because the

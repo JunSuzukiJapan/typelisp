@@ -4,7 +4,7 @@
 //! `Array<T>` is a prelude `defstruct` over two `Vector`s (dimensions and
 //! flat row-major storage) rather than a built-in type, so most of what is
 //! exercised here is ordinary typelisp. The one piece that is not is
-//! `(aref a i j)`: variadic bare subscripts, which a `defmethod` cannot
+//! `(aref a i j)`: variadic bare subscripts, which a method cannot
 //! express, so the checker rewrites them into the `Vector<int>`-subscript
 //! `get`/`set` these tests also call directly.
 

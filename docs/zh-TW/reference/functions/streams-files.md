@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/streams-files.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/reference/functions/streams-files.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # 串流與檔案
 
 串流的 trait 與方法、具體串流型別、檔案操作、路徑名稱。網路 socket 也是串流的一員，見[網路](network.md)。
@@ -153,11 +153,11 @@ CL 在**呼叫**中決定元素型別，如 `(open name :element-type '(unsigned
 ```lisp
 (defstruct counter (n i32))
 (impl Stream counter
-  (defmethod open-stream-p (self) bool true)
-  (defmethod close (self) () ()))
+  (defun open-stream-p (self) bool true)
+  (defun close (self) () ()))
 (impl OutputStream counter
   (:type Item char)
-  (defmethod write-item (self (c char)) () (setf self::n (+ self::n 1))))
+  (defun write-item (self (c char)) () (setf self::n (+ self::n 1))))
 (impl CharOutput counter)              ; 其餘方法全部使用預設實作
 
 (write-line (make-instance 'counter :n 0) "four")   ; write-line、terpri、fresh-line 都能運作

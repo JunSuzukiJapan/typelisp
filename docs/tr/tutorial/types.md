@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/tutorial/types.md @ 46313ca48a3f77ece70a989aac8b477b6834735e -->
+<!-- translated-from: docs/ja/tutorial/types.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Tür Temelleri
 
 typelisp statik tür denetimli bir dildir. Bu bölüm, tür denetleyicisinin sizin için ne yaptığını, en
@@ -172,12 +172,12 @@ atlanan alan varsayılan değerini alır. Varsayılan değeri olmayan bir alanı
 ```
 
 Bir yapıya kendi fonksiyonlarını vermek için `impl` kullanın. `(impl TürAdı öğe...)`'nin her öğesi
-`(defmethod ad (argümanlar...) DönüşTürü gövde...)` biçimindedir ve ilk argümanı `self` ise o türün bir **metodu** olur.
+`(defun ad (argümanlar...) DönüşTürü gövde...)` biçimindedir ve ilk argümanı `self` ise o türün bir **metodu** olur.
 `self` türsüz yazılır.
 
 ```lisp
 (impl point
-  (defmethod norm2 (self) int
+  (defun norm2 (self) int
     (+ (* self::x self::x) (* self::y self::y))))
 
 (norm2 (make-instance 'point :x 3 :y 4))   ; => 25
@@ -188,9 +188,9 @@ fonksiyonu `new` adıyla hazırlarsanız, kullananlar kısaca `(point::new 3 4)`
 
 ```lisp
 (impl point
-  (defmethod new ((x int) (y int)) point
+  (defun new ((x int) (y int)) point
     (make-instance 'point :x x :y y))
-  (defmethod origin () point
+  (defun origin () point
     (point::new 0 0)))
 
 (point::origin)                 ; => #<point x: 0 y: 0>

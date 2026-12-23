@@ -448,9 +448,9 @@ fn is_float_receiver(type_name: &Path) -> bool {
     crate::types::scalar_type(type_name).is_some_and(|t| t.is_float())
 }
 
-/// Dispatch a built-in type's method — a `defmethod` with no typelisp body, so
+/// Dispatch a built-in type's method — a method with no typelisp body, so
 /// the implementation lives here rather than in the registry. `assoc`'s eval
-/// arm tries the program's own `defmethod`s first and falls back to this.
+/// arm tries the program's own methods first and falls back to this.
 ///
 /// Argument count and types are trusted (the checker validated them against
 /// the methods' signatures), so arms index `args` directly rather than

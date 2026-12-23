@@ -1,7 +1,7 @@
 //! Tests for `defstruct`'s option list: `(defstruct (Name option...) ...)`.
 //!
 //! `typeck::defstruct` synthesizes the copier as method **source**
-//! and runs it through `typeck::defmethod`, which gives it
+//! and runs it through `typeck::define_method`, which gives it
 //! visibility and, for a generic owner, the `MethodTemplate::Form` retention
 //! that makes it specializable.
 

@@ -324,8 +324,8 @@ fn a_traced_call_prints_a_niched_option_by_its_declared_type() {
 #[test]
 fn a_niched_option_cannot_be_boxed_as_a_trait_object() {
     let msg = check_err(
-        "(deftrait Speak () (defmethod say (self) string))\n\
-         (impl Speak Option<int> (defmethod say (self) string \"opt\"))\n\
+        "(deftrait Speak () (defun say (self) string))\n\
+         (impl Speak Option<int> (defun say (self) string \"opt\"))\n\
          (defun hear ((s :dyn Speak)) string (say s))\n\
          (hear (the Option<int> (Option::Some 1)))",
     );

@@ -78,12 +78,12 @@
 
 ;; ---- traits ----
 (deftrait Greeter ()
-  (defmethod name (self) string)
-  (defmethod greet (self) string (format false "hello from ~a" (name self))))
+  (defun name (self) string)
+  (defun greet (self) string (format false "hello from ~a" (name self))))
 
 (defstruct Browser (vendor string))
 (impl Greeter Browser
-  (defmethod name (self) string self::vendor))
+  (defun name (self) string self::vendor))
 
 (defun traits () ()
   (section "traits")

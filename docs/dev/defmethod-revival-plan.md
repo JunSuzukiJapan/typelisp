@@ -2,6 +2,9 @@
 
 作成: 2026-11-07
 
+**2026-12-23 に取り消した。** `defmethod` は無く、メソッドは `impl` の中に `defun` で書く
+（[language-design.md](language-design.md) 5 節）。以下は当時の計画の記録。
+
 ## 1. 決まったこと（2026-11-07、ユーザー決定）
 
 2026-10-10 のコンストラクタ再設計（[constructors-redesign.md](constructors-redesign.md)）は

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # สำหรับโปรแกรมเมอร์ Common Lisp
 
 typelisp สืบทอดไวยากรณ์และชื่อฟังก์ชันจำนวนมากของ Common Lisp (CL) แต่เป็นภาษาที่มี
@@ -201,16 +201,30 @@ typelisp ไม่แยกเนมสเปซของฟังก์ชั�
 ไม่มี `defclass`, `defgeneric` หรือ method combination
 
 - ชนิดข้อมูลนิยามด้วย `defstruct` (struct) และ `defenum` (sum type)
-- มี `defmethod` แต่ไม่ใช่ generic function เมทอดเขียนด้วย `defmethod` รวมไว้ใน `impl` ของแต่ละชนิด (รูปเดียวกับ inherent impl ของ Rust) หรือเขียนนอก `impl` เป็น `(defmethod m ((x ชนิด) ...) ...)` เป้าหมายถูกกำหนดจาก **ชนิดสถิตของอาร์กิวเมนต์ตัวแรก** เท่านั้น ไม่มี multiple dispatch
+- ไม่มี `defmethod` เมทอดเขียนด้วย `defun` รวมไว้ใน `impl` ของแต่ละชนิด (รูปเดียวกับ inherent impl ของ Rust) เป้าหมายถูกกำหนดจาก **ชนิดสถิตของอาร์กิวเมนต์ตัวแรก** เท่านั้น ไม่มี multiple dispatch
 
   ```lisp
   (defstruct point (x i32) (y i32))
 
   (impl point
-    (defmethod new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; เมทอดสถิต
-    (defmethod norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; เมทอด
+    (defun new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; เมทอดสถิต
+    (defun norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; เมทอด
 
   (norm2 (point::new 3 4))   ; => 25
+  ```
+
+- เมทอดเริ่มต้นที่เจาะจงกับ `t` พร้อมกับเมทอดของคลาสเฉพาะ ให้เขียนด้วย trait
+
+  ```lisp
+  (deftrait Describe ()
+    (defun describe (self) string))
+  (impl Describe int
+    (defun describe (self) string "an int"))
+  (impl<T> Describe T
+    (defun describe (self) string "something"))
+
+  (describe 1)     ; => "an int"
+  (describe "s")   ; => "something"
   ```
 - หากต้องการให้การดำเนินการร่วมกันข้ามชนิด ให้ใช้ trait (`deftrait` / `impl`) สำหรับค่าที่
   ชนิดจริงถูกตัดสินตอนรัน ให้ใช้ชนิด `:dyn Trait`

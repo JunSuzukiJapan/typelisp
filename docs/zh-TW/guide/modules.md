@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/modules.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/guide/modules.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # 模組與檔案結構
 
 本指南說明如何組織由多個檔案構成的程式。詳細的語法規則見[語法參考](../reference/syntax.md#310-module--use--命名空間)的 3.10 至 3.13 節。
@@ -51,9 +51,9 @@ src = "src"
   (+ (square (- a::x b::x)) (square (- a::y b::y))))
 
 (impl point
-  (pub defmethod new ((x i32) (y i32) (tag string)) point
+  (pub defun new ((x i32) (y i32) (tag string)) point
     (make-instance 'point :x x :y y :tag tag))
-  (pub defmethod origin () point (point::new 0 0 "o")))
+  (pub defun origin () point (point::new 0 0 "o")))
 ```
 
 `main.typl`：

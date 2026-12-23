@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/errors.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/reference/errors.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Pesan Kesalahan
 
 Arti pesan kesalahan utama dari `typl` dan cara memperbaikinya.
@@ -63,8 +63,8 @@ Kesalahan yang ditemukan sebelum dijalankan. Bentuk itu tidak dijalankan sampai 
 | `unbound variable: y` | Tidak ada variabel dengan nama itu. Periksa ejaan dan lingkup pengikatannya (apakah dipakai di luar `let`-nya?) |
 | ``cannot define variable `f`: a function of that name already exists here — a name has one meaning, whether a function, a variable or a macro`` | Dua di antara fungsi, variabel global, dan makro diberi nama yang sama dalam satu modul. Ganti nama salah satunya ([Referensi Sintaks 3.10](syntax.md#310-module--use--ruang-nama)) |
 | ``` `point` has no static method `new`; a struct's methods are written in its `impl`, ...``` | Tidak ada `new` yang dihasilkan untuk struct. Buat nilainya dengan `make-instance`, atau tulis `new` di `impl` ([Referensi Sintaks 3.5](syntax.md#35-impl--metode-sebuah-tipe)) |
-| `impl: a method is written (defmethod name (params...) ReturnType body...), or (pub defmethod ...) to make it public` | Item `impl` atau `deftrait` tidak memakai `defmethod`. Tulis `(defmethod name (self) ...)`, bukan `(name (self) ...)` ([Referensi Sintaks 3.5](syntax.md#35-impl--metode-sebuah-tipe)) |
-| ``defmethod `f`: `self` is written only inside an `impl`, ...`` | `self` ditulis pada `defmethod` di luar `impl`. Di luar `impl`, parameter pertama ditulis dengan nama dan tipe: `((x Type) ...)` ([Referensi Sintaks 3.5](syntax.md#35-impl--metode-sebuah-tipe)) |
+| `impl: a method is written (defun name (params...) ReturnType body...), or (pub defun ...) to make it public` | Item `impl` atau `deftrait` tidak memakai `defun`. Tulis `(defun name (self) ...)`, bukan `(name (self) ...)` ([Referensi Sintaks 3.5](syntax.md#35-impl--metode-sebuah-tipe)) |
+| ``defmethod: there is no `defmethod`; a method is a `defun` inside an `impl` — ...`` | `defmethod` ditulis. Tulis metode sebagai `defun` di dalam `impl`; untuk memberi beberapa tipe metode bernama sama, atau menambah metode pada tipe pustaka standar, gunakan trait ([Referensi Sintaks 3.5](syntax.md#35-impl--metode-sebuah-tipe)) |
 | ``defstruct: (:constructor ...) is gone — ...`` | Tidak ada opsi `:constructor`. Konstruktor ditulis di `impl` sebagai metode statis |
 | ``method box::m: `box` has a `m` for every instantiation already, so an `impl` of `box<int>` cannot define its own ...`` | Metode bernama sama ditulis baik di `impl` yang parameter tipenya variabel (`Box<T>`) maupun di `impl` sebuah instansiasi (`Box<int>`), dalam urutan mana pun. Pertahankan salah satunya saja ([Referensi Sintaks 3.5](syntax.md#35-impl--metode-sebuah-tipe)) |
 | ``impl show box<int>: `box` implements `show` for every instantiation already, ...`` | Trait yang sama diimplementasikan untuk `Box<T>` dan untuk `Box<int>`. Pertahankan salah satunya saja |

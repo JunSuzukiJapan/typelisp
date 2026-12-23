@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/tutorial/types.md @ 46313ca48a3f77ece70a989aac8b477b6834735e -->
+<!-- translated-from: docs/ja/tutorial/types.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Podstawy typów
 
 typelisp jest językiem typowanym statycznie. Ten rozdział wyjaśnia, co dla ciebie robi sprawdzanie typów,
@@ -172,12 +172,12 @@ Jeszcze jedno wyrażenie w deklaracji pola staje się **wartością domyślną**
 ```
 
 Aby dać strukturze własne funkcje, użyj `impl`. Każdy element `(impl NazwaTypu element...)` ma postać
-`(defmethod nazwa (argumenty...) TypZwracany ciało...)`, a jeśli jego pierwszym argumentem jest `self`, staje się
+`(defun nazwa (argumenty...) TypZwracany ciało...)`, a jeśli jego pierwszym argumentem jest `self`, staje się
 **metodą** tego typu. `self` zapisuje się bez typu.
 
 ```lisp
 (impl point
-  (defmethod norm2 (self) int
+  (defun norm2 (self) int
     (+ (* self::x self::x) (* self::y self::y))))
 
 (norm2 (make-instance 'point :x 3 :y 4))   ; => 25
@@ -188,9 +188,9 @@ funkcję tworzącą wartość pod nazwą `new`, użytkownicy mogą krótko pisa�
 
 ```lisp
 (impl point
-  (defmethod new ((x int) (y int)) point
+  (defun new ((x int) (y int)) point
     (make-instance 'point :x x :y y))
-  (defmethod origin () point
+  (defun origin () point
     (point::new 0 0)))
 
 (point::origin)                 ; => #<point x: 0 y: 0>

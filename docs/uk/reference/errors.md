@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/errors.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/reference/errors.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Повідомлення про помилки
 
 Що означають основні повідомлення про помилки від `typl` і як їх виправити.
@@ -62,8 +62,8 @@ error: main.typl:1:24: type error: type mismatch: expected `i32`, found `string`
 | `unbound variable: y` | Змінної з такою назвою немає. Перевірте написання та область дії зв'язування (чи не використано її поза своїм `let`?) |
 | ``cannot define variable `f`: a function of that name already exists here — a name has one meaning, whether a function, a variable or a macro`` | В одному модулі двом із функції, глобальної змінної та макросу дано одне ім'я. Перейменуйте одне з них ([Довідник із синтаксису 3.10](syntax.md#310-module--use--простори-імен)) |
 | ``` `point` has no static method `new`; a struct's methods are written in its `impl`, ...``` | Для структури `new` не генерується. Створіть значення через `make-instance` або напишіть `new` в `impl` ([Довідник із синтаксису 3.5](syntax.md#35-impl--методи-типу)) |
-| `impl: a method is written (defmethod name (params...) ReturnType body...), or (pub defmethod ...) to make it public` | В елементі `impl` або `deftrait` немає `defmethod`. Пишіть `(defmethod name (self) ...)`, а не `(name (self) ...)` ([Довідник із синтаксису 3.5](syntax.md#35-impl--методи-типу)) |
-| ``defmethod `f`: `self` is written only inside an `impl`, ...`` | У `defmethod` поза `impl` написано `self`. Поза `impl` перший параметр пишеться з іменем і типом: `((x Type) ...)` ([Довідник із синтаксису 3.5](syntax.md#35-impl--методи-типу)) |
+| `impl: a method is written (defun name (params...) ReturnType body...), or (pub defun ...) to make it public` | В елементі `impl` або `deftrait` немає `defun`. Пишіть `(defun name (self) ...)`, а не `(name (self) ...)` ([Довідник із синтаксису 3.5](syntax.md#35-impl--методи-типу)) |
+| ``defmethod: there is no `defmethod`; a method is a `defun` inside an `impl` — ...`` | Написано `defmethod`. Метод пишеться як `defun` усередині `impl`; щоб дати кільком типам метод з одним ім'ям або додати метод типу стандартної бібліотеки, використовуйте трейт ([Довідник із синтаксису 3.5](syntax.md#35-impl--методи-типу)) |
 | ``defstruct: (:constructor ...) is gone — ...`` | Опції `:constructor` немає. Конструктор пишеться в `impl` як статичний метод |
 | ``method box::m: `box` has a `m` for every instantiation already, so an `impl` of `box<int>` cannot define its own ...`` | Метод з однією назвою написано і в `impl`, де параметри типу — змінні (`Box<T>`), і в `impl` конкретизації (`Box<int>`), у будь-якому порядку. Залиште лише один ([Довідник із синтаксису 3.5](syntax.md#35-impl--методи-типу)) |
 | ``impl show box<int>: `box` implements `show` for every instantiation already, ...`` | Той самий трейт реалізовано і для `Box<T>`, і для `Box<int>`. Залиште лише одну реалізацію |

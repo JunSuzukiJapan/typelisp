@@ -225,9 +225,9 @@ fn position_if_not_exists_now_completing_the_if_pairs() {
     );
 }
 
-// ---------------- the `defmethod` side (the Phase 3e remainder) --------------
+// ---------------- the method side (the Phase 3e remainder) --------------
 //
-// Phase 3e left two groups without keywords because `defmethod` took neither
+// Phase 3e left two groups without keywords because a method took neither
 // `&optional` nor `&key`: the destructive `Vector<T>` operations and
 // `string`'s `search`/`mismatch`. Phase 5b put that machinery in; these are
 // the rewritten declarations.

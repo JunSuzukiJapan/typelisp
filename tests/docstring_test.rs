@@ -1,5 +1,5 @@
 //! Tests for the CL-equivalent docstring mechanism: a docstring attached to
-//! `defun`/`defmethod`/`defmacro`/`defvar`/`defconstant`/`defstruct`/
+//! `defun`/`defmacro`/`defvar`/`defconstant`/`defstruct`/
 //! `defenum`/`deftrait`, and the `documentation` special form that reads it
 //! back — resolved entirely at check time (`typeck::documentation`)
 //! into a constant `Option<Str>`, so these tests exercise it the same way
@@ -141,27 +141,27 @@ fn defstruct_without_docstring_has_no_documentation() {
     assert_eq!(eval_ok(src), Value::Bool(true));
 }
 
-// ---- deftrait / defmethod (impl) ---------------------------------------------
+// ---- deftrait / impl methods ---------------------------------------------
 
 #[test]
 fn deftrait_docstring_is_returned_by_documentation() {
     let src = r#"
         (deftrait describable ()
           "Types that can describe themselves."
-          (defmethod describe (self) string))
+          (defun describe (self) string))
         (unwrap-or (documentation describable) "none")
     "#;
     assert_eq!(eval_string(src), "Types that can describe themselves.");
 }
 
 #[test]
-fn defmethod_docstring_via_impl_is_returned_by_documentation() {
+fn method_docstring_via_impl_is_returned_by_documentation() {
     let src = r#"
         (defstruct point (x int) (y int))
         (deftrait describable ()
-          (defmethod describe (self) string))
+          (defun describe (self) string))
         (impl describable point
-          (defmethod describe (self) string
+          (defun describe (self) string
             "Describes this point as a string."
             "a point"))
         (unwrap-or (documentation point::describe) "none")
@@ -170,11 +170,11 @@ fn defmethod_docstring_via_impl_is_returned_by_documentation() {
 }
 
 #[test]
-fn defmethod_docstring_direct_is_returned_by_documentation() {
+fn method_docstring_direct_is_returned_by_documentation() {
     let src = r#"
         (defstruct point (x int) (y int))
         (impl point
-  (defmethod magnitude () int
+  (defun magnitude () int
             "Returns a magnitude-ish value."
             0))
         (unwrap-or (documentation point::magnitude) "none")

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Для программистов на Common Lisp
 
 typelisp наследует синтаксис Common Lisp (CL) и многие имена его функций, но это язык со статической типизацией.
@@ -204,16 +204,30 @@ typelisp не разделяет пространства имён функци�
 Нет `defclass`, `defgeneric` и комбинации методов.
 
 - Типы данных определяются через `defstruct` (структуры) и `defenum` (типы-суммы).
-- `defmethod` есть, но это не обобщённая функция. Методы либо собираются по типам в `impl` и пишутся через `defmethod` (та же форма, что и собственный impl в Rust), либо пишутся вне `impl` как `(defmethod m ((x Тип) ...) ...)`. Цель определяется только **статическим типом первого аргумента**; множественной диспетчеризации нет.
+- `defmethod` нет. Методы пишутся через `defun` и собираются по типам в `impl` (та же форма, что и собственный impl в Rust). Цель определяется только **статическим типом первого аргумента**; множественной диспетчеризации нет.
 
   ```lisp
   (defstruct point (x i32) (y i32))
 
   (impl point
-    (defmethod new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; статический метод
-    (defmethod norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; метод
+    (defun new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; статический метод
+    (defun norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; метод
 
   (norm2 (point::new 3 4))   ; => 25
+  ```
+
+- Метод по умолчанию, специализированный на `t`, вместе с методами для отдельных классов записывается с помощью трейта.
+
+  ```lisp
+  (deftrait Describe ()
+    (defun describe (self) string))
+  (impl Describe int
+    (defun describe (self) string "an int"))
+  (impl<T> Describe T
+    (defun describe (self) string "something"))
+
+  (describe 1)     ; => "an int"
+  (describe "s")   ; => "something"
   ```
 - Чтобы дать разным типам общие операции, используйте трейты (`deftrait` / `impl`). Для значений, конкретный тип
   которых определяется во время выполнения, используйте тип `:dyn Trait`

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/syntax.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
+<!-- translated-from: docs/ja/reference/syntax.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # typelisp सिंटैक्स संदर्भ
 
 typelisp एक स्टैटिक रूप से टाइप किया गया Lisp है, जो S-एक्सप्रेशन में लिखा जाता है। बिल्ट-इन फ़ंक्शन और मेथड की सूची के लिए [बिल्ट-इन फ़ंक्शन](functions/README.md) देखें; टाइप की सूची के लिए [types.md](types.md); और त्रुटि संदेश पढ़ने के लिए [errors.md](errors.md)।
@@ -137,12 +137,12 @@ typelisp एक स्टैटिक रूप से टाइप किया
     ```lisp
     (defstruct box (w i32) (h i32))
     (impl box
-      (defmethod grow (self &key (dw i32 0) (dh i32 0)) i32 ...))
+      (defun grow (self &key (dw i32 0) (dh i32 0)) i32 ...))
     (grow (make-instance 'box :w 1 :h 2) :dh 10)
 
     (defstruct point (x i32) (y i32))
     (impl point
-      (defmethod origin (&key (x i32 0) (y i32 0)) point (make-instance 'point :x x :y y)))   ; स्टैटिक मेथड
+      (defun origin (&key (x i32 0) (y i32 0)) point (make-instance 'point :x x :y y)))   ; स्टैटिक मेथड
     (point::origin :y 7)
     ```
 
@@ -429,22 +429,19 @@ C जैसे ही लेआउट वाला struct घोषित कर
 
 ```lisp
 (impl Type
-  (defmethod name ((arg Type2) ...) RetType body...)            ; स्टैटिक मेथड: (Type::name args...)
-  (defmethod name (self (arg Type2) ...) RetType body...)       ; इंस्टेंस मेथड: (name obj args...)
-  (pub defmethod name ...))                                      ; टाइप के मॉड्यूल के बाहर भी सार्वजनिक
+  (defun name ((arg Type2) ...) RetType body...)            ; स्टैटिक मेथड: (Type::name args...)
+  (defun name (self (arg Type2) ...) RetType body...)       ; इंस्टेंस मेथड: (name obj args...)
+  (pub defun name ...))                                      ; टाइप के मॉड्यूल के बाहर भी सार्वजनिक
 
 ; जेनेरिक टाइप
 (impl<T> Type<T> (:where (Trait T)...) item...)
-
-; impl के बाहर: पहले पैरामीटर के टाइप का मेथड
-(defmethod name ((x Type) (arg Type2) ...) RetType body...)
 ```
 
 `defstruct` (3.6) या `defenum` (3.7) से परिभाषित टाइप को मेथड देता है। यह Rust के inherent impl
 (`impl Point { ... }`) के समकक्ष है।
 
-- आइटम का रूप `(defmethod नाम (पैरामीटर...) रिटर्न-टाइप बॉडी...)` है, trait के `impl` (3.9) के आइटम जैसा ही।
-  `defmethod` के बिना वाला रूप, `(नाम (पैरामीटर...) ...)`, त्रुटि है।
+- आइटम का रूप `(defun नाम (पैरामीटर...) रिटर्न-टाइप बॉडी...)` है, trait के `impl` (3.9) के आइटम जैसा ही।
+  `defun` के बिना वाला रूप, `(नाम (पैरामीटर...) ...)`, त्रुटि है।
 - जिस आइटम का पहला पैरामीटर `self` है वह **इंस्टेंस मेथड** है, जिसे `(name obj args...)` के रूप में
   कॉल किया जाता है। `self` बिना टाइप के लिखा जाता है (उसका टाइप
   `Self`, यानी लक्ष्य टाइप है; `(self Type)` स्वीकार नहीं है)।
@@ -452,7 +449,7 @@ C जैसे ही लेआउट वाला struct घोषित कर
 - जिस आइटम में `self` नहीं वह **स्टैटिक मेथड** है, जिसे `(Type::name args...)` के रूप में कॉल किया
   जाता है। मान बनाने वाला स्टैटिक मेथड उस टाइप का कंस्ट्रक्टर है। नाम आपकी मर्ज़ी है; `new` की
   सिफ़ारिश है।
-- **दृश्यता हर आइटम की अलग है।** केवल `(pub defmethod name ...)` लिखे आइटम ही उस मॉड्यूल के बाहर इस्तेमाल हो
+- **दृश्यता हर आइटम की अलग है।** केवल `(pub defun name ...)` लिखे आइटम ही उस मॉड्यूल के बाहर इस्तेमाल हो
   सकते हैं जो टाइप परिभाषित करता है। `pub` के बिना आइटम केवल उसी मॉड्यूल के भीतर इस्तेमाल हो सकता है।
 - एक टाइप के कितने भी `impl` हो सकते हैं।
 - कॉल करने वाला मेथड को `obj` के स्टैटिक टाइप से हल करता है (एकल, स्टैटिक डिस्पैच)। मेथड **केवल पहले
@@ -461,7 +458,7 @@ C जैसे ही लेआउट वाला struct घोषित कर
   तब जब बॉडी फ़ॉर्म आगे हों)। उसे `(documentation Type::name)` से प्राप्त करें। trait के `impl` के
   मेथड पर भी यही लागू होता है।
 - यह केवल प्रोग्राम के अपने टाइप के लिए लिखा जा सकता है। `Vector`, `Option` या `int` जैसे स्टैंडर्ड
-  लाइब्रेरी के टाइप के लिए नहीं (त्रुटि कहती है `... is a standard library type`)। किसी स्टैंडर्ड टाइप में मेथड जोड़ने के लिए `impl` के बाहर `defmethod` (नीचे) का उपयोग करें, या एक trait परिभाषित करें और उस टाइप के लिए उसका `impl` लिखें।
+  लाइब्रेरी के टाइप के लिए नहीं (त्रुटि कहती है `... is a standard library type`)। किसी स्टैंडर्ड टाइप में मेथड जोड़ने के लिए एक trait परिभाषित करें और उस टाइप के लिए उसका `impl` लिखें (नीचे)।
 - `(impl X ...)` में, यदि `X` के बाद आइटम (सूची), `:where` या कुछ नहीं है, तो यह inherent impl है; यदि
   नाम है, तो यह trait का `impl` है (`(impl Trait Type ...)`, 3.9)।
 
@@ -469,11 +466,11 @@ C जैसे ही लेआउट वाला struct घोषित कर
 (defstruct Point (pub x f64) (pub y f64))
 
 (impl Point
-  (pub defmethod new ((x f64) (y f64)) Point
+  (pub defun new ((x f64) (y f64)) Point
     (make-instance 'Point :x x :y y))
-  (pub defmethod origin () Point
+  (pub defun origin () Point
     (make-instance 'Point :x 0.0 :y 0.0))
-  (pub defmethod area (self) f64
+  (pub defun area (self) f64
     (* self::x self::y)))
 
 (Point::new 1.0 2.0)          ; स्टैटिक मेथड
@@ -488,7 +485,7 @@ C जैसे ही लेआउट वाला struct घोषित कर
 (defstruct Box<T> (v T))
 
 (impl<T> Box<T>
-  (defmethod fmap<U> (self (f (fn (T) U))) Box<U>
+  (defun fmap<U> (self (f (fn (T) U))) Box<U>
     (make-instance 'Box :v (f self::v))))
 
 (fmap (make-instance 'Box :v 3) (lambda ((x int)) string (format false "~a" x)))   ; Box<string>
@@ -507,11 +504,11 @@ C जैसे ही लेआउट वाला struct घोषित कर
 (defstruct Box<T> (v T))
 
 (impl Box<int>
-  (defmethod twice (self) int (* 2 self::v))
-  (defmethod make () Box<int> (make-instance 'Box :v 7)))
+  (defun twice (self) int (* 2 self::v))
+  (defun make () Box<int> (make-instance 'Box :v 7)))
 (impl Box<string>
-  (defmethod twice (self) string (format false "~a~a" self::v self::v))
-  (defmethod make () Box<string> (make-instance 'Box :v "s")))
+  (defun twice (self) string (format false "~a~a" self::v self::v))
+  (defun make () Box<string> (make-instance 'Box :v "s")))
 
 (twice (make-instance 'Box :v 4))      ; => 8
 (twice (make-instance 'Box :v "ab"))   ; => "abab"
@@ -528,52 +525,23 @@ C जैसे ही लेआउट वाला struct घोषित कर
 - ऐसे मेथड को `documentation`, `compile`, `trace` आदि में नाम से बताने के लिए विशिष्ट टाइप लिखें:
   `Box<int>::twice`। अगर वह मेथड केवल एक विशिष्ट टाइप में है, तो `Box::twice` भी चलेगा।
 
-#### impl के बाहर defmethod
+#### कई टाइप पर एक ही नाम का मेथड
 
 ```lisp
-(defmethod some-method ((x int) (y int)) int
-  (+ x y))
-(defmethod some-method ((x f64) (y f64)) f64
-  (* x y))
+(deftrait Describe ()
+  (defun describe (self) string))
+(impl Describe int
+  (defun describe (self) string "an int"))
+(impl<T> Describe T
+  (defun describe (self) string "something"))
 
-(some-method 2 3)       ; => 5    int का मेथड
-(some-method 2.0 3.0)   ; => 6.0  f64 का मेथड
+(describe 1)     ; => "an int"
+(describe "s")   ; => "something"
 ```
 
-`impl` के बाहर लिखा गया `defmethod` **अपने पहले पैरामीटर के टाइप का मेथड** बन जाता है। मेथड केवल पहले आर्ग्युमेंट के टाइप से खोजे जाते हैं, इसलिए एक ही नाम का मेथड पहले पैरामीटर के हर टाइप के लिए परिभाषित किया जा सकता है।
-
-- `impl` के भीतर के `defmethod` से इसका अंतर केवल इतना है कि इसका पहला पैरामीटर `self` नहीं हो सकता। पहला पैरामीटर `(नाम टाइप)` के रूप में लिखा जाता है, और वही टाइप मेथड का स्वामी होता है। `self` लिखना त्रुटि है।
-- **इसे किसी भी टाइप के लिए लिखा जा सकता है।** `int` और `Vector` जैसे स्टैंडर्ड लाइब्रेरी के टाइप में और दूसरे मॉड्यूल में परिभाषित टाइप में भी मेथड जोड़े जा सकते हैं (inherent `impl` केवल वही पक्ष लिख सकता है जो टाइप परिभाषित करता है)।
-- दृश्यता `impl` के भीतर की तरह `(pub defmethod ...)` से तय होती है। इसके बिना मेथड केवल उसी मॉड्यूल के भीतर इस्तेमाल हो सकता है जिसमें वह परिभाषित है।
-- जेनेरिक टाइप का रिसीवर अपने टाइप पैरामीटर मेथड के नाम में घोषित करता है (`second-elem<T>` और `((v Vector<T>))`)। केवल रिसीवर में लिखा नाम टाइप पैरामीटर नहीं बनता।
-
-```lisp
-(defmethod second-elem<T> ((v Vector<T>)) T
-  (get v 1))
-
-(second-elem #(10 20 30))   ; => 20
-```
-
-जब पहले पैरामीटर का टाइप ठीक वही टाइप पैरामीटर हो जिसे मेथड का नाम घोषित करता है, तो मेथड **हर टाइप का मेथड** बन जाता है। इसे पहले आर्ग्युमेंट के रूप में किसी भी टाइप के मान के साथ कॉल किया जा सकता है।
-
-```lisp
-(defmethod pair-up<T, U> ((t T) (u U)) (T U)
-  `(,t ,u))
-(defmethod pair-up ((x int) (y int)) (int int)
-  `(,(* 10 x) ,(* 10 y)))
-
-(pair-up "a" 1)   ; => ("a" 1)    हर टाइप का मेथड
-(pair-up 1 2)     ; => (10 20)    int का मेथड
-
-(defun twice<T> ((x T)) (T T) (pair-up x x))
-(twice 4)         ; => (40 40)    int का मेथड
-(twice "s")       ; => ("s" "s")  हर टाइप का मेथड
-```
-
-- अगर पहले आर्ग्युमेंट के टाइप में उसी नाम का मेथड है, तो उसे प्राथमिकता मिलती है। दोनों को परिभाषित करना टकराव नहीं है, किसी भी क्रम में।
-- किसी जेनेरिक फ़ंक्शन के अंदर, जहाँ पहले आर्ग्युमेंट का टाइप एक टाइप पैरामीटर है, चुनाव उस टाइप से होता है जिसके साथ फ़ंक्शन कॉल किया जाता है। ऊपर का `twice` `int` के साथ कॉल करने पर `int` का मेथड कॉल करता है। अगर टाइप पैरामीटर की `:where` सीमाओं के किसी trait में उसी नाम का मेथड है, तो उस trait के मेथड को प्राथमिकता मिलती है।
-- तब टाइप के अपने मेथड को, उस कॉल के टाइपों पर, हर टाइप के मेथड जैसे ही आर्ग्युमेंट और रिटर्न टाइप लेने होंगे। अलग हों तो उस जगह एरर होता है जहाँ फ़ंक्शन उस टाइप के साथ कॉल किया जाता है। अगर दोनों में से किसी के `&optional` या `&key` पैरामीटर हों तो भी एरर होता है।
-- दृश्यता भी `(pub defmethod ...)` से तय होती है। अगर टाइप का अपना मेथड उस मॉड्यूल से दिखाई नहीं देता जिसमें फ़ंक्शन लिखा है, तो हर टाइप का मेथड कॉल होता है।
+- कई टाइप के लिए एक ही नाम का मेथड लिखने के लिए एक trait (3.9) परिभाषित करें और हर टाइप के लिए उसका `impl` लिखें। `int` और `Vector` जैसे स्टैंडर्ड लाइब्रेरी के टाइप के लिए भी यह लिखा जा सकता है।
+- `(impl<T> Describe T ...)` हर उस टाइप पर लागू होता है जिसका अपना `impl` नहीं है (3.9 का blanket implementation)। लिखने का क्रम मायने नहीं रखता।
+- `defmethod` नहीं है; उसे लिखना त्रुटि है। `impl` के बाहर का `defun` अपने मॉड्यूल का फ़ंक्शन है, चाहे उसके पहले पैरामीटर का टाइप कुछ भी हो।
 
 ### 3.6 defstruct — struct (उपयोगकर्ता-परिभाषित टाइप)
 
@@ -598,8 +566,8 @@ C जैसे ही लेआउट वाला struct घोषित कर
 - struct को स्वयं `pub` बनाने के लिए, `(pub defstruct ...)` की तरह आगे `pub` लगाएँ।
 - **टाइप का नाम लेने से पहले उसे परिभाषित करें।** फ़ील्ड का टाइप struct स्वयं हो सकता है (`(next Option<node>)`), लेकिन बाद में परिभाषित टाइप नहीं: टाइप के लिए `defsignature` जैसी फ़ॉरवर्ड घोषणा नहीं है। अभी तक परिभाषित न हुआ नाम `defun` के आर्ग्युमेंट टाइप या `the` में वही `unknown type` त्रुटि देता है। इसलिए दो टाइप जो एक-दूसरे का संदर्भ लेते हों लिखे नहीं जा सकते।
 - **टाइप वेरिएबल केवल वही हैं जो घोषित करने वाले स्थानों में लिखे गए हैं।**
-  `defun`/`defstruct`/`defenum`/`deftype` के लिए नाम का `<T>`; `impl` के लिए `impl<T>`; `impl` के अंदर या
-  बाहर के `defmethod` के लिए मेथड के नाम का `<U>`; `deftrait` के लिए `Self`, `(:type Item)` के असोसिएटेड
+  `defun`/`defstruct`/`defenum`/`deftype` के लिए नाम का `<T>`; `impl` के लिए `impl<T>`; `impl` के
+  मेथड के लिए मेथड के नाम का `<U>`; `deftrait` के लिए `Self`, `(:type Item)` के असोसिएटेड
   टाइप और हर मेथड के नाम का `<U>`। कहीं और (आर्ग्युमेंट, रिटर्न मान, बॉडी में `the`/`lambda`) पहली बार
   दिखने वाला नाम टाइप वेरिएबल नहीं बनता; वह `unknown type` है।
 - **डॉकस्ट्रिंग**: नाम के ठीक बाद, फ़ील्ड से पहले की स्ट्रिंग लिटरल डॉकस्ट्रिंग बन जाती है (`(defstruct Name "doc" (field Type)...)`, CL के `defstruct` जैसा ही स्थान)। फ़ील्ड हमेशा `(name Type ...)` रूप का होता है और कभी नंगी स्ट्रिंग नहीं हो सकता, इसलिए कोई अस्पष्टता नहीं। इसे `(documentation Name)` से प्राप्त करें।
@@ -717,20 +685,20 @@ CL का `deftype`, जिसे स्टैटिक टाइप वाल�
 ```lisp
 (deftrait TraitName (SuperTrait...)      ; supertrait सूची आवश्यक है; कोई न हो तो ()
   (:type AssocName)                       ; असोसिएटेड टाइप (कितने भी, वैकल्पिक)
-  (defmethod method-name (self params...) RetType)          ; बॉडी नहीं = लागू करना ज़रूरी
-  (defmethod method-name (self params...) RetType body...)) ; बॉडी के साथ = डिफ़ॉल्ट इम्प्लीमेंटेशन
+  (defun method-name (self params...) RetType)          ; बॉडी नहीं = लागू करना ज़रूरी
+  (defun method-name (self params...) RetType body...)) ; बॉडी के साथ = डिफ़ॉल्ट इम्प्लीमेंटेशन
 
 (impl TraitName TargetType
   (:where (Trait A)...)                   ; पूरे impl पर लागू होने वाले बाउंड (वैकल्पिक)
   (:type AssocName ConcreteType)          ; असोसिएटेड टाइप को ठोस बनाता है
-  (defmethod method-name (self params...) RetType body...))
+  (defun method-name (self params...) RetType body...))
 ```
 
 `impl` के ज़रिए, हर मेथड `TargetType` के मेथड के रूप में पंजीकृत होता है और inherent `impl` (3.5) के
 मेथड की तरह कॉल किया जाता है। trait के `impl` के मेथड `pub` के बिना भी हमेशा सार्वजनिक होते हैं।
 trait को जेनेरिक फ़ंक्शन के `:where` क्लॉज़ में trait बाउंड के रूप में संदर्भित किया जाता है ([3.1 defun](#31-defun--फ़ंक्शन-परिभाषाएँ)
 देखें)। trait का नाम `m::Trait` जैसा `::` पथ भी हो सकता है।
-`deftrait` की मेथड घोषणाएँ और trait के `impl` के मेथड भी inherent `impl` की तरह `defmethod` से लिखे जाते हैं (`defmethod` के बिना `(method-name (self ...) ...)` त्रुटि है)।
+`deftrait` की मेथड घोषणाएँ और trait के `impl` के मेथड भी inherent `impl` की तरह `defun` से लिखे जाते हैं (`defun` के बिना `(method-name (self ...) ...)` त्रुटि है)।
 
 **Supertrait सूची (आवश्यक)**: हमेशा trait के नाम के ठीक बाद लिखी जाती है। हर तत्व या तो नंगा trait नाम है, या, यदि उस trait के असोसिएटेड टाइप हैं, `(Trait (Assoc Type))` जिसमें उसके **सभी असोसिएटेड टाइप तय किए गए** हों।
 
@@ -738,7 +706,7 @@ trait को जेनेरिक फ़ंक्शन के `:where` क्�
 (deftrait Equal () ...)                       ; कोई supertrait नहीं
 (deftrait Ord (Equal) ...)                    ; Rust का trait Ord: PartialEq
 (deftrait CharSource ((Iter (Item char)))  ; असोसिएटेड टाइप तय करना
-  (defmethod rewind (self) ()))
+  (defun rewind (self) ()))
 ```
 
 विरासत के तीन प्रभाव हैं। (1) `impl Ord X` के लिए ज़रूरी है कि `impl Equal X` **पहले** लिखा गया हो (लिखने के क्रम का नियम: REPL में और चरण-दर-चरण `load` के साथ नियतात्मक रूप से तय किया जा सकने वाला एकमात्र रूप, और Rust से अधिक सख्त)। (2) केवल `(:where (Ord T))` से आप `Equal` के मेथड भी कॉल कर सकते हैं। (3) `Equal` के मेथड `:dyn Ord` के ज़रिए कॉल किए जा सकते हैं, और `:dyn Ord` का मान जस का तस वहाँ पास किया जा सकता है जहाँ `:dyn Equal` चाहिए (अपकास्टिंग)। सबट्रेट का अपने पैरेंट के समान नाम वाला मेथड दोबारा घोषित करना, और दो पैरेंट से समान नाम के मेथड विरासत में लेना, दोनों त्रुटियाँ हैं (vtable में हर नाम के लिए एक स्लॉट होता है)। हीरा विरासत एक स्लॉट में मिल जाती है।
@@ -752,10 +720,10 @@ trait को जेनेरिक फ़ंक्शन के `:where` क्�
 
 ```lisp
 (deftrait Mapper ()
-  (defmethod map-it<U> (self (f (fn (int) U))) U))
+  (defun map-it<U> (self (f (fn (int) U))) U))
 (defstruct Cell (v int))
 (impl Mapper Cell
-  (defmethod map-it<W> (self (f (fn (int) W))) W (f self::v)))
+  (defun map-it<W> (self (f (fn (int) W))) W (f self::v)))
 
 (map-it (make-instance 'Cell :v 3) (lambda ((n int)) bool (> n 2)))   ; => true
 ```
@@ -771,7 +739,7 @@ trait को जेनेरिक फ़ंक्शन के `:where` क्�
 
 ```lisp
 (deftrait Clamp (Ord)
-  (defmethod clamp (self (lo Self) (hi Self)) Self
+  (defun clamp (self (lo Self) (hi Self)) Self
     (if (< self lo) lo (if (< hi self) hi self))))
 (impl<T> Clamp T (:where (Ord T)))          ; कोई बॉडी बिलकुल नहीं; सब कुछ डिफ़ॉल्ट है
 ```
@@ -785,9 +753,9 @@ trait को जेनेरिक फ़ंक्शन के `:where` क्�
 
 ```lisp
 (deftrait Zero ()
-  (defmethod zero () Self))
-(impl Zero int (defmethod zero () int 0))
-(impl<T> Zero Vector<T> (defmethod zero () Vector<T> (Vector::new)))
+  (defun zero () Self))
+(impl Zero int (defun zero () int 0))
+(impl<T> Zero Vector<T> (defun zero () Vector<T> (Vector::new)))
 
 (defun zeros<T> ((n int)) Vector<T> (:where (Zero T))
   (let ((v (the Vector<T> (Vector::new))))
@@ -807,11 +775,11 @@ trait को जेनेरिक फ़ंक्शन के `:where` क्�
 Trait कॉल डिफ़ॉल्ट रूप से **स्टैटिक** होते हैं (रिसीवर के स्टैटिक टाइप से हल)। जिन मानों का ठोस टाइप रन टाइम पर तय होता है उन्हें संभालने के लिए, trait ऑब्जेक्ट टाइप `:dyn Trait` (अध्याय 2) vtable के ज़रिए डायनामिक डिस्पैच देता है:
 
 ```lisp
-(deftrait Drawable () (defmethod draw (self) string))
+(deftrait Drawable () (defun draw (self) string))
 (defstruct circle (r i32))
 (defstruct square (side i32))
-(impl Drawable circle (defmethod draw (self) string "circle"))
-(impl Drawable square (defmethod draw (self) string "square"))
+(impl Drawable circle (defun draw (self) string "circle"))
+(impl Drawable square (defun draw (self) string "square"))
 
 (defun render-all ((xs Vector<:dyn Drawable>)) ()
   (doiter (d (iter xs)) (println "~a" (draw d))))   ; एक कॉल साइट, हर इम्प्लीमेंटेशन के लिए एक उत्तर
@@ -930,14 +898,13 @@ Trait कॉल डिफ़ॉल्ट रूप से **स्टैटि�
 (pub defparameter ...)
 (pub defconstant ...)
 (pub defmacro ...)
-(pub defmethod ...)
 (pub defstruct ...)
 (pub defenum ...)
 (pub deftrait ...)
 (pub deftype ...)
 ```
 
-`pub` केवल ऊपर के बारह प्रकारों और `use` पर लगाया जा सकता है (`module`/`impl` पर नहीं)।
+`pub` केवल ऊपर के ग्यारह प्रकारों और `use` पर लगाया जा सकता है (`module`/`impl` पर नहीं)।
 `(pub use path...)` जो लाता है उसे **पुनः निर्यात** करता है: दूसरे मॉड्यूल उसे इस मॉड्यूल से होकर जाने
 वाले पथ (`m::name`) से पा सकते हैं और `(use m::name)` से ला सकते हैं। केवल परिभाषा का पुनः निर्यात हो
 सकता है, मॉड्यूल का नहीं।
@@ -945,7 +912,7 @@ Trait कॉल डिफ़ॉल्ट रूप से **स्टैटि�
 के ठीक बाद परिभाषा कीवर्ड रखकर लिखा जाता है, परिभाषा को कोष्ठकों में लपेटने वाले `(pub (defun ...))` रूप
 में नहीं। एक `pub` ठीक एक परिभाषा को सार्वजनिक बनाता है (कई परिभाषाएँ एक साथ चिह्नित नहीं की जा सकतीं)।
 
-`impl` के मेथड आइटम-दर-आइटम `(pub defmethod name ...)` लिखकर सार्वजनिक किए जाते हैं (3.5)। स्ट्रक्ट के
+`impl` के मेथड आइटम-दर-आइटम `(pub defun name ...)` लिखकर सार्वजनिक किए जाते हैं (3.5)। स्ट्रक्ट के
 फ़ील्ड `(pub x i32)` लिखे जाते हैं (3.6)।
 
 ### 3.14 defmacro — macro परिभाषाएँ

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Dla programistów Common Lisp
 
 typelisp dziedziczy składnię Common Lisp (CL) i wiele jego nazw funkcji, ale jest językiem
@@ -209,16 +209,30 @@ niosącego inny typ, jest błędem.
 Nie ma `defclass`, `defgeneric` ani kombinacji metod.
 
 - Typy danych definiuje się za pomocą `defstruct` (struktury) i `defenum` (typy sum).
-- `defmethod` istnieje, ale nie jest funkcją generyczną. Metody albo zbiera się dla każdego typu w `impl` i zapisuje przez `defmethod` (ta sama postać co impl własny typu w Rust), albo zapisuje poza `impl` jako `(defmethod m ((x Typ) ...) ...)`. Cel ustala tylko **statyczny typ pierwszego argumentu**; nie ma wielokrotnej dyspozycji.
+- `defmethod` nie istnieje. Metody zapisuje się przez `defun`, zebrane dla każdego typu w `impl` (ta sama postać co impl własny typu w Rust). Cel ustala tylko **statyczny typ pierwszego argumentu**; nie ma wielokrotnej dyspozycji.
 
   ```lisp
   (defstruct point (x i32) (y i32))
 
   (impl point
-    (defmethod new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; metoda statyczna
-    (defmethod norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; metoda
+    (defun new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; metoda statyczna
+    (defun norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; metoda
 
   (norm2 (point::new 3 4))   ; => 25
+  ```
+
+- Domyślną metodę wyspecjalizowaną na `t` wraz z metodami dla konkretnych klas zapisuje się za pomocą traitu.
+
+  ```lisp
+  (deftrait Describe ()
+    (defun describe (self) string))
+  (impl Describe int
+    (defun describe (self) string "an int"))
+  (impl<T> Describe T
+    (defun describe (self) string "something"))
+
+  (describe 1)     ; => "an int"
+  (describe "s")   ; => "something"
   ```
 - Aby nadać różnym typom wspólne operacje, użyj traitów (`deftrait` / `impl`). Dla wartości, których
   konkretny typ jest ustalany w czasie działania, użyj typu `:dyn Trait`

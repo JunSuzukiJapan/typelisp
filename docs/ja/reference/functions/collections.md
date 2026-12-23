@@ -113,7 +113,7 @@
 
 ```lisp
 (deftrait Hash (Equal)
-  (defmethod sxhash (self) int))              ; 非負で fixnum に入る値を返す
+  (defun sxhash (self) int))              ; 非負で fixnum に入る値を返す
 ```
 
 `Hash` の実装済み: `int` と 6 つの固定幅整数、`bool`、`char`、`string`、`symbol`（浮動小数点数には
@@ -124,10 +124,10 @@
 (use std::hash::*sxhash-mask*)
 (defstruct point (x int) (y int))
 (impl Equal point
-  (defmethod equal (self (other Self)) bool
+  (defun equal (self (other Self)) bool
     (if (= self::x other::x) (= self::y other::y) false)))
 (impl Hash point
-  (defmethod sxhash (self) int (logand (+ (* 31 self::x) self::y) *sxhash-mask*)))
+  (defun sxhash (self) int (logand (+ (* 31 self::x) self::y) *sxhash-mask*)))
 
 (let ((h (the HashTable<point,string> (HashTable::new :test 'equal))))
   (progn (set h (make-instance 'point :x 1 :y 2) "a")

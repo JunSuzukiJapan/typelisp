@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Voor Common Lisp-programmeurs
 
 typelisp erft de syntaxis van Common Lisp (CL) en veel van zijn functienamen, maar is een statisch
@@ -212,16 +212,30 @@ type bereikt, is een fout.
 Er is geen `defclass`, `defgeneric` of methodecombinatie.
 
 - Gegevenstypes worden gedefinieerd met `defstruct` (structs) en `defenum` (somtypes).
-- `defmethod` bestaat, maar is geen generieke functie. Methoden worden ofwel per type in een `impl` verzameld en met `defmethod` geschreven (dezelfde vorm als de inherente impl van Rust), ofwel buiten een `impl` geschreven als `(defmethod m ((x Type) ...) ...)`. Het doel wordt alleen bepaald door **het statische type van het eerste argument**; er is geen meervoudige dispatch.
+- `defmethod` bestaat niet. Methoden worden met `defun` geschreven, per type verzameld in een `impl` (dezelfde vorm als de inherente impl van Rust). Het doel wordt alleen bepaald door **het statische type van het eerste argument**; er is geen meervoudige dispatch.
 
   ```lisp
   (defstruct point (x i32) (y i32))
 
   (impl point
-    (defmethod new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; statische methode
-    (defmethod norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; methode
+    (defun new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; statische methode
+    (defun norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; methode
 
   (norm2 (point::new 3 4))   ; => 25
+  ```
+
+- Een standaardmethode gespecialiseerd op `t`, samen met methoden voor bepaalde klassen, schrijf je met een trait.
+
+  ```lisp
+  (deftrait Describe ()
+    (defun describe (self) string))
+  (impl Describe int
+    (defun describe (self) string "an int"))
+  (impl<T> Describe T
+    (defun describe (self) string "something"))
+
+  (describe 1)     ; => "an int"
+  (describe "s")   ; => "something"
   ```
 - Gebruik traits (`deftrait` / `impl`) om bewerkingen te geven die over types heen gemeenschappelijk
   zijn. Gebruik voor waarden waarvan het concrete type tijdens runtime wordt bepaald het type

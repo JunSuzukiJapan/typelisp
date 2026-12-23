@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/README.md @ fddb236d8b1f4c292e9e126057ed7732aa8259a8 -->
+<!-- translated-from: docs/ja/README.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # typelisp 文档（简体中文）
 
 typelisp 是一种静态类型的 Lisp。安装和构建方法请参阅仓库根目录的 [README.md](../../README.md)（英文）。
@@ -38,7 +38,7 @@ typelisp 是一种静态类型的 Lisp。安装和构建方法请参阅仓库根
 (defstruct Pair<A,B> (first A) (second B))
 
 (impl<A,B> Pair<A,B>
-  (defmethod swap (self) Pair<B,A>
+  (defun swap (self) Pair<B,A>
     (make-instance 'Pair :first self::second :second self::first)))
 
 (defun largest<T> ((xs Vector<T>)) Option<T> (:where (Ord T))

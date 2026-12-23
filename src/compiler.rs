@@ -246,7 +246,7 @@
 //! `compile-if-branch`'s own doc comment.
 //!
 //! **`compile-assoc` can call another already-`compile`d user-defined method**
-//! (a `defmethod` or a `defstruct` accessor/setter, `(assoc type-name method
+//! (a method or a `defstruct` accessor/setter, `(assoc type-name method
 //! instance symbol arg...)` for any `type-name` other than `i64`/`int`) — the
 //! composability gap that, until now, meant a `defun` whose body called
 //! `p::x` could never itself be `compile`d at all. Resolved the same way a
@@ -2244,7 +2244,7 @@ const SOURCE_TEMPLATE: &str = r#"
 ;; `type-name`, and also a *user-defined* method on a
 ;; primitive receiver (the prelude's `impl Ord i32` →
 ;; `i32::less`) — is a call to a user-defined method
-;; (a `defmethod`/`defstruct` accessor or setter),
+;; (a method/`defstruct` accessor or setter),
 ;; handled by `compile-assoc-user` below. The
 ;; native-method predicates must be consulted *before*
 ;; any argument is compiled: the native chains
@@ -4671,7 +4671,7 @@ const SOURCE_TEMPLATE: &str = r#"
 ;; `Vector<T>` builtin method
 ;; (`core_bridge::translate_vector_op`), lowered here rather than
 ;; through `compile-assoc` because these have no
-;; compiled `defmethod` body. `kind` is `T`'s
+;; compiled method body. `kind` is `T`'s
 ;; `struct_field_kind`; the vector itself is a boxed
 ;; struct (tagged `Sexpr`), so its elements cross the
 ;; `BoxedObj::Struct` boundary tagged and need the same

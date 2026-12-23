@@ -66,7 +66,7 @@ pub enum EvalError {
     /// Call to a function/method with no definition.
     NoSuchFunction(String),
     /// `caller`'s body can't be compiled because it calls `target`, a builtin
-    /// method the compile path has no lowering for and that has no `defmethod`
+    /// method the compile path has no lowering for and that has no method
     /// body to compile either.
     ///
     /// A variant rather than a [`EvalError::Panic`] with the same text because

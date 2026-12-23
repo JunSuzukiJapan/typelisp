@@ -552,7 +552,7 @@ fn a_type_variable_argument_in_a_generic_body() {
     let defs = r#"
 (defun show<T> ((x T)) string (format false "<~a>" x))
 (defstruct Pair<T, U> (first T) (second U))
-(impl<T,U> Pair<T,U> (defmethod describe (self) string (format false "~a/~a" self::first self::second)))
+(impl<T,U> Pair<T,U> (defun describe (self) string (format false "~a/~a" self::first self::second)))
 "#;
     let body = r#"(format false "~a ~a ~a ~a" (show 1) (show 2.5) (show (Option::Some 3))
                           (describe (make-instance 'Pair :first 1.5 :second "a")))"#;
@@ -570,7 +570,7 @@ fn a_call_directive_calls_a_generic_definition() {
 (defun angle<T> ((x T) (colon bool) (at bool)) string (format false "<~a>" x))
 (defun wrap<T> ((x T)) string (format false "[~/angle/]" x))
 (defstruct Box<T> (v T))
-(impl<T> Box<T> (defmethod tag (self (colon bool) (at bool)) string (format false "box:~a" self::v)))
+(impl<T> Box<T> (defun tag (self (colon bool) (at bool)) string (format false "box:~a" self::v)))
 "#;
     let body = r#"(format false "~a ~a ~/angle/ ~/tag/" (wrap 1) (wrap "s") 2.5 (make-instance 'Box :v 7))"#;
     let expected = "[<1>] [<s>] <2.5> box:7";

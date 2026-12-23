@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/tutorial/types.md @ 46313ca48a3f77ece70a989aac8b477b6834735e -->
+<!-- translated-from: docs/ja/tutorial/types.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # टाइप की बुनियादी बातें
 
 typelisp एक स्टैटिक रूप से टाइप की गई भाषा है। यह अध्याय समझाता है कि टाइप चेकर आपके लिए क्या करता है, वे टाइप जिनका आप सबसे अधिक उपयोग करेंगे
@@ -157,12 +157,12 @@ None
 ```
 
 स्ट्रक्ट को अपने फ़ंक्शन देने के लिए `impl` का उपयोग करें। `(impl टाइप-नाम आइटम...)` का हर आइटम
-`(defmethod नाम (आर्ग्युमेंट...) रिटर्न-टाइप बॉडी...)` के रूप का होता है, और यदि उसका पहला आर्ग्युमेंट `self` है तो
+`(defun नाम (आर्ग्युमेंट...) रिटर्न-टाइप बॉडी...)` के रूप का होता है, और यदि उसका पहला आर्ग्युमेंट `self` है तो
 वह उस टाइप का **मेथड** बन जाता है। `self` बिना टाइप के लिखा जाता है।
 
 ```lisp
 (impl point
-  (defmethod norm2 (self) int
+  (defun norm2 (self) int
     (+ (* self::x self::x) (* self::y self::y))))
 
 (norm2 (make-instance 'point :x 3 :y 4))   ; => 25
@@ -173,9 +173,9 @@ None
 
 ```lisp
 (impl point
-  (defmethod new ((x int) (y int)) point
+  (defun new ((x int) (y int)) point
     (make-instance 'point :x x :y y))
-  (defmethod origin () point
+  (defun origin () point
     (point::new 0 0)))
 
 (point::origin)                 ; => #<point x: 0 y: 0>

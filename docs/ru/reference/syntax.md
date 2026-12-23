@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/syntax.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
+<!-- translated-from: docs/ja/reference/syntax.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Справочник по синтаксису typelisp
 
 typelisp — это Лисп со статической типизацией, записываемый S-выражениями. Список встроенных функций и методов — во
@@ -215,12 +215,12 @@ typelisp — это Лисп со статической типизацией, �
     ```lisp
     (defstruct box (w i32) (h i32))
     (impl box
-      (defmethod grow (self &key (dw i32 0) (dh i32 0)) i32 ...))
+      (defun grow (self &key (dw i32 0) (dh i32 0)) i32 ...))
     (grow (make-instance 'box :w 1 :h 2) :dh 10)
 
     (defstruct point (x i32) (y i32))
     (impl point
-      (defmethod origin (&key (x i32 0) (y i32 0)) point (make-instance 'point :x x :y y)))   ; статический метод
+      (defun origin (&key (x i32 0) (y i32 0)) point (make-instance 'point :x x :y y)))   ; статический метод
     (point::origin :y 7)
     ```
 
@@ -610,22 +610,19 @@ NULL — тоже ошибка. Чтобы принять память, выде
 
 ```lisp
 (impl Type
-  (defmethod name ((arg Type2) ...) RetType body...)            ; статический метод: (Type::name args...)
-  (defmethod name (self (arg Type2) ...) RetType body...)       ; метод экземпляра: (name obj args...)
-  (pub defmethod name ...))                                      ; публичен и вне модуля, где определён тип
+  (defun name ((arg Type2) ...) RetType body...)            ; статический метод: (Type::name args...)
+  (defun name (self (arg Type2) ...) RetType body...)       ; метод экземпляра: (name obj args...)
+  (pub defun name ...))                                      ; публичен и вне модуля, где определён тип
 
 ; обобщённый тип
 (impl<T> Type<T> (:where (Trait T)...) item...)
-
-; вне impl: метод типа первого параметра
-(defmethod name ((x Type) (arg Type2) ...) RetType body...)
 ```
 
 Даёт методы типу, определённому через `defstruct` (3.6) или `defenum` (3.7). Соответствует собственному
 impl в Rust (`impl Point { ... }`).
 
-- Элемент имеет вид `(defmethod имя (параметры...) ТипВозврата тело...)`, как и элемент `impl` трейта (3.9).
-  Запись без `defmethod`, `(имя (параметры...) ...)`, — ошибка.
+- Элемент имеет вид `(defun имя (параметры...) ТипВозврата тело...)`, как и элемент `impl` трейта (3.9).
+  Запись без `defun`, `(имя (параметры...) ...)`, — ошибка.
 - Элемент, первый параметр которого `self`, — **метод экземпляра**; он вызывается как
   `(name obj args...)`. Для `self` тип не пишется (его тип — `Self`,
   целевой тип; запись `(self Type)` не принимается).
@@ -633,7 +630,7 @@ impl в Rust (`impl Point { ... }`).
 - Элемент без `self` — **статический метод**; он вызывается как `(Type::name args...)`. Статический метод,
   создающий значение, и есть конструктор этого типа. Имя выбирается свободно; рекомендуется `new`.
 - **Видимость задаётся для каждого элемента.** Вне модуля, где определён тип, можно использовать только
-  элементы, записанные как `(pub defmethod name ...)`. Без `pub` элемент доступен только внутри этого модуля.
+  элементы, записанные как `(pub defun name ...)`. Без `pub` элемент доступен только внутри этого модуля.
 - У типа может быть сколько угодно `impl`.
 - Вызывающая сторона определяет метод по статическому типу `obj` (одиночная статическая диспетчеризация).
   Метод ищется **только по типу первого аргумента** (3.10).
@@ -641,7 +638,7 @@ impl в Rust (`impl Point { ... }`).
   тела, только если за ней следуют формы тела). Они извлекаются через `(documentation Type::name)`. То же
   относится к методам `impl` трейта.
 - Такой `impl` можно писать только для типов самой программы. Для типа стандартной библиотеки, например
-  `Vector`, `Option` или `int`, нельзя (ошибка `... is a standard library type`). Чтобы добавить метод стандартному типу, используйте `defmethod` вне `impl` (ниже) или определите трейт и напишите его `impl` для этого типа.
+  `Vector`, `Option` или `int`, нельзя (ошибка `... is a standard library type`). Чтобы добавить метод стандартному типу, определите трейт и напишите его `impl` для этого типа (ниже).
 - Если в `(impl X ...)` за `X` следует элемент (список), `:where` или ничего, это собственный impl; если
   имя — это `impl` трейта (`(impl Trait Type ...)`, 3.9).
 
@@ -649,11 +646,11 @@ impl в Rust (`impl Point { ... }`).
 (defstruct Point (pub x f64) (pub y f64))
 
 (impl Point
-  (pub defmethod new ((x f64) (y f64)) Point
+  (pub defun new ((x f64) (y f64)) Point
     (make-instance 'Point :x x :y y))
-  (pub defmethod origin () Point
+  (pub defun origin () Point
     (make-instance 'Point :x 0.0 :y 0.0))
-  (pub defmethod area (self) f64
+  (pub defun area (self) f64
     (* self::x self::y)))
 
 (Point::new 1.0 2.0)          ; статический метод
@@ -668,7 +665,7 @@ impl в Rust (`impl Point { ... }`).
 (defstruct Box<T> (v T))
 
 (impl<T> Box<T>
-  (defmethod fmap<U> (self (f (fn (T) U))) Box<U>
+  (defun fmap<U> (self (f (fn (T) U))) Box<U>
     (make-instance 'Box :v (f self::v))))
 
 (fmap (make-instance 'Box :v 3) (lambda ((x int)) string (format false "~a" x)))   ; Box<string>
@@ -687,11 +684,11 @@ impl в Rust (`impl Point { ... }`).
 (defstruct Box<T> (v T))
 
 (impl Box<int>
-  (defmethod twice (self) int (* 2 self::v))
-  (defmethod make () Box<int> (make-instance 'Box :v 7)))
+  (defun twice (self) int (* 2 self::v))
+  (defun make () Box<int> (make-instance 'Box :v 7)))
 (impl Box<string>
-  (defmethod twice (self) string (format false "~a~a" self::v self::v))
-  (defmethod make () Box<string> (make-instance 'Box :v "s")))
+  (defun twice (self) string (format false "~a~a" self::v self::v))
+  (defun make () Box<string> (make-instance 'Box :v "s")))
 
 (twice (make-instance 'Box :v 4))      ; => 8
 (twice (make-instance 'Box :v "ab"))   ; => "abab"
@@ -709,52 +706,23 @@ impl в Rust (`impl Point { ... }`).
 - Чтобы назвать такой метод в `documentation`, `compile`, `trace` и т. п., пишите конкретизацию:
   `Box<int>::twice`. Если метод есть только у одной конкретизации, подойдёт и `Box::twice`.
 
-#### defmethod вне impl
+#### Одно имя метода у нескольких типов
 
 ```lisp
-(defmethod some-method ((x int) (y int)) int
-  (+ x y))
-(defmethod some-method ((x f64) (y f64)) f64
-  (* x y))
+(deftrait Describe ()
+  (defun describe (self) string))
+(impl Describe int
+  (defun describe (self) string "an int"))
+(impl<T> Describe T
+  (defun describe (self) string "something"))
 
-(some-method 2 3)       ; => 5    метод int
-(some-method 2.0 3.0)   ; => 6.0  метод f64
+(describe 1)     ; => "an int"
+(describe "s")   ; => "something"
 ```
 
-`defmethod`, написанный вне `impl`, становится **методом типа своего первого параметра**. Методы ищутся только по типу первого аргумента, поэтому одно имя может иметь метод для каждого типа первого параметра.
-
-- От `defmethod` внутри `impl` он отличается только тем, что его первым параметром не может быть `self`. Первый параметр пишется как `(имя Тип)`, и этот тип владеет методом. Запись `self` — ошибка.
-- **Его можно написать для любого типа.** Методы можно добавлять к типам стандартной библиотеки, таким как `int` и `Vector`, и к типам, определённым в других модулях (собственный `impl` может написать только та сторона, которая определяет тип).
-- Видимость задаётся `(pub defmethod ...)`, как внутри `impl`. Без `pub` метод доступен только внутри модуля, который его определяет.
-- Получатель обобщённого типа объявляет свои параметры типа в имени метода (`second-elem<T>` и `((v Vector<T>))`). Имя, записанное только в получателе, не становится параметром типа.
-
-```lisp
-(defmethod second-elem<T> ((v Vector<T>)) T
-  (get v 1))
-
-(second-elem #(10 20 30))   ; => 20
-```
-
-Если тип первого параметра — это ровно параметр типа, объявленный в имени метода, метод становится **методом любого типа**. Его можно вызвать со значением любого типа в качестве первого аргумента.
-
-```lisp
-(defmethod pair-up<T, U> ((t T) (u U)) (T U)
-  `(,t ,u))
-(defmethod pair-up ((x int) (y int)) (int int)
-  `(,(* 10 x) ,(* 10 y)))
-
-(pair-up "a" 1)   ; => ("a" 1)    метод любого типа
-(pair-up 1 2)     ; => (10 20)    метод int
-
-(defun twice<T> ((x T)) (T T) (pair-up x x))
-(twice 4)         ; => (40 40)    метод int
-(twice "s")       ; => ("s" "s")  метод любого типа
-```
-
-- Если у типа первого аргумента есть метод с тем же именем, приоритет у него. Определение обоих не является конфликтом, в любом порядке.
-- Внутри обобщённой функции, где тип первого аргумента — параметр типа, выбор определяется типом, с которым вызвана функция. `twice` выше при вызове с `int` вызывает метод `int`. Если у трейта из ограничений `:where` параметра типа есть метод с тем же именем, приоритет у метода этого трейта.
-- При этом собственный метод типа должен принимать и возвращать те же типы, что и метод любого типа, при типах этого вызова. Если они различаются, это ошибка в месте, где функция вызвана с этим типом. Ошибкой также будет, если у одного из них есть параметры `&optional` или `&key`.
-- Видимость также задаётся через `(pub defmethod ...)`. Если собственный метод типа не виден из модуля, в котором написана функция, вызывается метод любого типа.
+- Чтобы написать метод с одним именем для нескольких типов, определите трейт (3.9) и напишите его `impl` для каждого типа. Это можно сделать и для типов стандартной библиотеки, таких как `int` и `Vector`.
+- `(impl<T> Describe T ...)` действует для каждого типа без собственного `impl` этого трейта (общая реализация из 3.9). Порядок записи не важен.
+- `defmethod` нет; написать его — ошибка. `defun` вне `impl` — функция своего модуля, каким бы ни был тип её первого параметра.
 
 ### 3.6 defstruct — структуры (пользовательские типы)
 
@@ -783,8 +751,8 @@ impl в Rust (`impl Point { ... }`).
   определённое имя даёт ту же ошибку `unknown type` в типе аргумента `defun` или в `the`. Поэтому два типа,
   ссылающихся друг на друга, написать нельзя.
 - **Переменные типа — только те, что записаны в объявляющих позициях.** Для
-  `defun`/`defstruct`/`defenum`/`deftype` — `<T>` имени; для `impl` — `impl<T>`; для `defmethod` внутри
-  или вне `impl` — `<U>` в имени метода; для `deftrait` — `Self`, ассоциированные типы `(:type Item)` и
+  `defun`/`defstruct`/`defenum`/`deftype` — `<T>` имени; для `impl` — `impl<T>`; для метода
+  в `impl` — `<U>` в имени метода; для `deftrait` — `Self`, ассоциированные типы `(:type Item)` и
   `<U>` в имени каждого метода. Имя, впервые появившееся где-либо ещё (аргументы, возвращаемое значение,
   `the`/`lambda` в теле), не становится переменной типа; это `unknown type`.
 - **Строки документации**: строковый литерал сразу после имени, перед полями, становится строкой документации
@@ -923,20 +891,20 @@ impl в Rust (`impl Point { ... }`).
 ```lisp
 (deftrait TraitName (SuperTrait...)      ; список супертрейтов обязателен; () если их нет
   (:type AssocName)                       ; ассоциированные типы (любое число, необязательно)
-  (defmethod method-name (self params...) RetType)          ; без тела = нужно реализовать
-  (defmethod method-name (self params...) RetType body...)) ; с телом = реализация по умолчанию
+  (defun method-name (self params...) RetType)          ; без тела = нужно реализовать
+  (defun method-name (self params...) RetType body...)) ; с телом = реализация по умолчанию
 
 (impl TraitName TargetType
   (:where (Trait A)...)                   ; ограничения для всего impl (необязательно)
   (:type AssocName ConcreteType)          ; делает ассоциированный тип конкретным
-  (defmethod method-name (self params...) RetType body...))
+  (defun method-name (self params...) RetType body...))
 ```
 
 Через `impl` каждый метод регистрируется как метод `TargetType` и вызывается так же, как метод собственного
 `impl` (3.5). Методы `impl` трейта всегда публичны, без `pub`. Трейты упоминаются как ограничения трейтов
 в предложениях `:where` обобщённых функций (см. [3.1 defun](#31-defun--определения-функций)). Имя трейта может быть и путём `::`, например
 `m::Trait`.
-Объявления методов `deftrait` и методы `impl` трейта пишутся через `defmethod`, как и в собственном `impl` (`(method-name (self ...) ...)` без `defmethod` — ошибка).
+Объявления методов `deftrait` и методы `impl` трейта пишутся через `defun`, как и в собственном `impl` (`(method-name (self ...) ...)` без `defun` — ошибка).
 
 **Список супертрейтов (обязателен)**: всегда пишется сразу после имени трейта. Каждый элемент — голое имя трейта или,
 если у этого трейта есть ассоциированные типы, `(Trait (Assoc Type))` с **зафиксированными всеми его
@@ -946,7 +914,7 @@ impl в Rust (`impl Point { ... }`).
 (deftrait Equal () ...)                       ; без супертрейтов
 (deftrait Ord (Equal) ...)                    ; trait Ord: PartialEq из Rust
 (deftrait CharSource ((Iter (Item char)))  ; фиксация ассоциированного типа
-  (defmethod rewind (self) ()))
+  (defun rewind (self) ()))
 ```
 
 У наследования три следствия. (1) `impl Ord X` требует, чтобы `impl Equal X` был написан **раньше** (правило о порядке
@@ -972,10 +940,10 @@ impl в Rust (`impl Point { ... }`).
 
 ```lisp
 (deftrait Mapper ()
-  (defmethod map-it<U> (self (f (fn (int) U))) U))
+  (defun map-it<U> (self (f (fn (int) U))) U))
 (defstruct Cell (v int))
 (impl Mapper Cell
-  (defmethod map-it<W> (self (f (fn (int) W))) W (f self::v)))
+  (defun map-it<W> (self (f (fn (int) W))) W (f self::v)))
 
 (map-it (make-instance 'Cell :v 3) (lambda ((n int)) bool (> n 2)))   ; => true
 ```
@@ -992,7 +960,7 @@ impl в Rust (`impl Point { ... }`).
 
 ```lisp
 (deftrait Clamp (Ord)
-  (defmethod clamp (self (lo Self) (hi Self)) Self
+  (defun clamp (self (lo Self) (hi Self)) Self
     (if (< self lo) lo (if (< hi self) hi self))))
 (impl<T> Clamp T (:where (Ord T)))          ; вообще без тела; всё — по умолчанию
 ```
@@ -1011,9 +979,9 @@ impl в Rust (`impl Point { ... }`).
 
 ```lisp
 (deftrait Zero ()
-  (defmethod zero () Self))
-(impl Zero int (defmethod zero () int 0))
-(impl<T> Zero Vector<T> (defmethod zero () Vector<T> (Vector::new)))
+  (defun zero () Self))
+(impl Zero int (defun zero () int 0))
+(impl<T> Zero Vector<T> (defun zero () Vector<T> (Vector::new)))
 
 (defun zeros<T> ((n int)) Vector<T> (:where (Zero T))
   (let ((v (the Vector<T> (Vector::new))))
@@ -1048,11 +1016,11 @@ impl в Rust (`impl Point { ... }`).
 динамическую диспетчеризацию через vtable:
 
 ```lisp
-(deftrait Drawable () (defmethod draw (self) string))
+(deftrait Drawable () (defun draw (self) string))
 (defstruct circle (r i32))
 (defstruct square (side i32))
-(impl Drawable circle (defmethod draw (self) string "circle"))
-(impl Drawable square (defmethod draw (self) string "square"))
+(impl Drawable circle (defun draw (self) string "circle"))
+(impl Drawable square (defun draw (self) string "square"))
 
 (defun render-all ((xs Vector<:dyn Drawable>)) ()
   (doiter (d (iter xs)) (println "~a" (draw d))))   ; одно место вызова, по ответу на реализацию
@@ -1204,14 +1172,13 @@ Python). Явный `(module bar ...)` в файле вкладывается **
 (pub defparameter ...)
 (pub defconstant ...)
 (pub defmacro ...)
-(pub defmethod ...)
 (pub defstruct ...)
 (pub defenum ...)
 (pub deftrait ...)
 (pub deftype ...)
 ```
 
-`pub` можно ставить только на двенадцать видов выше и на `use` (не на `module`/`impl`).
+`pub` можно ставить только на одиннадцать видов выше и на `use` (не на `module`/`impl`).
 `(pub use path...)` **реэкспортирует** то, что вводит: другие модули достают это по пути через этот
 модуль (`m::name`) и вводят через `(use m::name)`. Реэкспортировать можно только определение, но не
 модуль.
@@ -1219,7 +1186,7 @@ Python). Явный `(module bar ...)` в файле вкладывается **
 ключевое слово определения идёт сразу после `pub`, а не в форме `(pub (defun ...))`, оборачивающей
 определение в скобки. Один `pub` делает публичным ровно одно определение (отметить несколько сразу нельзя).
 
-Методы `impl` делаются публичными поэлементно, как `(pub defmethod name ...)` (3.5). Поля структуры
+Методы `impl` делаются публичными поэлементно, как `(pub defun name ...)` (3.5). Поля структуры
 пишутся как `(pub x i32)` (3.6).
 
 ### 3.14 defmacro — определения макросов

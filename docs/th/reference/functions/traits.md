@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/traits.md @ 6271c6d8b68694e1d27dd2e349b08117d2ef2bfb -->
+<!-- translated-from: docs/ja/reference/functions/traits.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Trait มาตรฐาน
 
 trait สำหรับการวนซ้ำ การเปรียบเทียบ การคำนวณ และการเพิ่มและนำสมาชิกออก trait มาตรฐานอื่นอยู่ในบทของตัวเอง:
@@ -14,7 +14,7 @@ trait สำหรับการวนซ้ำ การเปรียบเ�
 ```lisp
 (deftrait Iter ()
   (:type Item)
-  (defmethod next (self) Option<Item>))
+  (defun next (self) Option<Item>))
 ```
 
 `Vector<T>`/`HashTable<K,V>`/`Array<T>` implement `Iter` ผ่าน `vector-iter<T>`/
@@ -31,12 +31,12 @@ trait สำหรับการวนซ้ำ การเปรียบเ�
 
 ```lisp
 (deftrait Equal ()
-  (defmethod equal (self (other Self)) bool))                ; ต้อง implement
+  (defun equal (self (other Self)) bool))                ; ต้อง implement
 (deftrait Ord (Equal)                                     ; สืบทอด Equal
-  (defmethod < (self (other Self)) bool)                     ; ต้อง implement
-  (defmethod <= (self (other Self)) bool (not (< other self)))
-  (defmethod > (self (other Self)) bool (< other self))
-  (defmethod >= (self (other Self)) bool (not (< self other))))
+  (defun < (self (other Self)) bool)                     ; ต้อง implement
+  (defun <= (self (other Self)) bool (not (< other self)))
+  (defun > (self (other Self)) bool (< other self))
+  (defun >= (self (other Self)) bool (not (< self other))))
 ```
 
 การ implement `Equal` ให้เขียน `equal` ส่วน `Ord` เขียนแค่ `<` ส่วนที่เหลือของ `Ord` มาจาก implementation
@@ -77,17 +77,17 @@ implement ไว้แล้ว):
 ตัวดำเนินการที่มีให้ในตัว** ([ตัวเลข](numbers.md)) และไม่ผ่านชั้นนี้
 
 ```lisp
-(deftrait Add () (defmethod + (self (other Self)) Self))
-(deftrait Sub () (defmethod - (self (other Self)) Self))
-(deftrait Mul () (defmethod * (self (other Self)) Self))
-(deftrait Div () (:type Output) (defmethod / (self (other Self)) Output))
-(deftrait Rem () (defmethod rem (self (other Self)) Self))
+(deftrait Add () (defun + (self (other Self)) Self))
+(deftrait Sub () (defun - (self (other Self)) Self))
+(deftrait Mul () (defun * (self (other Self)) Self))
+(deftrait Div () (:type Output) (defun / (self (other Self)) Output))
+(deftrait Rem () (defun rem (self (other Self)) Self))
 (deftrait Bits ()
-  (defmethod logand (self (other Self)) Self)
-  (defmethod logior (self (other Self)) Self)
-  (defmethod logxor (self (other Self)) Self)
-  (defmethod lognot (self) Self)
-  (defmethod ash (self (count int)) Self))                   ; the distance is always int
+  (defun logand (self (other Self)) Self)
+  (defun logior (self (other Self)) Self)
+  (defun logxor (self (other Self)) Self)
+  (defun lognot (self) Self)
+  (defun ash (self (count int)) Self))                   ; the distance is always int
 (deftrait Number (Add Sub Mul Rem Ord))                   ; ไม่มีเมธอด เป็นการรวมห้าตัว
 ```
 
@@ -116,7 +116,7 @@ implement ไว้แล้ว):
 ```lisp
 (deftrait Push ()
   (:type Item)
-  (defmethod push (self (x Item)) ()))
+  (defun push (self (x Item)) ()))
 ```
 
 คอลเลกชันที่เพิ่มสมาชิกได้ทีละตัว ฟังก์ชัน generic ขอ "ชนิดที่เพิ่ม `T` ได้" ด้วย `(:where (Push C (Item T)))` แล้วเพิ่มลงในคอลเลกชันแบบนั้นใดก็ได้ด้วย `(push c x)` เดียวกัน
@@ -147,7 +147,7 @@ implement ไว้แล้ว):
 ```lisp
 (deftrait Pop ()
   (:type Item)
-  (defmethod pop (self) Option<Item>))
+  (defun pop (self) Option<Item>))
 ```
 
 คอลเลกชันที่นำสมาชิกที่ `push` เพิ่มไว้ล่าสุดกลับออกมาได้ ได้ `None` เมื่อว่าง ฟังก์ชันเจเนอริกขอด้วย `(:where (Pop C (Item T)))`

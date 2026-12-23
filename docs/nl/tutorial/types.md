@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/tutorial/types.md @ 46313ca48a3f77ece70a989aac8b477b6834735e -->
+<!-- translated-from: docs/ja/tutorial/types.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Basis van types
 
 typelisp is een statisch getypeerde taal. Dit hoofdstuk legt uit wat de typechecker voor je doet, de
@@ -173,12 +173,12 @@ een typefout.
 ```
 
 Om een struct eigen functies te geven, gebruik je `impl`. Elk item van `(impl Typenaam item...)` heeft de
-vorm `(defmethod naam (argumenten...) Teruggeeftype romp...)`, en als het eerste argument `self` is, wordt het een
+vorm `(defun naam (argumenten...) Teruggeeftype romp...)`, en als het eerste argument `self` is, wordt het een
 **methode** van dat type. `self` wordt zonder type geschreven.
 
 ```lisp
 (impl point
-  (defmethod norm2 (self) int
+  (defun norm2 (self) int
     (+ (* self::x self::x) (* self::y self::y))))
 
 (norm2 (make-instance 'point :x 3 :y 4))   ; => 25
@@ -189,9 +189,9 @@ waarde maakt de naam `new` geeft, kunnen gebruikers kort `(point::new 3 4)` schr
 
 ```lisp
 (impl point
-  (defmethod new ((x int) (y int)) point
+  (defun new ((x int) (y int)) point
     (make-instance 'point :x x :y y))
-  (defmethod origin () point
+  (defun origin () point
     (point::new 0 0)))
 
 (point::origin)                 ; => #<point x: 0 y: 0>

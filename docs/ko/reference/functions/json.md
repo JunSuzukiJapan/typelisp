@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/json.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
+<!-- translated-from: docs/ja/reference/functions/json.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # JSON
 
 `std::json`의 타입과 함수. JSON(RFC 8259) 텍스트를 읽고, 값을 JSON 텍스트로 씁니다.
@@ -98,14 +98,14 @@ NaN이나 무한대이면 해당하는 JSON 수가 없으므로 panic합니다.
 (defstruct Point (x int) (y int))
 
 (impl ToJson Point
-  (defmethod to-json (self) Json
+  (defun to-json (self) Json
     (let ((ms (the Vector<#{string Json}> (Vector::new))))
       (push ms (tuple "x" (to-json self::x)))
       (push ms (tuple "y" (to-json self::y)))
       (Json::Object ms))))
 
 (impl FromJson Point
-  (defmethod from-json ((j Json)) Result<Point, JsonError>
+  (defun from-json ((j Json)) Result<Point, JsonError>
     (match (field j "x")
       ((Err e) (Result::Err e))
       ((Ok x) (match (field j "y")

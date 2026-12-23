@@ -1,12 +1,11 @@
 //! `deftrait`: a trait, the methods a type implementing it has.
 //!
-//! `(deftrait Name (Super...) (:type Assoc)... (defmethod name (self param...) Ret)...)`.
+//! `(deftrait Name (Super...) (:type Assoc)... (defun name (self param...) Ret)...)`.
 //! The list after the name is the supertraits, `()` for none. `Self` and
 //! each `(:type Assoc)` are the trait's type parameters, `Self` first
 //! (`docs/dev/checker-rebuild-plan.md` 7.4); a method's signature is written
 //! in them. An `impl` of the trait for a type gives the bodies.
 
-use super::wire::Ns;
 use crate::check::bound_name;
 use crate::typeck::registry::TraitBound;
 use crate::types::{ParamOwner, Path, Type};
@@ -26,7 +25,7 @@ use super::resolve::trait_named;
 use super::scope::TypeScope;
 use super::type_syntax::{parse_type, TypeCx};
 
-const SHAPE: &str = "deftrait: (deftrait Name (Super...) (:type AssocName)... (defmethod method (params...) ret)...) \
+const SHAPE: &str = "deftrait: (deftrait Name (Super...) (:type AssocName)... (defun method (params...) ret)...) \
                      — the supertrait list is required; write `()` for none";
 
 /// `(deftrait ...)` — `parts` without the `deftrait` — and its core form,
@@ -145,7 +144,7 @@ pub(crate) fn check_deftrait(reg: &mut Registry, d: &mut Definer, heap: &mut Hea
         for t in &body {
             t.each_value(&mut |v| heap.push_permanent_root(v));
         }
-        reg.set_template(Base::Method(path, m), Some(Template { params: ps.into_iter().map(|(n, t, _)| (n, t)).collect(), ret, body: std::mem::take(&mut body), here: Ns(ns) }));
+        reg.set_template(Base::Method(path, m), Some(Template { params: ps.into_iter().map(|(n, t, _)| (n, t)).collect(), ret, body: std::mem::take(&mut body) }));
     }
     crate::check::forms::module_form(heap, &path, &[])
 }
@@ -171,7 +170,7 @@ struct Written {
 enum Item {
     /// `(:type Name)`.
     Assoc(SymRef),
-    /// `(defmethod name (params...) Ret body...)`.
+    /// `(defun name (params...) Ret body...)`.
     Method(Written),
 }
 
@@ -185,17 +184,18 @@ fn item_of(heap: &Heap, item: Value) -> Result<Item, Error> {
                 _ => Err(Error::TypeError("deftrait: (:type AssocName)".into())),
             };
         }
-        [(Value::Symbol(d), _), rest @ ..] if d.is(wk::DEFMETHOD) => rest,
-        [(Value::Symbol(p), _), (Value::Symbol(d), _), rest @ ..] if p.is(wk::PUB) && d.is(wk::DEFMETHOD) => rest,
+        [(Value::Symbol(d), _), rest @ ..] if d.is(wk::DEFUN) => rest,
+        [(Value::Symbol(p), _), (Value::Symbol(d), _), rest @ ..] if p.is(wk::PUB) && d.is(wk::DEFUN) => rest,
+        [(Value::Symbol(d), _), ..] | [(Value::Symbol(_), _), (Value::Symbol(d), _), ..] if d.is(wk::DEFMETHOD) => return Err(super::impl_block::no_defmethod()),
         _ => {
             return Err(Error::TypeError(
-                "deftrait: a method is written (defmethod name (params...) ReturnType body...), or (pub defmethod ...) to make it public".into(),
+                "deftrait: a method is written (defun name (params...) ReturnType body...), or (pub defun ...) to make it public".into(),
             ))
         }
     };
     let [(header, _), (params, _), (ret, ret_at), body @ ..] = elems else {
         return Err(Error::TypeError(
-            "deftrait: method must be (defmethod name (params...) ret) or (defmethod name (params...) ret body...)".into(),
+            "deftrait: method must be (defun name (params...) ret) or (defun name (params...) ret body...)".into(),
         ));
     };
     let (name, own) = parse_header(heap, *header)?;

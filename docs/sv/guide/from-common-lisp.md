@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # För Common Lisp-programmerare
 
 typelisp ärver syntaxen och många av funktionsnamnen från Common Lisp (CL), men är ett statiskt typat
@@ -208,16 +208,30 @@ typ är ett fel.
 Det finns inget `defclass`, `defgeneric` eller metodkombination.
 
 - Datatyper definieras med `defstruct` (structs) och `defenum` (summatyper).
-- `defmethod` finns, men det är ingen generisk funktion. Metoder samlas antingen per typ i en `impl` och skrivs med `defmethod` (samma form som Rusts inneboende impl), eller skrivs utanför en `impl` som `(defmethod m ((x Typ) ...) ...)`. Målet avgörs bara av **den statiska typen hos det första argumentet**; det finns ingen multipel dispatch.
+- `defmethod` finns inte. Metoder skrivs med `defun` och samlas per typ i en `impl` (samma form som Rusts inneboende impl). Målet avgörs bara av **den statiska typen hos det första argumentet**; det finns ingen multipel dispatch.
 
   ```lisp
   (defstruct point (x i32) (y i32))
 
   (impl point
-    (defmethod new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; statisk metod
-    (defmethod norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; metod
+    (defun new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; statisk metod
+    (defun norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; metod
 
   (norm2 (point::new 3 4))   ; => 25
+  ```
+
+- En standardmetod specialiserad på `t`, tillsammans med metoder för enskilda klasser, skrivs med ett trait.
+
+  ```lisp
+  (deftrait Describe ()
+    (defun describe (self) string))
+  (impl Describe int
+    (defun describe (self) string "an int"))
+  (impl<T> Describe T
+    (defun describe (self) string "something"))
+
+  (describe 1)     ; => "an int"
+  (describe "s")   ; => "something"
   ```
 - För att ge operationer gemensamt över typer används traits (`deftrait` / `impl`). För värden vars
   konkreta typ avgörs vid körning används typen `:dyn Trait`

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Für Common-Lisp-Programmierer
 
 typelisp übernimmt die Syntax von Common Lisp (CL) und viele seiner Funktionsnamen, ist aber eine statisch
@@ -211,16 +211,30 @@ mit einem anderen Typ erreicht, ist ein Fehler.
 Es gibt kein `defclass`, kein `defgeneric` und keine Methodenkombination.
 
 - Datentypen werden mit `defstruct` (Strukturen) und `defenum` (Summentypen) definiert.
-- `defmethod` gibt es, aber es ist keine generische Funktion. Methoden werden entweder pro Typ in einem `impl` gesammelt und mit `defmethod` geschrieben (dieselbe Form wie Rusts inhärentes impl), oder außerhalb eines `impl` als `(defmethod m ((x Typ) ...) ...)` geschrieben. Das Ziel wird nur über **den statischen Typ des ersten Arguments** bestimmt; Mehrfachdispatch gibt es nicht.
+- `defmethod` gibt es nicht. Methoden werden mit `defun` geschrieben und pro Typ in einem `impl` gesammelt (dieselbe Form wie Rusts inhärentes impl). Das Ziel wird nur über **den statischen Typ des ersten Arguments** bestimmt; Mehrfachdispatch gibt es nicht.
 
   ```lisp
   (defstruct point (x i32) (y i32))
 
   (impl point
-    (defmethod new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; statische Methode
-    (defmethod norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; Methode
+    (defun new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; statische Methode
+    (defun norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; Methode
 
   (norm2 (point::new 3 4))   ; => 25
+  ```
+
+- Eine auf `t` spezialisierte Standardmethode zusammen mit Methoden für einzelne Klassen wird mit einem Trait geschrieben.
+
+  ```lisp
+  (deftrait Describe ()
+    (defun describe (self) string))
+  (impl Describe int
+    (defun describe (self) string "an int"))
+  (impl<T> Describe T
+    (defun describe (self) string "something"))
+
+  (describe 1)     ; => "an int"
+  (describe "s")   ; => "something"
   ```
 - Um Typen gemeinsame Operationen zu geben, verwendet man Traits (`deftrait` / `impl`). Für Werte, deren
   konkreter Typ erst zur Laufzeit feststeht, verwendet man den Typ `:dyn Trait`

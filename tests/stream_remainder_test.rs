@@ -87,11 +87,11 @@ fn a_user_stream_that_says_nothing_reports_nothing_ready() {
         eval_string(
             r#"(defstruct fixed (text string) (at int))
                (impl Stream fixed
-                 (defmethod open-stream-p (self) bool true)
-                 (defmethod close (self) () ()))
+                 (defun open-stream-p (self) bool true)
+                 (defun close (self) () ()))
                (impl InputStream fixed
                  (:type Item char)
-                 (defmethod read-item (self) Option<char>
+                 (defun read-item (self) Option<char>
                    (if (>= self::at (length self::text))
                        (Option::None)
                        (let ((c (ref self::text self::at)))
@@ -111,12 +111,12 @@ fn a_user_stream_that_answers_is_believed() {
         eval_string(
             r#"(defstruct always (n int))
                (impl Stream always
-                 (defmethod open-stream-p (self) bool true)
-                 (defmethod close (self) () ()))
+                 (defun open-stream-p (self) bool true)
+                 (defun close (self) () ()))
                (impl InputStream always
                  (:type Item char)
-                 (defmethod read-item (self) Option<char> (Option::Some #\q))
-                 (defmethod listen (self) bool true))
+                 (defun read-item (self) Option<char> (Option::Some #\q))
+                 (defun listen (self) bool true))
                (impl CharInput always)
                (let ((s (make-instance 'always :n 0)))
                  (format false "~a ~a" (listen s) (read-char-no-hang s)))"#

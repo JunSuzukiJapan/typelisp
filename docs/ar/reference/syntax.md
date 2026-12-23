@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/syntax.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
+<!-- translated-from: docs/ja/reference/syntax.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # مرجع صياغة typelisp
 
 typelisp لغة Lisp ذات أنواع ساكنة، تُكتب بتعبيرات رمزية (S-expressions). ولقائمة الدوال والتوابع المضمنة
@@ -205,12 +205,12 @@ typelisp لغة Lisp ذات أنواع ساكنة، تُكتب بتعبيرات 
     ```lisp
     (defstruct box (w i32) (h i32))
     (impl box
-      (defmethod grow (self &key (dw i32 0) (dh i32 0)) i32 ...))
+      (defun grow (self &key (dw i32 0) (dh i32 0)) i32 ...))
     (grow (make-instance 'box :w 1 :h 2) :dh 10)
 
     (defstruct point (x i32) (y i32))
     (impl point
-      (defmethod origin (&key (x i32 0) (y i32 0)) point (make-instance 'point :x x :y y)))   ; تابع ساكن
+      (defun origin (&key (x i32 0) (y i32 0)) point (make-instance 'point :x x :y y)))   ; تابع ساكن
     (point::origin :y 7)
     ```
 
@@ -583,29 +583,26 @@ NULL، استخدم `ptr` غير المنمّط (الذي لا يمكن قراء
 
 ```lisp
 (impl Type
-  (defmethod name ((arg Type2) ...) RetType body...)            ; تابع ساكن: (Type::name args...)
-  (defmethod name (self (arg Type2) ...) RetType body...)       ; تابع نسخة: (name obj args...)
-  (pub defmethod name ...))                                      ; عام أيضًا خارج وحدة النوع
+  (defun name ((arg Type2) ...) RetType body...)            ; تابع ساكن: (Type::name args...)
+  (defun name (self (arg Type2) ...) RetType body...)       ; تابع نسخة: (name obj args...)
+  (pub defun name ...))                                      ; عام أيضًا خارج وحدة النوع
 
 ; نوع عام
 (impl<T> Type<T> (:where (Trait T)...) item...)
-
-; خارج impl: تابع لنوع المعامل الأول
-(defmethod name ((x Type) (arg Type2) ...) RetType body...)
 ```
 
 يعطي توابع لنوع عُرِّف بـ `defstruct` (3.6) أو `defenum` (3.7). ويقابل الـ impl الذاتي في Rust
 (`impl Point { ... }`).
 
-- صورة العنصر `(defmethod الاسم (المعاملات...) نوع_الإرجاع الجسم...)`، وهي صورة عنصر `impl` السمة نفسها (3.9).
-  والصورة التي ليس فيها `defmethod`، أي `(الاسم (المعاملات...) ...)`، خطأ.
+- صورة العنصر `(defun الاسم (المعاملات...) نوع_الإرجاع الجسم...)`، وهي صورة عنصر `impl` السمة نفسها (3.9).
+  والصورة التي ليس فيها `defun`، أي `(الاسم (المعاملات...) ...)`، خطأ.
 - العنصر الذي معامله الأول `self` هو **تابع نسخة**، ويُستدعى على الصورة `(name obj args...)`. ولا يُكتب
   لـ `self` نوع (نوعه `Self`، أي النوع الهدف؛ ولا تُقبل الصيغة `(self Type)`).
   وتُكتب أنواع المعاملات التي بعد `self`.
 - العنصر الذي ليس فيه `self` هو **تابع ساكن**، ويُستدعى على الصورة `(Type::name args...)`. والتابع الساكن
   الذي يصنع قيمة هو مُنشئ ذلك النوع. الاسم حر، ويُنصح بـ `new`.
 - **الإتاحة لكل عنصر على حدة.** لا يُستعمل خارج الوحدة التي تعرّف النوع إلا العناصر المكتوبة
-  `(pub defmethod name ...)`. ومن دون `pub` لا يُستعمل العنصر إلا داخل تلك الوحدة.
+  `(pub defun name ...)`. ومن دون `pub` لا يُستعمل العنصر إلا داخل تلك الوحدة.
 - يمكن أن يكون للنوع أي عدد من `impl`.
 - يحلّ المستدعي التابع من النوع الساكن لـ `obj` (إرسال ساكن مفرد). ويُبحث عن التابع **بنوع الوسيط الأول
   وحده** (3.10).
@@ -613,7 +610,7 @@ NULL، استخدم `ptr` غير المنمّط (الذي لا يمكن قراء
   عندما تتبعها صيغ جسم). وتُسترجَع بـ `(documentation Type::name)`. وينطبق الشيء نفسه على توابع `impl`
   السمة.
 - لا يُكتب إلا لأنواع البرنامج نفسه. ولا يُكتب لنوع من المكتبة القياسية مثل `Vector` أو `Option` أو `int`
-  (يقول الخطأ `... is a standard library type`). ولإضافة تابع إلى نوع قياسي، استعمل `defmethod` خارج `impl` (أدناه)، أو عرِّف سمة واكتب `impl` لها لذلك النوع.
+  (يقول الخطأ `... is a standard library type`). ولإضافة تابع إلى نوع قياسي، عرِّف سمة واكتب `impl` لها لذلك النوع (أدناه).
 - في `(impl X ...)`، إن كان ما يلي `X` عنصرًا (قائمة) أو `:where` أو لا شيء، فهذا هو الـ impl الذاتي؛ وإن
   كان اسمًا، فهو `impl` سمة (`(impl Trait Type ...)`، 3.9).
 
@@ -621,11 +618,11 @@ NULL، استخدم `ptr` غير المنمّط (الذي لا يمكن قراء
 (defstruct Point (pub x f64) (pub y f64))
 
 (impl Point
-  (pub defmethod new ((x f64) (y f64)) Point
+  (pub defun new ((x f64) (y f64)) Point
     (make-instance 'Point :x x :y y))
-  (pub defmethod origin () Point
+  (pub defun origin () Point
     (make-instance 'Point :x 0.0 :y 0.0))
-  (pub defmethod area (self) f64
+  (pub defun area (self) f64
     (* self::x self::y)))
 
 (Point::new 1.0 2.0)          ; تابع ساكن
@@ -639,7 +636,7 @@ NULL، استخدم `ptr` غير المنمّط (الذي لا يمكن قراء
 (defstruct Box<T> (v T))
 
 (impl<T> Box<T>
-  (defmethod fmap<U> (self (f (fn (T) U))) Box<U>
+  (defun fmap<U> (self (f (fn (T) U))) Box<U>
     (make-instance 'Box :v (f self::v))))
 
 (fmap (make-instance 'Box :v 3) (lambda ((x int)) string (format false "~a" x)))   ; Box<string>
@@ -656,11 +653,11 @@ NULL، استخدم `ptr` غير المنمّط (الذي لا يمكن قراء
 (defstruct Box<T> (v T))
 
 (impl Box<int>
-  (defmethod twice (self) int (* 2 self::v))
-  (defmethod make () Box<int> (make-instance 'Box :v 7)))
+  (defun twice (self) int (* 2 self::v))
+  (defun make () Box<int> (make-instance 'Box :v 7)))
 (impl Box<string>
-  (defmethod twice (self) string (format false "~a~a" self::v self::v))
-  (defmethod make () Box<string> (make-instance 'Box :v "s")))
+  (defun twice (self) string (format false "~a~a" self::v self::v))
+  (defun make () Box<string> (make-instance 'Box :v "s")))
 
 (twice (make-instance 'Box :v 4))      ; => 8
 (twice (make-instance 'Box :v "ab"))   ; => "abab"
@@ -676,52 +673,23 @@ NULL، استخدم `ptr` غير المنمّط (الذي لا يمكن قراء
 - لتسمية مثل هذا التابع في `documentation` و`compile` و`trace` ونحوها، اكتب التجسيد: `Box<int>::twice`. وإذا لم
   يكن التابع إلا لتجسيد واحد، يصلح `Box::twice` أيضًا.
 
-#### defmethod خارج impl
+#### اسم تابع واحد على عدة أنواع
 
 ```lisp
-(defmethod some-method ((x int) (y int)) int
-  (+ x y))
-(defmethod some-method ((x f64) (y f64)) f64
-  (* x y))
+(deftrait Describe ()
+  (defun describe (self) string))
+(impl Describe int
+  (defun describe (self) string "an int"))
+(impl<T> Describe T
+  (defun describe (self) string "something"))
 
-(some-method 2 3)       ; => 5    تابع لـ int
-(some-method 2.0 3.0)   ; => 6.0  تابع لـ f64
+(describe 1)     ; => "an int"
+(describe "s")   ; => "something"
 ```
 
-يصير `defmethod` المكتوب خارج `impl` **تابعًا لنوع معامله الأول**. ولأن التوابع لا يُبحث عنها إلا من نوع الوسيط الأول، يمكن تعريف تابع بالاسم نفسه لكل نوع من أنواع المعامل الأول.
-
-- لا يختلف عن `defmethod` داخل `impl` إلا في أن معامله الأول لا يمكن أن يكون `self`. يُكتب المعامل الأول على الصورة `(الاسم النوع)`، وذلك النوع هو صاحب التابع. وكتابة `self` خطأ.
-- **يمكن كتابته لأي نوع.** يمكن إضافة توابع إلى أنواع المكتبة القياسية مثل `int` و`Vector`، وإلى أنواع معرَّفة في وحدات أخرى (أما `impl` الذاتي فلا يكتبه إلا الطرف الذي يعرّف النوع).
-- الإتاحة بـ `(pub defmethod ...)` كما داخل `impl`. ومن دونها لا يُستعمل التابع إلا داخل الوحدة التي تعرّفه.
-- المستقبِل من نوع عام يعلن معاملات نوعه في اسم التابع (`second-elem<T>` و`((v Vector<T>))`). والاسم المكتوب في المستقبِل وحده لا يصبح معامل نوع.
-
-```lisp
-(defmethod second-elem<T> ((v Vector<T>)) T
-  (get v 1))
-
-(second-elem #(10 20 30))   ; => 20
-```
-
-عندما يكون نوع المعامل الأول هو بالضبط معامل نوع يصرّح به اسم التابع، يصبح التابع **تابعًا لكل الأنواع**. يمكن استدعاؤه بقيمة من أي نوع كوسيط أول.
-
-```lisp
-(defmethod pair-up<T, U> ((t T) (u U)) (T U)
-  `(,t ,u))
-(defmethod pair-up ((x int) (y int)) (int int)
-  `(,(* 10 x) ,(* 10 y)))
-
-(pair-up "a" 1)   ; => ("a" 1)    تابع لكل الأنواع
-(pair-up 1 2)     ; => (10 20)    تابع لـ int
-
-(defun twice<T> ((x T)) (T T) (pair-up x x))
-(twice 4)         ; => (40 40)    تابع لـ int
-(twice "s")       ; => ("s" "s")  تابع لكل الأنواع
-```
-
-- إذا كان لنوع الوسيط الأول تابع بالاسم نفسه فله الأولوية. تعريف الاثنين ليس تعارضًا، وبأي ترتيب.
-- داخل دالة عامة يكون فيها نوع الوسيط الأول معامل نوع، يتحدد الاختيار بالنوع الذي تُستدعى به الدالة. `twice` أعلاه تستدعي تابع `int` عند استدعائها بقيمة `int`. وإذا كان لسمة (trait) في قيود `:where` لمعامل النوع تابع بالاسم نفسه، فالأولوية لتابع تلك السمة.
-- يجب عندئذ أن يأخذ تابع النوع نفسه ويُرجع الأنواع نفسها التي يأخذها ويُرجعها التابع الذي لكل الأنواع، بأنواع ذلك الاستدعاء. وإن اختلفت فهذا خطأ في الموضع الذي تُستدعى فيه الدالة بذلك النوع. ويكون خطأً أيضًا إذا كان لأحدهما معاملات `&optional` أو `&key`.
-- تُحدَّد الرؤية كذلك بـ `(pub defmethod ...)`. إذا لم يكن تابع النوع نفسه مرئيًا من الوحدة التي كُتبت فيها الدالة، يُستدعى التابع الذي لكل الأنواع.
+- لكتابة تابع بالاسم نفسه لكل نوع من عدة أنواع، عرِّف سمة (3.9) واكتب `impl` لها لكل نوع. ويمكن ذلك أيضًا لأنواع المكتبة القياسية مثل `int` و`Vector`.
+- تسري `(impl<T> Describe T ...)` على كل نوع ليس له `impl` خاص به (التنفيذ الشامل في 3.9). ولا يهم ترتيب كتابتها.
+- لا يوجد `defmethod`، وكتابته خطأ. و`defun` خارج `impl` دالة من دوال وحدتها، أيًّا كان نوع معاملها الأول.
 
 ### 3.6 defstruct — البنى (أنواع يعرفها المستخدم)
 
@@ -749,7 +717,7 @@ NULL، استخدم `ptr` غير المنمّط (الذي لا يمكن قراء
   يُعرَّف لاحقًا: فليس للأنواع إعلان مسبق يقابل `defsignature`. والاسم غير المعرَّف بعد يعطي خطأ
   `unknown type` نفسه في نوع وسيط `defun` أو في `the`. فلا يمكن كتابة نوعين يشير كل منهما إلى الآخر.
 - **متغيرات النوع هي فقط ما كُتب في مواضع الإعلان.** في `defun`/`defstruct`/`defenum`/`deftype` هي `<T>`
-  الاسم؛ وفي `impl` هي `impl<T>`؛ وفي `defmethod` داخل `impl` أو خارجه هي `<U>` اسم التابع؛ وفي `deftrait`
+  الاسم؛ وفي `impl` هي `impl<T>`؛ وفي توابع `impl` هي `<U>` اسم التابع؛ وفي `deftrait`
   هي `Self` والأنواع المرتبطة في `(:type Item)` و`<U>` اسم كل تابع. والاسم الذي يظهر أول مرة في أي موضع
   آخر (الوسائط، قيمة الإرجاع، `the`/`lambda` في الجسم) لا يصبح متغير نوع؛ بل هو `unknown type`.
 - **السلاسل التوثيقية**: سلسلة نصية حرفية مباشرة بعد الاسم، قبل الحقول، تصير السلسلة التوثيقية
@@ -883,19 +851,19 @@ NULL، استخدم `ptr` غير المنمّط (الذي لا يمكن قراء
 ```lisp
 (deftrait TraitName (SuperTrait...)      ; قائمة السمات الأعلى مطلوبة؛ و() إذا لم توجد
   (:type AssocName)                       ; أنواع مرتبطة (أي عدد، اختيارية)
-  (defmethod method-name (self params...) RetType)          ; بلا جسم = يجب تنفيذه
-  (defmethod method-name (self params...) RetType body...)) ; مع جسم = تنفيذ افتراضي
+  (defun method-name (self params...) RetType)          ; بلا جسم = يجب تنفيذه
+  (defun method-name (self params...) RetType body...)) ; مع جسم = تنفيذ افتراضي
 
 (impl TraitName TargetType
   (:where (Trait A)...)                   ; قيود تنطبق على impl كلها (اختياري)
   (:type AssocName ConcreteType)          ; يجعل نوعًا مرتبطًا ملموسًا
-  (defmethod method-name (self params...) RetType body...))
+  (defun method-name (self params...) RetType body...))
 ```
 
 بواسطة `impl` يُسجَّل كل تابع تابعًا لـ `TargetType`، ويُستدعى كما يُستدعى تابع `impl` ذاتي (3.5). وتوابع
 `impl` السمة عامة دائمًا، من دون `pub`. ويُشار إلى السمات قيودَ سمات في بنود `:where` للدوال العامة (انظر
 [3.1 defun](#31-defun--تعريف-الدوال)). ويمكن أن يكون اسم السمة مسار `::` أيضًا مثل `m::Trait`.
-وتُكتب تصريحات توابع `deftrait` وتوابع `impl` السمة بـ `defmethod` كما في `impl` الذاتي (والصورة `(method-name (self ...) ...)` من دون `defmethod` خطأ).
+وتُكتب تصريحات توابع `deftrait` وتوابع `impl` السمة بـ `defun` كما في `impl` الذاتي (والصورة `(method-name (self ...) ...)` من دون `defun` خطأ).
 
 **قائمة السمات الأعلى (مطلوبة)**: تُكتب دائمًا مباشرة بعد اسم السمة. وكل عنصر اسم سمة مجرد، أو، إذا كان
 لتلك السمة أنواع مرتبطة، `(Trait (Assoc Type))` مع **تثبيت كل أنواعها المرتبطة**.
@@ -904,7 +872,7 @@ NULL، استخدم `ptr` غير المنمّط (الذي لا يمكن قراء
 (deftrait Equal () ...)                       ; بلا سمات أعلى
 (deftrait Ord (Equal) ...)                    ; مثل trait Ord: PartialEq في Rust
 (deftrait CharSource ((Iter (Item char)))  ; تثبيت نوع مرتبط
-  (defmethod rewind (self) ()))
+  (defun rewind (self) ()))
 ```
 
 للوراثة ثلاثة آثار. (1) يتطلب `impl Ord X` أن يُكتب `impl Equal X` **أولًا** (قاعدة عن ترتيب الكتابة: الصيغة
@@ -929,10 +897,10 @@ NULL، استخدم `ptr` غير المنمّط (الذي لا يمكن قراء
 
 ```lisp
 (deftrait Mapper ()
-  (defmethod map-it<U> (self (f (fn (int) U))) U))
+  (defun map-it<U> (self (f (fn (int) U))) U))
 (defstruct Cell (v int))
 (impl Mapper Cell
-  (defmethod map-it<W> (self (f (fn (int) W))) W (f self::v)))
+  (defun map-it<W> (self (f (fn (int) W))) W (f self::v)))
 
 (map-it (make-instance 'Cell :v 3) (lambda ((n int)) bool (> n 2)))   ; => true
 ```
@@ -946,7 +914,7 @@ NULL، استخدم `ptr` غير المنمّط (الذي لا يمكن قراء
 
 ```lisp
 (deftrait Clamp (Ord)
-  (defmethod clamp (self (lo Self) (hi Self)) Self
+  (defun clamp (self (lo Self) (hi Self)) Self
     (if (< self lo) lo (if (< hi self) hi self))))
 (impl<T> Clamp T (:where (Ord T)))          ; بلا أي جسم؛ كل شيء افتراضي
 ```
@@ -963,9 +931,9 @@ NULL، استخدم `ptr` غير المنمّط (الذي لا يمكن قراء
 
 ```lisp
 (deftrait Zero ()
-  (defmethod zero () Self))
-(impl Zero int (defmethod zero () int 0))
-(impl<T> Zero Vector<T> (defmethod zero () Vector<T> (Vector::new)))
+  (defun zero () Self))
+(impl Zero int (defun zero () int 0))
+(impl<T> Zero Vector<T> (defun zero () Vector<T> (Vector::new)))
 
 (defun zeros<T> ((n int)) Vector<T> (:where (Zero T))
   (let ((v (the Vector<T> (Vector::new))))
@@ -998,11 +966,11 @@ NULL، استخدم `ptr` غير المنمّط (الذي لا يمكن قراء
 وقت التشغيل يعطي نوع كائن السمة `:dyn Trait` (الفصل 2) إرسالًا ديناميكيًا عبر vtable:
 
 ```lisp
-(deftrait Drawable () (defmethod draw (self) string))
+(deftrait Drawable () (defun draw (self) string))
 (defstruct circle (r i32))
 (defstruct square (side i32))
-(impl Drawable circle (defmethod draw (self) string "circle"))
-(impl Drawable square (defmethod draw (self) string "square"))
+(impl Drawable circle (defun draw (self) string "circle"))
+(impl Drawable square (defun draw (self) string "square"))
 
 (defun render-all ((xs Vector<:dyn Drawable>)) ()
   (doiter (d (iter xs)) (println "~a" (draw d))))   ; موضع استدعاء واحد، وجواب لكل تنفيذ
@@ -1140,21 +1108,20 @@ NULL، استخدم `ptr` غير المنمّط (الذي لا يمكن قراء
 (pub defparameter ...)
 (pub defconstant ...)
 (pub defmacro ...)
-(pub defmethod ...)
 (pub defstruct ...)
 (pub defenum ...)
 (pub deftrait ...)
 (pub deftype ...)
 ```
 
-لا يوضع `pub` إلا على الأنواع الاثني عشر أعلاه وعلى `use` (لا على `module`/`impl`).
+لا يوضع `pub` إلا على الأنواع الأحد عشر أعلاه وعلى `use` (لا على `module`/`impl`).
 يُعيد `(pub use path...)` **تصدير** ما يُدخله: تصل إليه الوحدات الأخرى عبر مسار يمر بهذه الوحدة
 (`m::name`) وتُدخله بـ `(use m::name)`. لا يُعاد تصدير إلا التعريف، لا الوحدة.
 ويُكتب بوضع كلمة
 التعريف مباشرة بعد `pub`، لا بالصورة `(pub (defun ...))` التي تحيط التعريف بأقواس. و`pub` الواحد يجعل
 تعريفًا واحدًا بالضبط عامًّا (لا يمكن تعليم عدة تعريفات دفعة واحدة).
 
-توابع `impl` تُجعل عامة عنصرًا عنصرًا، بكتابة `(pub defmethod name ...)` (3.5). وحقول البنية تُكتب
+توابع `impl` تُجعل عامة عنصرًا عنصرًا، بكتابة `(pub defun name ...)` (3.5). وحقول البنية تُكتب
 `(pub x i32)` (3.6).
 
 ### 3.14 defmacro — تعريف الماكرو

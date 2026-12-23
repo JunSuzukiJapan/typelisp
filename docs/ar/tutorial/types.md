@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/tutorial/types.md @ 46313ca48a3f77ece70a989aac8b477b6834735e -->
+<!-- translated-from: docs/ja/tutorial/types.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # أساسيات الأنواع
 
 typelisp لغة ذات أنواع ساكنة. يشرح هذا الفصل ما يفعله فاحص الأنواع من أجلك، والأنواع التي ستستخدمها
@@ -170,12 +170,12 @@ None
 ```
 
 لإعطاء بنية دوالّ خاصة بها، استعمل `impl`. كل عنصر من `(impl اسم_النوع عنصر...)` على الصورة
-`(defmethod الاسم (الوسائط...) نوع_الإرجاع الجسم...)`، وإن كان وسيطه الأول `self` صار **تابعًا** لذلك النوع.
+`(defun الاسم (الوسائط...) نوع_الإرجاع الجسم...)`، وإن كان وسيطه الأول `self` صار **تابعًا** لذلك النوع.
 ويُكتب `self` من دون نوع.
 
 ```lisp
 (impl point
-  (defmethod norm2 (self) int
+  (defun norm2 (self) int
     (+ (* self::x self::x) (* self::y self::y))))
 
 (norm2 (make-instance 'point :x 3 :y 4))   ; => 25
@@ -186,9 +186,9 @@ None
 
 ```lisp
 (impl point
-  (defmethod new ((x int) (y int)) point
+  (defun new ((x int) (y int)) point
     (make-instance 'point :x x :y y))
-  (defmethod origin () point
+  (defun origin () point
     (point::new 0 0)))
 
 (point::origin)                 ; => #<point x: 0 y: 0>

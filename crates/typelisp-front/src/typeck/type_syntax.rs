@@ -357,7 +357,7 @@ fn unknown_type(spelling: &str) -> Error {
             "unknown type `{}`: no type of that name is visible here. A type has to be defined before \
              the first form that names it — types have no forward declaration (`defsignature` declares \
              functions only). If `{}` is meant to be a type variable, declare it: in the name of a \
-             `defun`/`defmethod`/`defstruct`/`defenum`/`deftype` (`name<{}>`), in `impl<{}>`, or as a \
+             `defun`/`defstruct`/`defenum`/`deftype` (`name<{}>`), in `impl<{}>`, or as a \
              `deftrait`'s `(:type {})`.",
         spelling, spelling, spelling, spelling, spelling
     ))

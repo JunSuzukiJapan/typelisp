@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/traits.md @ 6271c6d8b68694e1d27dd2e349b08117d2ef2bfb -->
+<!-- translated-from: docs/ja/reference/functions/traits.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # 标准 trait
 
 用于迭代、比较、算术和存取元素的 trait。其他标准 trait 在各自的章节中：`Hash`（[HashTable](collections.md#4-hashtablekv)）、
@@ -11,7 +11,7 @@
 ```lisp
 (deftrait Iter ()
   (:type Item)
-  (defmethod next (self) Option<Item>))
+  (defun next (self) Option<Item>))
 ```
 
 `Vector<T>`/`HashTable<K,V>`/`Array<T>` 分别通过 `vector-iter<T>`/`hashtable-iter<K,V>`/`array-iter<T>` 实现
@@ -26,12 +26,12 @@
 
 ```lisp
 (deftrait Equal ()
-  (defmethod equal (self (other Self)) bool))                ; 必须实现
+  (defun equal (self (other Self)) bool))                ; 必须实现
 (deftrait Ord (Equal)                                     ; 继承 Equal
-  (defmethod < (self (other Self)) bool)                     ; 必须实现
-  (defmethod <= (self (other Self)) bool (not (< other self)))
-  (defmethod > (self (other Self)) bool (< other self))
-  (defmethod >= (self (other Self)) bool (not (< self other))))
+  (defun < (self (other Self)) bool)                     ; 必须实现
+  (defun <= (self (other Self)) bool (not (< other self)))
+  (defun > (self (other Self)) bool (< other self))
+  (defun >= (self (other Self)) bool (not (< self other))))
 ```
 
 实现 `Equal` 要写 `equal`，实现 `Ord` 只需写 `<`。`Ord` 的其余部分由默认实现补上。`Ord` 继承 `Equal`，
@@ -67,17 +67,17 @@
 供泛型代码要求"可以相加的类型"的一层。**具体类型的运算使用内置运算符**（[数值](numbers.md)），不经过这一层。
 
 ```lisp
-(deftrait Add () (defmethod + (self (other Self)) Self))
-(deftrait Sub () (defmethod - (self (other Self)) Self))
-(deftrait Mul () (defmethod * (self (other Self)) Self))
-(deftrait Div () (:type Output) (defmethod / (self (other Self)) Output))
-(deftrait Rem () (defmethod rem (self (other Self)) Self))
+(deftrait Add () (defun + (self (other Self)) Self))
+(deftrait Sub () (defun - (self (other Self)) Self))
+(deftrait Mul () (defun * (self (other Self)) Self))
+(deftrait Div () (:type Output) (defun / (self (other Self)) Output))
+(deftrait Rem () (defun rem (self (other Self)) Self))
 (deftrait Bits ()
-  (defmethod logand (self (other Self)) Self)
-  (defmethod logior (self (other Self)) Self)
-  (defmethod logxor (self (other Self)) Self)
-  (defmethod lognot (self) Self)
-  (defmethod ash (self (count int)) Self))                   ; 距离总是 int
+  (defun logand (self (other Self)) Self)
+  (defun logior (self (other Self)) Self)
+  (defun logxor (self (other Self)) Self)
+  (defun lognot (self) Self)
+  (defun ash (self (count int)) Self))                   ; 距离总是 int
 (deftrait Number (Add Sub Mul Rem Ord))                   ; 没有方法，五个的组合
 ```
 
@@ -104,7 +104,7 @@
 ```lisp
 (deftrait Push ()
   (:type Item)
-  (defmethod push (self (x Item)) ()))
+  (defun push (self (x Item)) ()))
 ```
 
 可以一个一个添加元素的集合。泛型函数用 `(:where (Push C (Item T)))` 要求“可以添加 `T` 的类型”，并对任何这样的集合用同一个 `(push c x)` 添加。
@@ -135,7 +135,7 @@
 ```lisp
 (deftrait Pop ()
   (:type Item)
-  (defmethod pop (self) Option<Item>))
+  (defun pop (self) Option<Item>))
 ```
 
 可以取回 `push` 最后添加的元素的集合。为空时返回 `None`。泛型函数用 `(:where (Pop C (Item T)))` 要求它。

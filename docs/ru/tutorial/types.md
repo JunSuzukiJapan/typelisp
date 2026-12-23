@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/tutorial/types.md @ 46313ca48a3f77ece70a989aac8b477b6834735e -->
+<!-- translated-from: docs/ja/tutorial/types.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Основы типов
 
 typelisp — язык со статической типизацией. Эта глава объясняет, что делает для вас проверка типов, какие типы вы
@@ -170,12 +170,12 @@ Common Lisp нет.
 ```
 
 Чтобы дать структуре собственные функции, используйте `impl`. Каждый элемент `(impl ИмяТипа элемент...)`
-имеет вид `(defmethod имя (аргументы...) ТипВозврата тело...)`, и если его первый аргумент — `self`, он становится
+имеет вид `(defun имя (аргументы...) ТипВозврата тело...)`, и если его первый аргумент — `self`, он становится
 **методом** этого типа. `self` пишется без типа.
 
 ```lisp
 (impl point
-  (defmethod norm2 (self) int
+  (defun norm2 (self) int
     (+ (* self::x self::x) (* self::y self::y))))
 
 (norm2 (make-instance 'point :x 3 :y 4))   ; => 25
@@ -186,9 +186,9 @@ Common Lisp нет.
 
 ```lisp
 (impl point
-  (defmethod new ((x int) (y int)) point
+  (defun new ((x int) (y int)) point
     (make-instance 'point :x x :y y))
-  (defmethod origin () point
+  (defun origin () point
     (point::new 0 0)))
 
 (point::origin)                 ; => #<point x: 0 y: 0>

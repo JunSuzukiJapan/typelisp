@@ -12,7 +12,7 @@
 extern crate typelisp;
 use typelisp::{load_prelude, Checker, Error, EvalError, Heap, Interp, Reader, Value};
 
-/// Loads the prelude first — `unwrap`/`is-some`/`is-none` are `defmethod`s
+/// Loads the prelude first — `unwrap`/`is-some`/`is-none` are methods
 /// in `src/prelude.rs`, not checker-native.
 fn run_with_heap(src: &str) -> Result<(Heap, Value), EvalError> {
     let mut h = Heap::with_capacity(1 << 16);

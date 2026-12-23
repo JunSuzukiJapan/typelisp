@@ -391,7 +391,7 @@ impl Interp {
         param_reprs: &[Repr],
     ) -> Result<(Vec<Word>, usize, usize), EvalError> {
         let roots_on_entry = heap.root_count();
-        // A `defun`/`defmethod`'s `sig` lists only its fixed parameters; a
+        // A `defun`'s `sig` lists only its fixed parameters; a
         // `&rest` one that reached compilation would land in the "no declared
         // representation" error above rather than be guessed at.
         let (int_args, crossing_roots) = self.encode_crossing_args(heap, argv, param_reprs, false)?;
@@ -744,7 +744,7 @@ impl Interp {
     /// entry point into the compiler shares: a real type signature (so an LLVM
     /// function type can be built — never set for a `defmacro`). For an
     /// instance method, `params`/`sig.0` already carry the receiver as element
-    /// `0` (`typeck::defmethod` pushes the receiver's own type onto
+    /// `0` (`typeck::define_method` pushes the receiver's own type onto
     /// `sig_params` before the method's declared parameters) — so it flows
     /// through exactly like any other parameter here, no special-casing
     /// needed. Shared by the backend's `compile::driver::add_compiled_function`

@@ -145,8 +145,7 @@ pub(crate) fn check_member_call(
             member.name()
         )));
     }
-    let home = method.home.map_or(owner.ns(), |h| h.ns());
-    if !method.sig.public && !sees(cx.ns, home) {
+    if !method.sig.public && !sees(cx.ns, owner.ns()) {
         return Err(Error::TypeError(format!(
             "`{}` is not `pub`, so it is not visible outside its module",
             spelling

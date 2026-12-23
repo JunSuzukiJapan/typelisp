@@ -742,7 +742,7 @@ fn prefix_start(chars: &[char], offset: usize) -> usize {
 /// `truncated` before closing its parens — a further refinement on top of
 /// [`heuristically_close`]'s pure paren-balancing, needed because truncating
 /// right before the in-progress identifier can leave more than an unclosed
-/// paren behind: it can leave a `let`/`lambda`/`labels`/`defun`/`defmethod`
+/// paren behind: it can leave a `let`/`lambda`/`labels`/`defun`
 /// body with *zero* forms, or a fixed-arity call with too *few* arguments —
 /// either of which fails the check for a reason that has nothing to do with
 /// the identifier being typed, and (before this existed) silently suppressed

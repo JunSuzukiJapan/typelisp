@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/tutorial/types.md @ 46313ca48a3f77ece70a989aac8b477b6834735e -->
+<!-- translated-from: docs/ja/tutorial/types.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # 型別基礎
 
 typelisp 是靜態型別語言。本章說明型別檢查能為你做什麼、常用的型別（`Option`、`Result`、結構、列舉）以及泛型。閱讀本章前請先讀
@@ -157,12 +157,12 @@ None
 (make-instance 'counter :name "hits")   ; count 為 0
 ```
 
-要讓結構擁有函式，使用 `impl`。`(impl 型別名稱 項目...)` 的每個項目是 `(defmethod 名稱 (引數...) 回傳型別 本體...)`
+要讓結構擁有函式，使用 `impl`。`(impl 型別名稱 項目...)` 的每個項目是 `(defun 名稱 (引數...) 回傳型別 本體...)`
 的形式，第一個引數是 `self` 時，就成為該型別的**方法**。`self` 不寫型別。
 
 ```lisp
 (impl point
-  (defmethod norm2 (self) int
+  (defun norm2 (self) int
     (+ (* self::x self::x) (* self::y self::y))))
 
 (norm2 (make-instance 'point :x 3 :y 4))   ; => 25
@@ -173,9 +173,9 @@ None
 
 ```lisp
 (impl point
-  (defmethod new ((x int) (y int)) point
+  (defun new ((x int) (y int)) point
     (make-instance 'point :x x :y y))
-  (defmethod origin () point
+  (defun origin () point
     (point::new 0 0)))
 
 (point::origin)                 ; => #<point x: 0 y: 0>

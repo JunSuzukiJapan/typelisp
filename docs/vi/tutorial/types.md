@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/tutorial/types.md @ 46313ca48a3f77ece70a989aac8b477b6834735e -->
+<!-- translated-from: docs/ja/tutorial/types.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Kiến thức cơ bản về kiểu
 
 typelisp là một ngôn ngữ có kiểu tĩnh. Chương này giải thích bộ kiểm tra kiểu làm gì cho bạn, các kiểu
@@ -170,12 +170,12 @@ qua trong `make-instance` sẽ nhận giá trị mặc định. Bỏ qua một t
 ```
 
 Để cho struct các hàm riêng, dùng `impl`. Mỗi mục của `(impl TênKiểu mục...)` có dạng
-`(defmethod tên (đối-số...) KiểuTrảVề thân...)`, và nếu đối số đầu tiên là `self` thì nó thành một **phương thức** của
+`(defun tên (đối-số...) KiểuTrảVề thân...)`, và nếu đối số đầu tiên là `self` thì nó thành một **phương thức** của
 kiểu đó. `self` được viết không kèm kiểu.
 
 ```lisp
 (impl point
-  (defmethod norm2 (self) int
+  (defun norm2 (self) int
     (+ (* self::x self::x) (* self::y self::y))))
 
 (norm2 (make-instance 'point :x 3 :y 4))   ; => 25
@@ -186,9 +186,9 @@ với tên `new`, người dùng có thể viết ngắn gọn `(point::new 3 4)
 
 ```lisp
 (impl point
-  (defmethod new ((x int) (y int)) point
+  (defun new ((x int) (y int)) point
     (make-instance 'point :x x :y y))
-  (defmethod origin () point
+  (defun origin () point
     (point::new 0 0)))
 
 (point::origin)                 ; => #<point x: 0 y: 0>

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/tutorial/types.md @ 46313ca48a3f77ece70a989aac8b477b6834735e -->
+<!-- translated-from: docs/ja/tutorial/types.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Dasar-dasar Tipe
 
 typelisp adalah bahasa dengan tipe statis. Bab ini menjelaskan apa yang dilakukan pemeriksa tipe
@@ -173,12 +173,12 @@ Satu ekspresi lagi pada deklarasi field menjadi **nilai bawaan** field itu. Fiel
 ```
 
 Untuk memberi struct fungsi miliknya sendiri, gunakan `impl`. Setiap item dari `(impl NamaTipe item...)`
-berbentuk `(defmethod nama (argumen...) TipeKembali badan...)`, dan jika argumen pertamanya `self`, item itu menjadi
+berbentuk `(defun nama (argumen...) TipeKembali badan...)`, dan jika argumen pertamanya `self`, item itu menjadi
 **metode** tipe tersebut. `self` ditulis tanpa tipe.
 
 ```lisp
 (impl point
-  (defmethod norm2 (self) int
+  (defun norm2 (self) int
     (+ (* self::x self::x) (* self::y self::y))))
 
 (norm2 (make-instance 'point :x 3 :y 4))   ; => 25
@@ -189,9 +189,9 @@ fungsi pembuat nilai dengan nama `new`, pemakainya bisa menulis singkat `(point:
 
 ```lisp
 (impl point
-  (defmethod new ((x int) (y int)) point
+  (defun new ((x int) (y int)) point
     (make-instance 'point :x x :y y))
-  (defmethod origin () point
+  (defun origin () point
     (point::new 0 0)))
 
 (point::origin)                 ; => #<point x: 0 y: 0>

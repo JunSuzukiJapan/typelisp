@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/tutorial/errors.md @ 46313ca48a3f77ece70a989aac8b477b6834735e -->
+<!-- translated-from: docs/ja/tutorial/errors.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # 오류 처리
 
 typelisp의 오류 처리는 실패를 두 종류로 나눈다.
@@ -69,11 +69,11 @@ Rust의 `?` 같은 줄임 표기는 없다. `Result`를 반환하는 함수를 �
   (Invalid string int))     ; 값이 잘못되었다
 
 (impl Error config-error
-  (defmethod message (self) string
+  (defun message (self) string
     (match self
       ((Missing key) (format false "missing key: ~a" key))
       ((Invalid key v) (format false "invalid value for ~a: ~a" key v))))
-  (defmethod source (self) Option<:dyn Error> (Option::None)))
+  (defun source (self) Option<:dyn Error> (Option::None)))
 
 (defun check-workers ((n int)) Result<int,config-error>
   (if (> n 0)

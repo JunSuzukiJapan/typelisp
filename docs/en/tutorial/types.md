@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/tutorial/types.md @ 46313ca48a3f77ece70a989aac8b477b6834735e -->
+<!-- translated-from: docs/ja/tutorial/types.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Type Basics
 
 typelisp is a statically typed language. This chapter explains what the type checker does for
@@ -171,12 +171,12 @@ error.
 ```
 
 To give a struct functions of its own, use `impl`. Each item of `(impl TypeName item...)` has the
-form `(defmethod name (args...) ReturnType body...)`, and if its first argument is `self` it becomes a
+form `(defun name (args...) ReturnType body...)`, and if its first argument is `self` it becomes a
 **method** of that type. `self` is written without a type.
 
 ```lisp
 (impl point
-  (defmethod norm2 (self) int
+  (defun norm2 (self) int
     (+ (* self::x self::x) (* self::y self::y))))
 
 (norm2 (make-instance 'point :x 3 :y 4))   ; => 25
@@ -187,9 +187,9 @@ that makes a value under the name `new`, users can write it briefly as `(point::
 
 ```lisp
 (impl point
-  (defmethod new ((x int) (y int)) point
+  (defun new ((x int) (y int)) point
     (make-instance 'point :x x :y y))
-  (defmethod origin () point
+  (defun origin () point
     (point::new 0 0)))
 
 (point::origin)                 ; => #<point x: 0 y: 0>

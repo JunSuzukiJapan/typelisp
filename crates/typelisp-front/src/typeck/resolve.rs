@@ -84,8 +84,7 @@ pub(crate) fn static_use_named(reg: &Registry, here: NsId, sym: SymRef) -> Optio
 /// The instance method `name` (a member symbol) a receiver of type `ty`
 /// answers to, seen from `here`, with the type it belongs to.
 ///
-/// A method without `pub` is seen as [`sees`] says, from the module it was
-/// written in.
+/// A method without `pub` is seen as [`sees`] says, from its type's module.
 ///
 /// An `Option<Sexpr>` is the type an S-expression has, so it answers to
 /// `Sexpr`'s instance methods too, whose signatures take it; what `Sexpr`
@@ -118,8 +117,7 @@ pub(crate) fn receiver_method<'r>(reg: &'r Registry, here: NsId, ty: &Type, name
     let Some(m) = reg.method_at(&owner, name, args) else {
         return blanket_method(reg, ty, name);
     };
-    let home = m.home.map_or(owner.ns(), |h| h.ns());
-    Ok((m.instance && (m.sig.public || sees(here, home))).then_some((owner, m)))
+    Ok((m.instance && (m.sig.public || sees(here, owner.ns()))).then_some((owner, m)))
 }
 
 /// The method `name` the blanket `impl` covering `ty` gives it: under the

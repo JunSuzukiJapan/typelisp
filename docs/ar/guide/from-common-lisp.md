@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # لمبرمجي Common Lisp
 
 ترث typelisp صياغة Common Lisp (واختصارًا CL) وكثيرًا من أسماء دواله، لكنها لغة ذات أنواع ساكنة. ولهذا
@@ -200,16 +200,30 @@
 لا يوجد `defclass` ولا `defgeneric` ولا دمج للتوابع (method combination).
 
 - تُعرَّف أنواع البيانات بـ `defstruct` (البنى) و`defenum` (أنواع المجموع).
-- يوجد `defmethod`، لكنه ليس دالة عامة (generic function). تُجمع التوابع لكل نوع في `impl` وتُكتب بـ `defmethod` (بصورة الـ impl الذاتي في Rust نفسها)، أو تُكتب خارج `impl` على الصورة `(defmethod m ((x Type) ...) ...)`. ويتحدد الهدف **بالنوع الساكن للوسيط الأول** وحده؛ ولا يوجد إرسال متعدد.
+- لا يوجد `defmethod`. تُكتب التوابع بـ `defun` مجموعةً لكل نوع في `impl` (بصورة الـ impl الذاتي في Rust نفسها). ويتحدد الهدف **بالنوع الساكن للوسيط الأول** وحده؛ ولا يوجد إرسال متعدد.
 
   ```lisp
   (defstruct point (x i32) (y i32))
 
   (impl point
-    (defmethod new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; تابع ساكن
-    (defmethod norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; تابع
+    (defun new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; تابع ساكن
+    (defun norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; تابع
 
   (norm2 (point::new 3 4))   ; => 25
+  ```
+
+- يُكتب التابع الافتراضي المخصص على `t` مع توابع أصناف بعينها باستعمال سمة.
+
+  ```lisp
+  (deftrait Describe ()
+    (defun describe (self) string))
+  (impl Describe int
+    (defun describe (self) string "an int"))
+  (impl<T> Describe T
+    (defun describe (self) string "something"))
+
+  (describe 1)     ; => "an int"
+  (describe "s")   ; => "something"
   ```
 - ولإعطاء عمليات مشتركة بين الأنواع استخدم السمات (`deftrait` / `impl`). وللقيم التي يتحدد نوعها
   الملموس وقت التشغيل استخدم النوع `:dyn Trait`

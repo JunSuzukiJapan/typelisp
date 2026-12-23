@@ -541,7 +541,7 @@ pub fn translate_global_init(interp: &Interp, heap: &mut Heap, form: Value) -> R
 }
 
 /// `(compile fn-name)` (or `(compile type::method)`): JIT-compiles a
-/// previously-defined `defun`/`defmethod` and marks the target `FnDef`
+/// previously-defined `defun` and marks the target `FnDef`
 /// node compiled (see `FnDef::compiled`) so `call`/`assoc`
 /// dispatches to native code instead of tree-walking it from then on.
 /// `target` is already fully resolved by `typeck::tools`, and is
@@ -737,7 +737,7 @@ pub(crate) fn precheck_compilable(interp: &Interp, heap: &Heap, target: &Compile
 
 /// Compiles one strongly connected component of the top-level call graph
 /// (labels/closures Stage 5) — a single function/method, or a set of
-/// separate top-level `defun`/`defmethod`s mutually recursive with each
+/// separate top-level `defun`s mutually recursive with each
 /// other — into one shared, throwaway LLVM module, replacing the single-
 /// function-per-module shape every `compile_function_rec` call used
 /// before this stage. Every `members` name is forward-declared under its

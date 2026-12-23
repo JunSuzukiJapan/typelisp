@@ -7,21 +7,21 @@ use common::{both, check_err, Load, Session};
 
 const DEFS: &str = r#"
 (deftrait FromN ()
-  (defmethod from-n ((n int)) Self)
-  (defmethod label (self) string))
+  (defun from-n ((n int)) Self)
+  (defun label (self) string))
 (defstruct P (a int))
 (impl FromN P
-  (defmethod from-n ((n int)) P (make-instance 'P :a n))
-  (defmethod label (self) string (format false "p~a" self::a)))
+  (defun from-n ((n int)) P (make-instance 'P :a n))
+  (defun label (self) string (format false "p~a" self::a)))
 (impl FromN int
-  (defmethod from-n ((n int)) int (* n 2))
-  (defmethod label (self) string (format false "int~a" self)))
+  (defun from-n ((n int)) int (* n 2))
+  (defun label (self) string (format false "int~a" self)))
 (impl<T> FromN Vector<T> (:where (FromN T))
-  (defmethod from-n ((n int)) Vector<T>
+  (defun from-n ((n int)) Vector<T>
     (let ((v (the Vector<T> (Vector::new))))
       (dotimes (i n) (push v (T::from-n i)))
       v))
-  (defmethod label (self) string (format false "vec~a" (len self))))
+  (defun label (self) string (format false "vec~a" (len self))))
 (defun conv<T> ((n int)) T (:where (FromN T)) (T::from-n n))
 "#;
 
@@ -42,8 +42,8 @@ fn a_generic_impl_calls_through_its_parameter() {
 #[test]
 fn a_default_body_calls_through_self() {
     both(
-        "(deftrait Zero () (defmethod make ((n int)) Self) (defmethod zero () Self (Self::make 0)))
-         (impl Zero int (defmethod make ((n int)) int (+ n 10)))
+        "(deftrait Zero () (defun make ((n int)) Self) (defun zero () Self (Self::make 0)))
+         (impl Zero int (defun make ((n int)) int (+ n 10)))
          (defun z<T> () T (:where (Zero T)) (T::zero))",
         r#"(format false "~a ~a" (int::zero) (the int (z)))"#,
         "10 10",
