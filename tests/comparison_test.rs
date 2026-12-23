@@ -124,8 +124,8 @@ fn a_generic_function_uses_the_expanded_ord_methods() {
 // ---- a user type that writes only `<` ---------------------------------------
 
 const MONEY: &str = "(defstruct money (yen int))
-     (impl Equal money (defmethod equal (self (other Self)) bool (= self::yen other::yen)))
-     (impl Ord money (defmethod < (self (other Self)) bool (< self::yen other::yen)))
+     (impl Equal money (defun equal (self (other Self)) bool (= self::yen other::yen)))
+     (impl Ord money (defun < (self (other Self)) bool (< self::yen other::yen)))
      (defun yen ((n int)) money (make-instance 'money :yen n))";
 
 #[test]

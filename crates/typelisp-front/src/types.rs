@@ -260,7 +260,7 @@ pub enum Type {
     CStruct(Path),
     /// A declared type parameter, identified by the definition that
     /// declares it and its position there (`docs/dev/checker-rebuild-plan.md`
-    /// 7.1): a definition's `<T>`, a `defmethod` receiver's or an `impl`
+    /// 7.1): a definition's `<T>`, a method receiver's or an `impl`
     /// target's parameters, a `deftrait`'s `Self` and `(:type Item)`.
     Param(TypeParam),
     /// A hole the checker solves while it infers one call's type
@@ -523,7 +523,7 @@ pub fn int_width_signed(ty: &Type) -> Option<(u32, bool)> {
 }
 
 
-/// All primitive value types that can be a `defmethod` receiver (every
+/// All primitive value types that can be a method receiver (every
 /// variant [`prim_type_path`] maps to a `Path`). Used to pre-register each
 /// one's method table in `typeck::builtins`.
 pub fn primitive_types() -> Vec<Type> {
@@ -551,8 +551,8 @@ pub fn nominal_path(ty: &Type) -> Option<Path> {
 }
 
 /// The registry [`Path`] a primitive `Type` is addressed by when used as a
-/// `defmethod` receiver (e.g. `Type::I32` -> `std::primitive::i32`). Mirrors the surface
-/// names [`primitive_by_name`] recognizes, so `(defmethod m ((self i32)) ...)`
+/// method receiver (e.g. `Type::I32` -> `std::primitive::i32`). Mirrors the surface
+/// names [`primitive_by_name`] recognizes, so `(impl Trait i32 ...)`
 /// and this lookup agree on the same name. `None` for `ptr`, which is
 /// genuinely opaque — nothing to call on it — and for every type that is not
 /// a scalar. The two C words are addressable, because their conversions hang

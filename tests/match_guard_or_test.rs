@@ -13,7 +13,7 @@ use common::{check_err, eval_string, eval_string_compiled};
 const DEFS: &str = r##"
 (defenum Shape (Circle f64) (Rect f64 f64) (Dot))
 (defstruct P (x int))
-(impl Equal P (defmethod equal (self (other P)) bool (= self::x other::x)))
+(impl Equal P (defun equal (self (other P)) bool (= self::x other::x)))
 (defun classify ((n int)) string
   (match n
     (0 "zero")

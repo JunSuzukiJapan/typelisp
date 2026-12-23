@@ -3,7 +3,7 @@
 //! A block's value is its body's, or what a `return-from` naming it gives
 //! (`()` when it gives none); every one gives one type. A `return-from`
 //! names the innermost block of that name around it, in the same function:
-//! a `defun`, a `defmethod`, an `impl`'s method, a trait's default body and
+//! a `defun`, an `impl`'s method, a trait's default body and
 //! a `labels` function each have a block named after themselves; a `lambda`
 //! has none, and no block outside it is one its body can leave. The exits are
 //! met while the body is checked, so the type is the first one an exit or

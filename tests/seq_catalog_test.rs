@@ -2,7 +2,7 @@
 //! [cl-parity-plan.md](../docs/dev/cl-parity-plan.md) Phase 3a/3b/3c/3d.
 //!
 //! Everything here is a prelude definition over the `Iter` trait (or, for the
-//! destructive half, a `defmethod` on `Vector<T>`), so these need the prelude
+//! destructive half, a method on `Vector<T>`), so these need the prelude
 //! loaded. The results are compared through their `~a` rendering, which is how
 //! a `Vector` is legible without reaching into the heap element by element.
 

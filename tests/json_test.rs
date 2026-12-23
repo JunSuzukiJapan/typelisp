@@ -118,14 +118,14 @@ fn read_json_reads_one_value_at_a_time() {
 const POINT: &str = r#"
 (defstruct Point (x int) (y int) (label Option<string>))
 (impl ToJson Point
-  (defmethod to-json (self) Json
+  (defun to-json (self) Json
     (let ((ms (the Vector<#{string Json}> (Vector::new))))
       (push ms (tuple "x" (to-json self::x)))
       (push ms (tuple "y" (to-json self::y)))
       (push ms (tuple "label" (to-json self::label)))
       (Json::Object ms))))
 (impl FromJson Point
-  (defmethod from-json ((j Json)) Result<Point, JsonError>
+  (defun from-json ((j Json)) Result<Point, JsonError>
     (match (field j "x")
       ((Err e) (Result::Err e))
       ((Ok x) (match (field j "y")

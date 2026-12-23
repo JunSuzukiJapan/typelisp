@@ -27,7 +27,7 @@ pub(crate) fn print_object_target(heap: &Heap, v: Value) -> Option<(Path, SymRef
 
 /// Whether `f` is a `print-object` implementation by its signature — the
 /// safety net that keeps an unrelated method that merely happens to be named
-/// `print-object` (a plain `defmethod`, no trait involved) from being
+/// `print-object` (a plain method, no trait involved) from being
 /// mistaken for one.
 pub(crate) fn is_print_object_sig(f: &FnDef) -> bool {
     matches!(f.sig.as_ref(), Some((params, ret)) if params.len() == 2 && params[1] == Repr::Bool && *ret == Repr::Str)
@@ -76,7 +76,7 @@ impl Interp {
     /// time.
     ///
     /// The signature check is a safety net: it keeps an unrelated method that
-    /// merely happens to be named `print-object` (a plain `defmethod`, no
+    /// merely happens to be named `print-object` (a plain method, no
     /// trait involved) from being mistaken for an implementation of it.
     ///
     /// GC: this runs user code, which conses, which can collect — but the

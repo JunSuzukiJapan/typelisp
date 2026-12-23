@@ -71,9 +71,9 @@ fn a_chars_hash_is_its_code_point() {
 fn a_user_type_can_implement_hash() {
     let src = "(use std::hash::*sxhash-mask*) 
         (defstruct point (x int) (y int))
-        (impl Equal point (defmethod equal (self (other Self)) bool
+        (impl Equal point (defun equal (self (other Self)) bool
           (and (= self::x other::x) (= self::y other::y))))
-        (impl Hash point (defmethod sxhash (self) int
+        (impl Hash point (defun sxhash (self) int
           (logand (+ (* (as int self::x) 31) (as int self::y)) *sxhash-mask*)))
         (sxhash (make-instance 'point :x 1 :y 2))
     ";
@@ -173,10 +173,10 @@ fn size_reports_the_occupancy() {
 const POINT: &str = r#"(use std::hash::*sxhash-mask*) 
     (defstruct point (x int) (y int))
     (impl Equal point
-      (defmethod equal (self (other Self)) bool
+      (defun equal (self (other Self)) bool
         (if (= self::x other::x) (= self::y other::y) false)))
     (impl Hash point
-      (defmethod sxhash (self) int (logand (+ (* 31 self::x) self::y) *sxhash-mask*)))
+      (defun sxhash (self) int (logand (+ (* 31 self::x) self::y) *sxhash-mask*)))
 "#;
 
 #[test]
@@ -234,9 +234,9 @@ fn a_user_key_overwrites_removes_and_counts_like_a_scalar_one() {
 fn colliding_keys_stay_separate_entries() {
     let src = r#"
         (defstruct k (n int))
-        (impl Equal k (defmethod equal (self (other Self)) bool (= self::n other::n)))
+        (impl Equal k (defun equal (self (other Self)) bool (= self::n other::n)))
         ;; Every key hashes to 0.
-        (impl Hash k (defmethod sxhash (self) int 0))
+        (impl Hash k (defun sxhash (self) int 0))
         (defvar (h HashTable<k,int>) (HashTable::new :test 'equal))
         (progn
           (set h (make-instance 'k :n 1) 10)

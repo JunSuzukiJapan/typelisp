@@ -1564,7 +1564,7 @@ fn compile_dispatches_a_defstruct_field_of_fn_type_to_native_code() {
 fn compile_names_a_static_method_a_use_brought_in() {
     let v = run_with_compiler_and_prelude(
         r#"
-        (module m (pub defstruct P (x int)) (impl P (pub defmethod make () int 4)))
+        (module m (pub defstruct P (x int)) (impl P (pub defun make () int 4)))
         (use m::P::make)
         (compile make)
         (make)
@@ -1572,7 +1572,7 @@ fn compile_names_a_static_method_a_use_brought_in() {
     )
     .expect("eval failed");
     assert_eq!(v, Value::Int(4));
-    let e = check_error("(deftrait Hello () (defmethod hi (self) int)) (compile Hello::hi)").to_string();
+    let e = check_error("(deftrait Hello () (defun hi (self) int)) (compile Hello::hi)").to_string();
     assert!(e.contains("`Hello::hi` names a method of the trait `Hello`"), "{}", e);
 }
 
@@ -2785,8 +2785,8 @@ fn compile_dispatches_a_function_that_calls_a_compiled_method_in_its_own_body() 
     assert_eq!(v, Value::Int(7));
 }
 
-/// A self-recursive `defmethod` (CLOS-style call syntax, `(countdown self)`
-/// — see `typeck::defmethod`'s "register the signature before
+/// A self-recursive method (CLOS-style call syntax, `(countdown self)`
+/// — see `typeck::define_method`'s "register the signature before
 /// checking the body" comment for why self-recursion is allowed at all)
 /// through `compile-assoc`'s same generic branch: the mangled lookup name
 /// `counter::countdown` is exactly what `compile-function`'s own first step
@@ -2812,7 +2812,7 @@ fn compile_dispatches_a_self_recursive_method_to_native_code() {
         (compile counter::n)
         (compile counter::set-n)
         (impl counter
-  (defmethod countdown (self) int
+  (defun countdown (self) int
             (if (<= self::n 0)
                 0
                 (let ((ignored (setf self::n (- self::n 1))))
@@ -2980,7 +2980,7 @@ fn compile_bare_name_prefers_the_callers_own_module_over_a_same_named_sibling() 
     assert_eq!(v, Value::Int(1));
 }
 
-/// The `defmethod`/`defstruct`-accessor counterpart of the sibling test
+/// The method/`defstruct`-accessor counterpart of the sibling test
 /// above, at the LLVM mangled-symbol level rather than the scope-tree
 /// resolution level: two sibling modules each `defstruct` their own `box`
 /// with a field accessor also named `n`, and — the part that actually
@@ -3027,7 +3027,7 @@ fn compile_a_modules_function_and_a_same_named_types_method_are_different_symbol
         r#"
         (module a (pub defun b ((x int)) int (+ x 100)))
         (defstruct a (v int))
-        (impl a (pub defmethod b (self) int (+ self::v 1)))
+        (impl a (pub defun b (self) int (+ self::v 1)))
         (defun use-both () int (+ (a::b 1) (b (make-instance 'a :v 5))))
         (compile use-both)
         (use-both)
@@ -3235,9 +3235,9 @@ fn compile_dispatches_a_nested_labels_inner_sibling_that_boxes_an_outer_sibling_
 fn a_where_bounded_generic_specializes_and_dispatches_into_compiled_methods() {
     let v = run_with_compiler(
         r#"
-        (deftrait Counted () (defmethod count (self) int))
+        (deftrait Counted () (defun count (self) int))
         (defstruct box-a (n int))
-        (impl Counted box-a (defmethod count (self) int self::n))
+        (impl Counted box-a (defun count (self) int self::n))
         (defun describe<T> ((it T)) int (:where (Counted T)) (count it))
         (defun make-box-a ((n int)) box-a (make-instance 'box-a :n n))
         (compile box-a::n)
@@ -3259,11 +3259,11 @@ fn a_where_bounded_generic_specializes_and_dispatches_into_compiled_methods() {
 fn a_where_bounded_generic_specializes_per_impl_and_dispatches_into_compiled_methods() {
     let v = run_with_compiler(
         r#"
-        (deftrait Counted () (defmethod count (self) int))
+        (deftrait Counted () (defun count (self) int))
         (defstruct box-a (n int))
         (defstruct box-b (n int))
-        (impl Counted box-a (defmethod count (self) int self::n))
-        (impl Counted box-b (defmethod count (self) int (* 2 self::n)))
+        (impl Counted box-a (defun count (self) int self::n))
+        (impl Counted box-b (defun count (self) int (* 2 self::n)))
         (defun describe<T> ((it T)) int (:where (Counted T)) (count it))
         (defun make-box-a ((n int)) box-a (make-instance 'box-a :n n))
         (defun make-box-b ((n int)) box-b (make-instance 'box-b :n n))
@@ -4467,7 +4467,7 @@ fn compile_dispatches_a_user_defined_method_reified_as_a_value_to_native_code() 
         r#"
         (defstruct point (x int))
         (impl point
-  (defmethod double (self) int (* self::x 2)))
+  (defun double (self) int (* self::x 2)))
         (compile point::x)
         (compile point::double)
         (defun apply1 ((f (fn (point) int)) (p point)) int (f p))
@@ -4586,7 +4586,7 @@ fn compile_of_a_function_matching_a_quoted_symbol_dispatches_by_tag() {
 
 // ---- Stage A: `Vector<T>` builtin method compile (Iter-compile plan) --------
 //
-// `push`/`get`/`set`/`len` on a `Vector<T>` have no compiled `defmethod`
+// `push`/`get`/`set`/`len` on a `Vector<T>` have no compiled method
 // body; `ast_bridge::translate_vector_method` lowers them to a `vector-op`
 // node that `compiler.rs`'s `compile-vector-op` turns into
 // `rt_struct_push_field`/`rt_struct_field_get`/`rt_struct_field_set`/
@@ -5636,11 +5636,11 @@ fn compile_dispatches_sexpr_accessors_and_agrees_with_the_interpreter() {
 fn compile_dispatches_a_trait_object_call_through_its_vtable() {
     let v = run_with_compiler_and_prelude(
         r#"
-        (deftrait Drawable () (defmethod draw (self) int))
+        (deftrait Drawable () (defun draw (self) int))
         (defstruct circle (r int))
         (defstruct square (side int))
-        (impl Drawable circle (defmethod draw (self) int 1))
-        (impl Drawable square (defmethod draw (self) int 2))
+        (impl Drawable circle (defun draw (self) int 1))
+        (impl Drawable square (defun draw (self) int 2))
         (defun render ((d :dyn Drawable)) int (draw d))
         (defun both () int (+ (* 10 (render (make-instance 'circle :r 3))) (render (make-instance 'square :side 4))))
         (compile both)
@@ -5659,12 +5659,12 @@ fn compile_indexes_the_right_vtable_slot_for_each_method() {
     let v = run_with_compiler_and_prelude(
         r#"
         (deftrait Shape ()
-          (defmethod draw (self) int)
-          (defmethod sides (self) int))
+          (defun draw (self) int)
+          (defun sides (self) int))
         (defstruct tri (n int))
         (impl Shape tri
-          (defmethod draw (self) int 7)
-          (defmethod sides (self) int 3))
+          (defun draw (self) int 7)
+          (defun sides (self) int 3))
         (defun outline ((s :dyn Shape)) int (sides s))
         (defun paint ((s :dyn Shape)) int (draw s))
         (defun both () int (+ (* 10 (paint (make-instance 'tri :n 1))) (outline (make-instance 'tri :n 1))))
@@ -5684,17 +5684,17 @@ fn compile_indexes_inherited_vtable_slots_before_the_subtraits_own() {
     let v = run_with_compiler_and_prelude(
         r#"
         (deftrait Base ()
-          (defmethod base-a (self) int)
-          (defmethod base-b (self) int))
+          (defun base-a (self) int)
+          (defun base-b (self) int))
         (shadow Sub)
         (deftrait Sub (Base)
-          (defmethod sub-c (self) int))
+          (defun sub-c (self) int))
         (defstruct tri (n int))
         (impl Base tri
-          (defmethod base-a (self) int 1)
-          (defmethod base-b (self) int 2))
+          (defun base-a (self) int 1)
+          (defun base-b (self) int 2))
         (impl Sub tri
-          (defmethod sub-c (self) int 3))
+          (defun sub-c (self) int 3))
         (defun pa ((s :dyn Sub)) int (base-a s))
         (defun pb ((s :dyn Sub)) int (base-b s))
         (defun pc ((s :dyn Sub)) int (sub-c s))
@@ -5717,17 +5717,17 @@ fn compile_indexes_inherited_vtable_slots_before_the_subtraits_own() {
 fn compile_upcasts_to_a_non_first_supertrait_through_the_conversion_table() {
     let v = run_with_compiler_and_prelude(
         r#"
-        (deftrait B () (defmethod b-tag (self) int))
-        (deftrait C () (defmethod c-tag (self) int))
-        (deftrait D (B C) (defmethod d-tag (self) int))
+        (deftrait B () (defun b-tag (self) int))
+        (deftrait C () (defun c-tag (self) int))
+        (deftrait D (B C) (defun d-tag (self) int))
         (defstruct cell (n int))
         (defstruct pair (n int))
-        (impl B cell (defmethod b-tag (self) int 1))
-        (impl C cell (defmethod c-tag (self) int 2))
-        (impl D cell (defmethod d-tag (self) int 3))
-        (impl B pair (defmethod b-tag (self) int 4))
-        (impl C pair (defmethod c-tag (self) int 5))
-        (impl D pair (defmethod d-tag (self) int 6))
+        (impl B cell (defun b-tag (self) int 1))
+        (impl C cell (defun c-tag (self) int 2))
+        (impl D cell (defun d-tag (self) int 3))
+        (impl B pair (defun b-tag (self) int 4))
+        (impl C pair (defun c-tag (self) int 5))
+        (impl D pair (defun d-tag (self) int 6))
         (defun only-c ((c :dyn C)) int (c-tag c))
         (defun via ((d :dyn D)) int (only-c d))
         (defun both () int (+ (* 10 (via (make-instance 'cell :n 0))) (via (make-instance 'pair :n 0))))
@@ -5746,13 +5746,13 @@ fn compile_upcasts_to_a_non_first_supertrait_through_the_conversion_table() {
 fn compile_upcasts_a_trait_object_boxed_by_interpreted_code() {
     let v = run_with_compiler_and_prelude(
         r#"
-        (deftrait B () (defmethod b-tag (self) int))
-        (deftrait C () (defmethod c-tag (self) int))
-        (deftrait D (B C) (defmethod d-tag (self) int))
+        (deftrait B () (defun b-tag (self) int))
+        (deftrait C () (defun c-tag (self) int))
+        (deftrait D (B C) (defun d-tag (self) int))
         (defstruct cell (n int))
-        (impl B cell (defmethod b-tag (self) int 1))
-        (impl C cell (defmethod c-tag (self) int 2))
-        (impl D cell (defmethod d-tag (self) int 3))
+        (impl B cell (defun b-tag (self) int 1))
+        (impl C cell (defun c-tag (self) int 2))
+        (impl D cell (defun d-tag (self) int 3))
         (defun only-c ((c :dyn C)) int (c-tag c))
         (defun via ((d :dyn D)) int (only-c d))
         (compile via)
@@ -5769,9 +5769,9 @@ fn compile_upcasts_a_trait_object_boxed_by_interpreted_code() {
 fn compile_passes_arguments_through_a_trait_object_call() {
     let v = run_with_compiler_and_prelude(
         r#"
-        (deftrait Scaler () (defmethod scale (self (k int)) int))
+        (deftrait Scaler () (defun scale (self (k int)) int))
         (defstruct fixed (n int))
-        (impl Scaler fixed (defmethod scale (self (k int)) int (* self::n k)))
+        (impl Scaler fixed (defun scale (self (k int)) int (* self::n k)))
         (defun apply-scale ((s :dyn Scaler) (k int)) int (scale s k))
         (defun rec () int (apply-scale (make-instance 'fixed :n 6) 7))
         (compile rec)
@@ -5787,11 +5787,11 @@ fn compile_passes_arguments_through_a_trait_object_call() {
 #[test]
 fn compile_and_interpret_agree_on_a_trait_object_match() {
     let src = r#"
-        (deftrait Drawable () (defmethod draw (self) int))
+        (deftrait Drawable () (defun draw (self) int))
         (defstruct circle (r int))
         (defstruct square (side int))
-        (impl Drawable circle (defmethod draw (self) int 1))
-        (impl Drawable square (defmethod draw (self) int 2))
+        (impl Drawable circle (defun draw (self) int 1))
+        (impl Drawable square (defun draw (self) int 2))
         (defun area ((d :dyn Drawable)) int
           (match d
             ((circle :r) (* 100 r))
@@ -5861,11 +5861,11 @@ fn a_macro_expander_can_be_compiled() {
 fn compile_dispatches_when_only_the_dispatching_function_is_compiled() {
     let v = run_with_compiler_and_prelude(
         r#"
-        (deftrait Drawable () (defmethod draw (self) int))
+        (deftrait Drawable () (defun draw (self) int))
         (defstruct circle (r int))
         (defstruct square (side int))
-        (impl Drawable circle (defmethod draw (self) int 1))
-        (impl Drawable square (defmethod draw (self) int 2))
+        (impl Drawable circle (defun draw (self) int 1))
+        (impl Drawable square (defun draw (self) int 2))
         (defun render ((d :dyn Drawable)) int (draw d))
         (compile render)
         (+ (* 10 (render (make-instance 'circle :r 3))) (render (make-instance 'square :side 4)))
@@ -5882,13 +5882,13 @@ fn compile_dispatches_when_only_the_dispatching_function_is_compiled() {
 fn compile_dispatches_to_an_impl_added_after_the_call_site_was_compiled() {
     let v = run_with_compiler_and_prelude(
         r#"
-        (deftrait Drawable () (defmethod draw (self) int))
+        (deftrait Drawable () (defun draw (self) int))
         (defstruct circle (r int))
-        (impl Drawable circle (defmethod draw (self) int 1))
+        (impl Drawable circle (defun draw (self) int 1))
         (defun render ((d :dyn Drawable)) int (draw d))
         (compile render)
         (defstruct square (side int))
-        (impl Drawable square (defmethod draw (self) int 2))
+        (impl Drawable square (defun draw (self) int 2))
         (+ (* 10 (render (make-instance 'circle :r 3))) (render (make-instance 'square :side 4)))
         "#,
     )
@@ -5975,8 +5975,8 @@ fn compile_dispatches_message_on_a_dyn_error() {
         r#"(use std::num::ParseIntError) 
         (defstruct app-err (why string))
         (impl Error app-err
-          (defmethod message (self) string self::why)
-          (defmethod source (self) Option<:dyn Error> (Option::None)))
+          (defun message (self) string self::why)
+          (defun source (self) Option<:dyn Error> (Option::None)))
         (defun describe ((e :dyn Error)) string (message e))
         (defun both () string
           (append (describe (make-instance 'app-err :why "mine"))
@@ -6102,7 +6102,7 @@ fn a_module_type_named_vector_keeps_its_own_methods_when_compiled() {
         (module m
           (shadow Vector)
           (pub defstruct Vector (pub a int))
-          (impl Vector (pub defmethod len (self) int (* 100 self::a)))
+          (impl Vector (pub defun len (self) int (* 100 self::a)))
           (pub defun call-len ((v Vector)) int (len v)))
         (compile m::call-len)
         (m::call-len (make-instance 'm::Vector :a 3))
@@ -6121,7 +6121,7 @@ fn a_module_type_named_hashtable_keeps_its_own_methods_when_compiled() {
         (module m
           (shadow HashTable)
           (pub defstruct HashTable (pub a int) (pub b int))
-          (impl HashTable (pub defmethod count (self) int (+ self::a self::b)))
+          (impl HashTable (pub defun count (self) int (+ self::a self::b)))
           (pub defun call-count ((h HashTable)) int (count h)))
         (compile m::call-count)
         (m::call-count (make-instance 'm::HashTable :a 20 :b 22))
@@ -6931,7 +6931,7 @@ fn a_compiled_int_to_char_raises_on_a_bad_code_point() {
 
 // ---- a `HashTable` with a user-defined key, compiled ------------------------
 
-/// `get`/`set`/`remove` are prelude `defmethod`s now (cl-parity-plan.md Phase
+/// `get`/`set`/`remove` are prelude methods now (cl-parity-plan.md Phase
 /// 6a's remainder), so a compiled call to one is a call to a monomorphized
 /// prelude body that calls `sxhash` and `equals` and then the bucket
 /// primitives. That is three layers of new call graph, and this checks it
@@ -6941,10 +6941,10 @@ fn compile_and_interpret_agree_on_a_hashtable_with_a_user_key() {
     let prog = r#"(use std::hash::*sxhash-mask*) 
         (defstruct pt (x int) (y int))
         (impl Equal pt
-          (defmethod equal (self (other Self)) bool
+          (defun equal (self (other Self)) bool
             (if (= self::x other::x) (= self::y other::y) false)))
         (impl Hash pt
-          (defmethod sxhash (self) int (logand (+ (* 31 self::x) self::y) *sxhash-mask*)))
+          (defun sxhash (self) int (logand (+ (* 31 self::x) self::y) *sxhash-mask*)))
         (defun probe ((a int) (b int)) int
           (let ((h (the HashTable<pt,int> (HashTable::new :test 'equal))))
             (progn

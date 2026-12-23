@@ -52,7 +52,7 @@ fn map_applies_a_same_type_function_elementwise() {
 #[test]
 fn map_can_change_the_element_type() {
     // `int -> bool`: exercises the second type parameter `U` being distinct
-    // from the receiver's `T`, the reason these are `defun`s not `defmethod`s.
+    // from the receiver's `T`, the reason these are functions, not methods.
     let src = format!(
         "{V123}
          (let ((out (map (iter v) (lambda ((x int)) bool (> x 1)))))

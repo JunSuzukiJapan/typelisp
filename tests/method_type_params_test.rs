@@ -13,20 +13,20 @@ use common::{check_err, eval_string, eval_string_compiled};
 const DEFS: &str = r##"
 (defstruct Box<T> (v T))
 (impl<T> Box<T>
-  (defmethod fmap<U> (self (f (fn (T) U))) Box<U>
+  (defun fmap<U> (self (f (fn (T) U))) Box<U>
     (make-instance 'Box :v (f self::v)))
-  (defmethod zip-with<U,R> (self (other Box<U>) (f (fn (T U) R))) Box<R>
+  (defun zip-with<U,R> (self (other Box<U>) (f (fn (T U) R))) Box<R>
     (make-instance 'Box :v (f self::v other::v)))
-  (defmethod pair<U> ((a T) (b U)) Box<cons-cell<T,U>>
+  (defun pair<U> ((a T) (b U)) Box<cons-cell<T,U>>
     (make-instance 'Box :v (cons a b))))
 (defstruct Meter (m f64))
 (impl Meter
-  (defmethod scale<N> (self (k N) (conv (fn (N) f64))) Meter
+  (defun scale<N> (self (k N) (conv (fn (N) f64))) Meter
     (make-instance 'Meter :m (* self::m (conv k)))))
 (impl<T> Box<T>
-  (defmethod twice<U> (self (f (fn (T) U)) (g (fn (U) U))) Box<U>
+  (defun twice<U> (self (f (fn (T) U)) (g (fn (U) U))) Box<U>
     (fmap (fmap self f) g))
-  (defmethod same<U> (self (a U) (b U)) bool (:where (Equal U))
+  (defun same<U> (self (a U) (b U)) bool (:where (Equal U))
     (equal a b)))
 (defun apply-it ((g (fn (Box<int> (fn (int) bool)) Box<bool>))) bool
   (v (g (make-instance 'Box :v 5) (lambda ((x int)) bool (> x 2)))))
@@ -106,7 +106,7 @@ fn as_a_function_value() {
 #[test]
 fn a_parameter_nothing_decides_is_an_error() {
     let msg = check_err(&format!(
-        "{}\n(impl<T> Box<T> (defmethod make<U> (self) Option<U> (Option::None)))\n(defun f () () (make (make-instance 'Box :v 1)) ())",
+        "{}\n(impl<T> Box<T> (defun make<U> (self) Option<U> (Option::None)))\n(defun f () () (make (make-instance 'Box :v 1)) ())",
         DEFS
     ));
     assert!(msg.contains("cannot infer type parameter `U`"), "{}", msg);
@@ -114,12 +114,12 @@ fn a_parameter_nothing_decides_is_an_error() {
 
 #[test]
 fn an_own_parameter_may_not_reuse_the_impls_name() {
-    let msg = check_err("(defstruct Box<T> (v T))\n(impl<T> Box<T> (defmethod bad<T> (self (x T)) T x))");
+    let msg = check_err("(defstruct Box<T> (v T))\n(impl<T> Box<T> (defun bad<T> (self (x T)) T x))");
     assert!(msg.contains("type parameter `T` is declared twice"), "{}", msg);
     // The type's own declaration names nothing here: the `impl` spells its
     // parameter `A`, and the method's `T` is a different one.
     let src = format!(
-        "{}\n(impl<A> Box<A> (defmethod same-v<T> (self (x T)) T x))\n(format false \"~a\" (same-v (make-instance 'Box :v 0) \"t\"))",
+        "{}\n(impl<A> Box<A> (defun same-v<T> (self (x T)) T x))\n(format false \"~a\" (same-v (make-instance 'Box :v 0) \"t\"))",
         DEFS
     );
     assert_eq!(eval_string(&src), "t");
@@ -127,7 +127,7 @@ fn an_own_parameter_may_not_reuse_the_impls_name() {
 
 #[test]
 fn an_own_parameter_may_not_be_declared_twice() {
-    let msg = check_err("(defstruct Box<T> (v T))\n(impl<T> Box<T> (defmethod bad<U,U> (self (x U)) U x))");
+    let msg = check_err("(defstruct Box<T> (v T))\n(impl<T> Box<T> (defun bad<U,U> (self (x U)) U x))");
     assert!(msg.contains("type parameter `U` is declared twice"), "{}", msg);
 }
 
@@ -135,14 +135,14 @@ fn an_own_parameter_may_not_be_declared_twice() {
 /// nothing to bind it with.
 #[test]
 fn a_partly_generic_receiver_is_refused() {
-    let msg = check_err("(defstruct Pair<A,B> (a A) (b B))\n(impl<T> Pair<T,int> (defmethod bad<U> (self (x U)) U x))");
+    let msg = check_err("(defstruct Pair<A,B> (a A) (b B))\n(impl<T> Pair<T,int> (defun bad<U> (self (x U)) U x))");
     assert!(msg.contains("names every type parameter of `Pair` as a distinct variable"), "{}", msg);
 }
 
 /// A name the header does not declare is still unknown.
 #[test]
 fn an_undeclared_type_variable_is_still_unknown() {
-    let msg = check_err("(defstruct Box<T> (v T))\n(impl<T> Box<T> (defmethod bad<U> (self (x W)) U x))");
+    let msg = check_err("(defstruct Box<T> (v T))\n(impl<T> Box<T> (defun bad<U> (self (x W)) U x))");
     assert!(msg.contains("unknown type `W`"), "{}", msg);
 }
 
@@ -151,20 +151,20 @@ fn an_undeclared_type_variable_is_still_unknown() {
 #[test]
 fn an_impl_method_cannot_add_type_parameters() {
     let msg = check_err(
-        "(deftrait Show () (defmethod show (self) string))\n(defstruct P (x int))\n(impl Show P (defmethod show<U> (self) string \"p\"))",
+        "(deftrait Show () (defun show (self) string))\n(defstruct P (x int))\n(impl Show P (defun show<U> (self) string \"p\"))",
     );
     assert!(msg.contains("method `show` declares 1 type parameter(s) of its own, and the trait declares 0"), "{}", msg);
 }
 
 const TRAIT_DEFS: &str = r##"
 (deftrait Pick ()
-  (defmethod pick<U> (self (a U) (b U)) U (:where (Ord U)))
-  (defmethod pick3<U> (self (a U) (b U) (c U)) U (:where (Ord U)) (pick self (pick self a b) c))
-  (defmethod map-it<U> (self (f (fn (int) U))) U))
+  (defun pick<U> (self (a U) (b U)) U (:where (Ord U)))
+  (defun pick3<U> (self (a U) (b U) (c U)) U (:where (Ord U)) (pick self (pick self a b) c))
+  (defun map-it<U> (self (f (fn (int) U))) U))
 (defstruct Big (n int))
 (impl Pick Big
-  (defmethod pick<W> (self (a W) (b W)) W (if (< a b) b a))
-  (defmethod map-it<W> (self (f (fn (int) W))) W (f self::n)))
+  (defun pick<W> (self (a W) (b W)) W (if (< a b) b a))
+  (defun map-it<W> (self (f (fn (int) W))) W (f self::n)))
 (defun via<T> ((x T)) string (:where (Pick T)) (format false "~a ~a" (pick x 3 9) (map-it x (lambda ((n int)) bool (> n 0)))))
 "##;
 
@@ -187,8 +187,8 @@ fn a_trait_method_with_bounded_type_parameters_of_its_own() {
 fn the_bounds_on_a_trait_methods_own_parameters_are_the_traits() {
     let msg = check_err(&format!("{}\n(defstruct NoOrd (v int))\n(pick (make-instance 'Big :n 0) (make-instance 'NoOrd :v 1) (make-instance 'NoOrd :v 2))", TRAIT_DEFS));
     assert!(msg.contains("type `NoOrd` does not implement trait `std::cmp::Ord`"), "{}", msg);
-    let msg = check_err("(deftrait P2 () (defmethod pick<U> (self (a U) (b U)) U))\n(defstruct B2 (n int))\n(impl P2 B2 (defmethod pick<U> (self (a U) (b U)) U (:where (Ord U)) a))");
+    let msg = check_err("(deftrait P2 () (defun pick<U> (self (a U) (b U)) U))\n(defstruct B2 (n int))\n(impl P2 B2 (defun pick<U> (self (a U) (b U)) U (:where (Ord U)) a))");
     assert!(msg.contains("bounds its own type parameter `U`; the bounds on it are the ones"), "{}", msg);
-    let msg = check_err("(deftrait P3 () (defmethod m (self (a int)) int (:where (Ord Self))))");
+    let msg = check_err("(deftrait P3 () (defun m (self (a int)) int (:where (Ord Self))))");
     assert!(msg.contains("bounds `Self`, which is not a type parameter of the method's own"), "{}", msg);
 }

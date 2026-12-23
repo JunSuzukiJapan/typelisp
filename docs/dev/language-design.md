@@ -220,27 +220,28 @@
 
 ---
 
-## 5. メソッド（impl / defmethod）
+## 5. メソッド（impl の中の defun）
 
-メソッドは `defmethod` で書く。`impl` の中に書くか、`impl` の外に書く（2026-11-07 決定、
-[defmethod-revival-plan.md](defmethod-revival-plan.md)）。2026-10-10 のコンストラクタ再設計
-（[constructors-redesign.md](constructors-redesign.md)）で一度 `defmethod` を廃止したが、それは
-イニシャライザの変更を広げすぎた解釈だったので戻した。
+メソッドは `impl` の中に `defun` で書く（2026-12-23 決定）。`defmethod` は無い。`impl` の中では
+`defun` と `defmethod` の区別が何も表しておらず（インスタンスメソッドか静的メソッドかは `self` の
+有無で決まる）、`impl` の外の `defmethod`（2026-11-07〜）はリポジトリの中で 1 度も使われて
+いなかったので、キーワードを 1 つにした。`defmethod` と書くと、`impl` とトレイトでの書き方を案内する
+エラーになる（`typeck::impl_block::no_defmethod`）。
 
+- **`impl` の外の `defun` は常に関数**で、名前はモジュールに属する。第 1 引数の型でメソッドになることは
+  ない。メソッドにすると、別々のモジュールの同名の関数がぶつかり、引数に期待する型も伝わらなくなる。
+- 同じ名前を型ごとに書くのも、標準ライブラリの型にメソッドを足すのも、トレイトの `impl` で書く。
+  全ての型の既定はブランケット `impl`（`(impl<T> Trait T ...)`）で、型自身の `impl` が優先される。
+- チェッカーが出す内部のフォームのタグは `defmethod` のまま（`(defmethod PATH SYM INSTANCE ...)`）。
 - **固有 impl**: `(impl Type 項目...)`。Rust の `impl Point { ... }` に当たる。項目は
-  `(pub? defmethod name (params...) Ret body...)`。`defmethod` の無い `(name ...)` は断る。
+  `(pub? defun name (params...) Ret body...)`。`defun` の無い `(name ...)` は断る。
   - 引数の先頭が `self` の項目は**インスタンスメソッド**で、`(name obj args...)` と呼ぶ。
     `self` には型を書かない（型は `Self`。`(self Type)` と書くと断る——2026-10-31 決定）。
   - `self` の無い項目は**静的メソッド**で、`(Type::name args...)` と呼ぶ。値を作る静的メソッドが
     その型のコンストラクタになる（名前は自由で `new` を勧める）。自動で作られる `Name::new` は無い。
-  - 公開は項目ごと（`(pub defmethod name ...)`）。1 つの型に `impl` をいくつ書いてもよく、
+  - 公開は項目ごと（`(pub defun name ...)`）。1 つの型に `impl` をいくつ書いてもよく、
     具体型ごとに別の `impl` も書ける（`(impl Box<i32> ...)`）。
   - 固有 `impl` は型を定義した側だけが書ける（標準ライブラリの型には書けない）。
-- **impl の外の defmethod**: `(defmethod name ((x Type) params...) Ret body...)`。第 1 引数の型の
-  メソッドになる。`impl` の中のものとの違いは第 1 引数に `self` を取れないことだけで、**どの型に
-  でも付けられる**（標準ライブラリの型・別のモジュールの型も）。メソッドは第 1 引数の型だけから
-  探すので、同じ名前を第 1 引数の型ごとに定義できる。`pub` の無いものは定義したモジュールの中
-  だけで見える（`AssocFn::home` が定義したモジュールを持つ。`impl` のメソッドは型のモジュール）。
 - **構造体の値は `make-instance` で作る**（`(make-instance 'point :x 1 :y 2)`、CLOS と同じ綴り）。
   型名は検査時に決まる。
 - **ディスパッチは既定で静的**（受け手の静的型で一意に解決する）。trait 機構（§5.1）もこの単一の
@@ -253,9 +254,9 @@
 静的メソッド解決をそのまま使う設計で、trait 専用のディスパッチ機構は作らない。構文は
 [syntax.md](../ja/reference/syntax.md) §3.9。
 
-- **trait 定義**: `(deftrait Name (Super...) (:type Assoc)... (defmethod method (self params...) Ret [body...])...)`。
+- **trait 定義**: `(deftrait Name (Super...) (:type Assoc)... (defun method (self params...) Ret [body...])...)`。
   `Self` と関連型名はシグネチャの中で型変数として使える。
-- **trait 実装**: `(impl Trait TargetType (:type Assoc Concrete)... (defmethod ...)...)`。各メソッドは
+- **trait 実装**: `(impl Trait TargetType (:type Assoc Concrete)... (defun ...)...)`。各メソッドは
   `TargetType` の普通のメソッドとして登録され（trait 用の別表は持たない）、`TargetType` が
   `Trait` を実装していることが記録される。trait の `impl` のメソッドは常に公開される。
 - **スーパトレイト**（2026-08-01）: 名前の直後の**必須**リスト。Rust の `trait Ord: Eq` は
@@ -305,9 +306,9 @@
 まで空白込みで読む（閉じなければ巻き戻すので `(< a b)` などに影響しない）。
 
 ```lisp
-(deftrait Drawable () (defmethod draw (self) string))
+(deftrait Drawable () (defun draw (self) string))
 (defstruct circle (r i32))
-(impl Drawable circle (defmethod draw (self) string "circle"))
+(impl Drawable circle (defun draw (self) string "circle"))
 
 (defun render ((d :dyn Drawable)) string (draw d))         ; 引数位置
 (render (make-instance 'circle :r 3))                       ; 暗黙に箱詰めされる

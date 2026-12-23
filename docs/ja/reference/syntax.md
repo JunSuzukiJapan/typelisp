@@ -205,12 +205,12 @@ typelisp は静的型付きの Lisp。文法は S 式。組み込み関数・メ
     ```lisp
     (defstruct box (w i32) (h i32))
     (impl box
-      (defmethod grow (self &key (dw i32 0) (dh i32 0)) i32 ...))
+      (defun grow (self &key (dw i32 0) (dh i32 0)) i32 ...))
     (grow (make-instance 'box :w 1 :h 2) :dh 10)
 
     (defstruct point (x i32) (y i32))
     (impl point
-      (defmethod origin (&key (x i32 0) (y i32 0)) point (make-instance 'point :x x :y y)))   ; 静的メソッド
+      (defun origin (&key (x i32 0) (y i32 0)) point (make-instance 'point :x x :y y)))   ; 静的メソッド
     (point::origin :y 7)
     ```
 
@@ -586,28 +586,25 @@ C と同じ配置の構造体を宣言する。トップレベルの `unsafe` �
 
 ```lisp
 (impl Type
-  (defmethod name ((arg Type2) ...) RetType body...)         ; 静的メソッド: (Type::name args...)
-  (defmethod name (self (arg Type2) ...) RetType body...)    ; インスタンスメソッド: (name obj args...)
-  (pub defmethod name ...))                                  ; 型を定義したモジュールの外にも公開する
+  (defun name ((arg Type2) ...) RetType body...)         ; 静的メソッド: (Type::name args...)
+  (defun name (self (arg Type2) ...) RetType body...)    ; インスタンスメソッド: (name obj args...)
+  (pub defun name ...))                                  ; 型を定義したモジュールの外にも公開する
 
 ; ジェネリックな型
 (impl<T> Type<T> (:where (Trait T)...) item...)
-
-; impl の外: 第 1 引数の型のメソッド
-(defmethod name ((x Type) (arg Type2) ...) RetType body...)
 ```
 
 `defstruct`（3.6）・`defenum`（3.7）で定義した型にメソッドを持たせる。Rust の固有 impl
 （`impl Point { ... }`）に当たる。
 
-- 項目は `(defmethod 名前 (引数...) 戻り値の型 本体...)` で、トレイトの `impl`（3.9）の項目と同じ。
-  `defmethod` を付けない `(名前 (引数...) ...)` の形はエラーになる。
+- 項目は `(defun 名前 (引数...) 戻り値の型 本体...)` で、トレイトの `impl`（3.9）の項目と同じ。
+  `defun` を付けない `(名前 (引数...) ...)` の形はエラーになる。
 - 引数の先頭が `self` の項目は**インスタンスメソッド**で、`(name obj args...)` の形で呼ぶ。
   `self` には型を書かない（型は対象の型 `Self` になる。`(self Type)` とは書けない）。`self` より
   後の引数には型を書く。
 - `self` の無い項目は**静的メソッド**で、`(Type::name args...)` の形で呼ぶ。値を作る静的
   メソッドがその型のコンストラクタになる。名前は自由で、`new` を勧める。
-- **公開は項目ごと**。`(pub defmethod name ...)` と書いた項目だけが、型を定義したモジュールの外から
+- **公開は項目ごと**。`(pub defun name ...)` と書いた項目だけが、型を定義したモジュールの外から
   使える。付けなければそのモジュールの中だけで使える。
 - 1 つの型に `impl` をいくつ書いてもよい。
 - 呼び出し側は `obj` の静的型からメソッドを解決する（単一・静的ディスパッチ）。メソッドは
@@ -615,8 +612,8 @@ C と同じ配置の構造体を宣言する。トップレベルの `unsafe` �
 - **docstring** は `defun` と同じ位置・同じ規則で置ける（本体の先頭、後ろに本体フォームが続く
   場合のみ）。`(documentation Type::name)` で取り出す。トレイトの `impl` のメソッドも同じ。
 - 書けるのは自分のプログラムの型だけ。`Vector`・`Option`・`int` のような標準ライブラリの型には
-  書けない（`... is a standard library type` のエラー）。標準の型にメソッドを足すには、下の
-  `impl` の外の `defmethod` を使うか、トレイトを定義してその型に `impl` する。
+  書けない（`... is a standard library type` のエラー）。標準の型にメソッドを足すには、
+  トレイトを定義してその型に `impl` する（下記）。
 - `(impl X ...)` の `X` の次が項目（リスト）か `:where` か何も無ければこの固有 impl、
   名前ならトレイトの `impl`（`(impl Trait Type ...)`、3.9）。
 
@@ -624,11 +621,11 @@ C と同じ配置の構造体を宣言する。トップレベルの `unsafe` �
 (defstruct Point (pub x f64) (pub y f64))
 
 (impl Point
-  (pub defmethod new ((x f64) (y f64)) Point
+  (pub defun new ((x f64) (y f64)) Point
     (make-instance 'Point :x x :y y))
-  (pub defmethod origin () Point
+  (pub defun origin () Point
     (make-instance 'Point :x 0.0 :y 0.0))
-  (pub defmethod area (self) f64
+  (pub defun area (self) f64
     (* self::x self::y)))
 
 (Point::new 1.0 2.0)          ; 静的メソッド
@@ -642,7 +639,7 @@ C と同じ配置の構造体を宣言する。トップレベルの `unsafe` �
 (defstruct Box<T> (v T))
 
 (impl<T> Box<T>
-  (defmethod fmap<U> (self (f (fn (T) U))) Box<U>
+  (defun fmap<U> (self (f (fn (T) U))) Box<U>
     (make-instance 'Box :v (f self::v))))
 
 (fmap (make-instance 'Box :v 3) (lambda ((x int)) string (format false "~a" x)))   ; Box<string>
@@ -660,11 +657,11 @@ C と同じ配置の構造体を宣言する。トップレベルの `unsafe` �
 (defstruct Box<T> (v T))
 
 (impl Box<int>
-  (defmethod twice (self) int (* 2 self::v))
-  (defmethod make () Box<int> (make-instance 'Box :v 7)))
+  (defun twice (self) int (* 2 self::v))
+  (defun make () Box<int> (make-instance 'Box :v 7)))
 (impl Box<string>
-  (defmethod twice (self) string (format false "~a~a" self::v self::v))
-  (defmethod make () Box<string> (make-instance 'Box :v "s")))
+  (defun twice (self) string (format false "~a~a" self::v self::v))
+  (defun make () Box<string> (make-instance 'Box :v "s")))
 
 (twice (make-instance 'Box :v 4))      ; => 8
 (twice (make-instance 'Box :v "ab"))   ; => "abab"
@@ -681,63 +678,26 @@ C と同じ配置の構造体を宣言する。トップレベルの `unsafe` �
 - `documentation`・`compile`・`trace` などでメソッドを名指すときは、`Box<int>::twice` のように
   具体型を書く。そのメソッドを持つ具体型が 1 つだけなら `Box::twice` でもよい。
 
-#### impl の外の defmethod
+#### 同じ名前のメソッドを複数の型に書く
 
 ```lisp
-(defmethod some-method ((x int) (y int)) int
-  (+ x y))
-(defmethod some-method ((x f64) (y f64)) f64
-  (* x y))
+(deftrait Describe ()
+  (defun describe (self) string))
+(impl Describe int
+  (defun describe (self) string "an int"))
+(impl<T> Describe T
+  (defun describe (self) string "something"))
 
-(some-method 2 3)       ; => 5    int のメソッド
-(some-method 2.0 3.0)   ; => 6.0  f64 のメソッド
+(describe 1)     ; => "an int"
+(describe "s")   ; => "something"
 ```
 
-`impl` の外に書いた `defmethod` は、**第 1 引数の型のメソッド**になる。メソッドは第 1 引数の型
-だけから探すので、同じ名前のメソッドを第 1 引数の型ごとに定義できる。
-
-- `impl` の中の `defmethod` との違いは、第 1 引数に `self` を取れないことだけ。第 1 引数は
-  `(名前 型)` と書き、その型がメソッドの持ち主になる。`self` を書くとエラーになる。
-- **どの型にでも書ける**。`int`・`Vector` のような標準ライブラリの型や、別のモジュールで
-  定義した型にもメソッドを足せる（固有 `impl` は型を定義した側しか書けない）。
-- 公開は `impl` の中と同じく `(pub defmethod ...)`。付けなければ、定義したモジュールの中だけで
-  使える。
-- ジェネリックな型の受け手は、型パラメータをメソッドの名前で宣言して書く（`second-elem<T>` と
-  `((v Vector<T>))`）。受け手に書いただけの名前は型パラメータにならない。
-
-```lisp
-(defmethod second-elem<T> ((v Vector<T>)) T
-  (get v 1))
-
-(second-elem #(10 20 30))   ; => 20
-```
-
-第 1 引数の型が、メソッドの名前で宣言した型パラメータそのもののときは、**全ての型のメソッド**になる。
-どの型の値を第 1 引数にしても呼べる。
-
-```lisp
-(defmethod pair-up<T, U> ((t T) (u U)) (T U)
-  `(,t ,u))
-(defmethod pair-up ((x int) (y int)) (int int)
-  `(,(* 10 x) ,(* 10 y)))
-
-(pair-up "a" 1)   ; => ("a" 1)    全ての型のメソッド
-(pair-up 1 2)     ; => (10 20)    int のメソッド
-
-(defun twice<T> ((x T)) (T T) (pair-up x x))
-(twice 4)         ; => (40 40)    int のメソッド
-(twice "s")       ; => ("s" "s")  全ての型のメソッド
-```
-
-- 第 1 引数の型が同じ名前のメソッドを持っていれば、そちらが優先される。両方を定義しても衝突しない。
-  定義する順番も問わない。
-- ジェネリックな関数の中で第 1 引数の型が型パラメータのときは、関数を呼んだ型で決まる。上の `twice` は
-  `int` で呼ぶと `int` のメソッドを呼ぶ。型パラメータの `:where` の境界のトレイトが同じ名前のメソッドを
-  持っていれば、そのトレイトのメソッドが優先される。
-- そのとき、型自身のメソッドは、その呼び出しの型で、全ての型のメソッドと同じ引数と戻り値の型を取らなければ
-  ならない。違えばその型で呼んだところでエラーになる。どちらかが `&optional` か `&key` の引数を持つ場合もエラーになる。
-- 公開は同じく `(pub defmethod ...)`。型自身のメソッドが関数を書いたモジュールから見えなければ、全ての型の
-  メソッドが呼ばれる。
+- 同じ名前のメソッドを型ごとに書くには、トレイト（3.9）を定義して、型ごとに `impl` する。
+  `int`・`Vector` のような標準ライブラリの型にも書ける。
+- `(impl<T> Describe T ...)` は、自分の `impl` を持たない型すべてに効く（3.9 のブランケット実装）。
+  書く順番は問わない。
+- `defmethod` は無く、書くとエラーになる。`impl` の外の `defun` は、第 1 引数の型によらず、
+  そのモジュールの関数になる。
 
 ### 3.6 defstruct — 構造体（ユーザ定義型）
 
@@ -767,7 +727,7 @@ C と同じ配置の構造体を宣言する。トップレベルの `unsafe` �
   名前は、`defun` の引数型でも `the` でも同じく `unknown type` のエラーになる。したがって互いを
   参照し合う 2 つの型は書けない。
 - **型変数は宣言部に書いたものだけ**。`defun`/`defstruct`/`defenum`/`deftype` は名前の `<T>`、
-  `impl` は `impl<T>`、`impl` の中と外の `defmethod` は各メソッドの名前の `<U>`、`deftrait` は
+  `impl` は `impl<T>`、`impl` のメソッドは各メソッドの名前の `<U>`、`deftrait` は
   `Self` と `(:type Item)` の関連型と、各メソッドの名前の `<U>`。それ以外の
   場所——引数・戻り値・本体の `the`/`lambda`——に初めて現れる名前は型変数にはならず、
   `unknown type` になる。
@@ -906,21 +866,21 @@ CL の `deftype` を、静的型付けの言語で意味の通る範囲に絞っ
 ```lisp
 (deftrait TraitName (SuperTrait...)      ; 継承リストは必須。無ければ ()
   (:type AssocName)                       ; 関連型（複数可、省略可）
-  (defmethod method-name (self params...) RetType)           ; 本体なし＝実装必須
-  (defmethod method-name (self params...) RetType body...))  ; 本体あり＝デフォルト実装
+  (defun method-name (self params...) RetType)           ; 本体なし＝実装必須
+  (defun method-name (self params...) RetType body...))  ; 本体あり＝デフォルト実装
 
 (impl TraitName TargetType
   (:where (Trait A)...)                   ; impl 全体に効く境界（省略可）
   (:type AssocName ConcreteType)          ; 関連型を具体化
-  (defmethod method-name (self params...) RetType body...))
+  (defun method-name (self params...) RetType body...))
 ```
 
 `impl` によって各メソッドは `TargetType` のメソッドとして登録され、固有 `impl`（3.5）のメソッドと
 同じように呼べる。トレイトの `impl` のメソッドは `pub` を書かなくても常に公開される。トレイトは
 ジェネリック関数の `:where` 節でトレイト境界として参照する（[3.1 defun](#31-defun--関数定義) 参照）。
 トレイト名には `m::Trait` のような `::` パスも書ける。
-`deftrait` のメソッドの宣言も、トレイトの `impl` のメソッドも、固有 `impl` と同じく `defmethod` で書く
-（`defmethod` の無い `(method-name (self ...) ...)` はエラー）。
+`deftrait` のメソッドの宣言も、トレイトの `impl` のメソッドも、固有 `impl` と同じく `defun` で書く
+（`defun` の無い `(method-name (self ...) ...)` はエラー）。
 
 **継承リスト（必須）**: トレイト名の直後に必ず書く。要素は素のトレイト名か、そのトレイトが
 関連型を持つ場合は `(Trait (Assoc Type))` の形で**全ての関連型をピン留めした**もの。
@@ -929,7 +889,7 @@ CL の `deftype` を、静的型付けの言語で意味の通る範囲に絞っ
 (deftrait Equal () ...)                    ; 継承なし
 (deftrait Ord (Equal) ...)                 ; Rust の trait Ord: PartialEq
 (deftrait CharSource ((Iter (Item char)))  ; 関連型のピン留め
-  (defmethod rewind (self) ()))
+  (defun rewind (self) ()))
 ```
 
 継承の効果は3つ。(1) `impl Ord X` は `impl Equal X` を**先に**書くことを要求する（記述順の規則。
@@ -956,10 +916,10 @@ REPL でも逐次 `load` でも決定的に判定できる唯一の形で、Rust
 
 ```lisp
 (deftrait Mapper ()
-  (defmethod map-it<U> (self (f (fn (int) U))) U))
+  (defun map-it<U> (self (f (fn (int) U))) U))
 (defstruct Cell (v int))
 (impl Mapper Cell
-  (defmethod map-it<W> (self (f (fn (int) W))) W (f self::v)))
+  (defun map-it<W> (self (f (fn (int) W))) W (f self::v)))
 
 (map-it (make-instance 'Cell :v 3) (lambda ((n int)) bool (> n 2)))   ; => true
 ```
@@ -974,7 +934,7 @@ REPL でも逐次 `load` でも決定的に判定できる唯一の形で、Rust
 
 ```lisp
 (deftrait Clamp (Ord)
-  (defmethod clamp (self (lo Self) (hi Self)) Self
+  (defun clamp (self (lo Self) (hi Self)) Self
     (if (< self lo) lo (if (< hi self) hi self))))
 (impl<T> Clamp T (:where (Ord T)))          ; 本体ゼロ — 全部デフォルト
 ```
@@ -993,9 +953,9 @@ REPL でも逐次 `load` でも決定的に判定できる唯一の形で、Rust
 
 ```lisp
 (deftrait Zero ()
-  (defmethod zero () Self))
-(impl Zero int (defmethod zero () int 0))
-(impl<T> Zero Vector<T> (defmethod zero () Vector<T> (Vector::new)))
+  (defun zero () Self))
+(impl Zero int (defun zero () int 0))
+(impl<T> Zero Vector<T> (defun zero () Vector<T> (Vector::new)))
 
 (defun zeros<T> ((n int)) Vector<T> (:where (Zero T))
   (let ((v (the Vector<T> (Vector::new))))
@@ -1027,11 +987,11 @@ docstring は書けない——末尾の文字列はそれ自体がデフォル�
 場合は trait オブジェクト型 `:dyn Trait`（2 章）を使うと vtable 経由の動的ディスパッチになる:
 
 ```lisp
-(deftrait Drawable () (defmethod draw (self) string))
+(deftrait Drawable () (defun draw (self) string))
 (defstruct circle (r i32))
 (defstruct square (side i32))
-(impl Drawable circle (defmethod draw (self) string "circle"))
-(impl Drawable square (defmethod draw (self) string "square"))
+(impl Drawable circle (defun draw (self) string "circle"))
+(impl Drawable square (defun draw (self) string "square"))
 
 (defun render-all ((xs Vector<:dyn Drawable>)) ()
   (doiter (d (iter xs)) (println "~a" (draw d))))   ; 1つの呼び出し地点、実装ごとの答え
@@ -1176,21 +1136,20 @@ docstring は書けない——末尾の文字列はそれ自体がデフォル�
 (pub defparameter ...)
 (pub defconstant ...)
 (pub defmacro ...)
-(pub defmethod ...)
 (pub defstruct ...)
 (pub defenum ...)
 (pub deftrait ...)
 (pub deftype ...)
 ```
 
-`pub` が付けられるのは上記12種類と `use` だけ（`module`/`impl` には付けられない）。
+`pub` が付けられるのは上記11種類と `use` だけ（`module`/`impl` には付けられない）。
 `(pub use path...)` は取り込んだ定義を**再公開**する: ほかのモジュールからも、このモジュールを通る
 パス（`m::name`）で引け、`(use m::name)` で取り込める。再公開できるのは定義だけで、モジュールは
 再公開できない。
 定義形を括弧で包む `(pub (defun ...))` 形式ではなく、`pub` の直後に定義キーワードを続ける。
 1つの `pub` が公開指定できる定義は1つだけ（複数の定義の一括指定はできない）。
 
-`impl` のメソッドは、項目ごとに `(pub defmethod name ...)` と書く（3.5）。構造体のフィールドは
+`impl` のメソッドは、項目ごとに `(pub defun name ...)` と書く（3.5）。構造体のフィールドは
 `(pub x i32)` と書く（3.6）。
 
 ### 3.14 defmacro — マクロ定義

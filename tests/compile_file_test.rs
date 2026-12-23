@@ -51,7 +51,7 @@ fn a_call_directive_dispatches_in_a_compiled_executable() {
             "format_call",
             r#"(defstruct money (yen int))
                (impl money
-  (defmethod jp (self (colon bool) (at bool)) string
+  (defun jp (self (colon bool) (at bool)) string
                    (format false "~a yen" (yen self))))
                (defun main () int
                  (if (equal (format false "~/jp/" (make-instance 'money :yen 300)) "300 yen") 0 1))"#,
@@ -114,12 +114,12 @@ fn the_preludes_types_print_with_their_print_object_in_an_executable() {
 fn each_instantiations_impl_works_in_a_compiled_executable() {
     let (code, out, err) = compile_and_capture_with(
         "per_instantiation_aot",
-        r##"(deftrait Show () (defmethod show (self) string))
+        r##"(deftrait Show () (defun show (self) string))
            (defstruct Box<T> (v T))
-           (impl print-object Box<int> (defmethod print-object (self (escape bool)) string (format false "#<int-box ~a>" self::v)))
-           (impl print-object Box<string> (defmethod print-object (self (escape bool)) string (format false "#<str-box ~a>" self::v)))
-           (impl Show Box<int> (defmethod show (self) string "int"))
-           (impl Show Box<string> (defmethod show (self) string "string"))
+           (impl print-object Box<int> (defun print-object (self (escape bool)) string (format false "#<int-box ~a>" self::v)))
+           (impl print-object Box<string> (defun print-object (self (escape bool)) string (format false "#<str-box ~a>" self::v)))
+           (impl Show Box<int> (defun show (self) string "int"))
+           (impl Show Box<string> (defun show (self) string "string"))
            (defun via ((s :dyn Show)) string (show s))
            (defun main () int
              (progn (println "~a ~a ~a ~a" (make-instance 'Box :v 1) (make-instance 'Box :v "s")
@@ -980,7 +980,7 @@ fn jit_and_aot_agree_on_a_defenum_global_read_and_write() {
 
 /// AOT used to reject anything that wasn't a `defun`/`defvar`/`defenum`, so
 /// a `defstruct` with methods could not appear in a compiled file at all —
-/// `typeck::defstruct`/`check_defmethod` return `TopLevel` shapes the
+/// `typeck::defstruct`/`typeck::define_method` return `TopLevel` shapes the
 /// item loop had no arm for. Both now compile like any other body.
 #[test]
 fn compiles_a_defstruct_with_a_method() {
@@ -990,7 +990,7 @@ fn compiles_a_defstruct_with_a_method() {
             r#"
             (defstruct point (x int) (y int))
             (impl point
-  (defmethod norm (self) int (+ (* self::x self::x) (* self::y self::y))))
+  (defun norm (self) int (+ (* self::x self::x) (* self::y self::y))))
             (defun main () int (as int (norm (make-instance 'point :x 3 :y 4))))
             "#
         ),
@@ -1006,9 +1006,9 @@ fn compiles_an_impl_block() {
         compile_and_run(
             "impl_block",
             r#"
-            (deftrait Counted () (defmethod count (self) int))
+            (deftrait Counted () (defun count (self) int))
             (defstruct box-a (n int))
-            (impl Counted box-a (defmethod count (self) int self::n))
+            (impl Counted box-a (defun count (self) int self::n))
             (defun main () int (as int (count (make-instance 'box-a :n 9))))
             "#
         ),
@@ -1028,11 +1028,11 @@ fn compiles_and_runs_dynamic_dispatch_through_a_trait_object() {
         compile_and_run(
             "dyn_dispatch",
             r#"
-            (deftrait Drawable () (defmethod draw (self) int))
+            (deftrait Drawable () (defun draw (self) int))
             (defstruct circle (r int))
             (defstruct square (side int))
-            (impl Drawable circle (defmethod draw (self) int 1))
-            (impl Drawable square (defmethod draw (self) int 2))
+            (impl Drawable circle (defun draw (self) int 1))
+            (impl Drawable square (defun draw (self) int 2))
             (defun render ((d :dyn Drawable)) int (draw d))
             (defun main () int
               (as int (+ (* 10 (render (make-instance 'circle :r 3))) (render (make-instance 'square :side 4)))))
@@ -1052,17 +1052,17 @@ fn compiles_and_runs_an_upcast_to_a_non_first_supertrait() {
         compile_and_run(
             "dyn_upcast",
             r#"
-            (deftrait B () (defmethod b-tag (self) int))
-            (deftrait C () (defmethod c-tag (self) int))
-            (deftrait D (B C) (defmethod d-tag (self) int))
+            (deftrait B () (defun b-tag (self) int))
+            (deftrait C () (defun c-tag (self) int))
+            (deftrait D (B C) (defun d-tag (self) int))
             (defstruct cell (n int))
             (defstruct pair (n int))
-            (impl B cell (defmethod b-tag (self) int 1))
-            (impl C cell (defmethod c-tag (self) int 2))
-            (impl D cell (defmethod d-tag (self) int 3))
-            (impl B pair (defmethod b-tag (self) int 4))
-            (impl C pair (defmethod c-tag (self) int 5))
-            (impl D pair (defmethod d-tag (self) int 6))
+            (impl B cell (defun b-tag (self) int 1))
+            (impl C cell (defun c-tag (self) int 2))
+            (impl D cell (defun d-tag (self) int 3))
+            (impl B pair (defun b-tag (self) int 4))
+            (impl C pair (defun c-tag (self) int 5))
+            (impl D pair (defun d-tag (self) int 6))
             (defun only-c ((c :dyn C)) int (c-tag c))
             (defun via ((d :dyn D)) int (only-c d))
             (defun main () int (as int (+ (* 10 (via (make-instance 'cell :n 0))) (via (make-instance 'pair :n 0)))))
@@ -1080,12 +1080,12 @@ fn compiles_and_runs_a_multi_slot_vtable() {
             "dyn_slots",
             r#"
             (deftrait Shape ()
-              (defmethod draw (self) int)
-              (defmethod sides (self) int))
+              (defun draw (self) int)
+              (defun sides (self) int))
             (defstruct tri (n int))
             (impl Shape tri
-              (defmethod draw (self) int 7)
-              (defmethod sides (self) int 3))
+              (defun draw (self) int 7)
+              (defun sides (self) int 3))
             (defun paint ((s :dyn Shape)) int (draw s))
             (defun outline ((s :dyn Shape)) int (sides s))
             (defun main () int (as int (+ (* 10 (paint (make-instance 'tri :n 1))) (outline (make-instance 'tri :n 1)))))
@@ -1329,11 +1329,11 @@ fn an_aot_executable_that_calls_eval_dispatches_trait_objects() {
             "aot_eval_dyn_dispatch",
             r#"
             (deftrait Greeter ()
-              (defmethod name (self) string)
-              (defmethod greet (self) string (format false "hello from ~a" (name self))))
+              (defun name (self) string)
+              (defun greet (self) string (format false "hello from ~a" (name self))))
             (defstruct Browser (vendor string))
             (impl Greeter Browser
-              (defmethod name (self) string self::vendor))
+              (defun name (self) string self::vendor))
             (defun main () int
               (let ((g (the :dyn Greeter (make-instance 'Browser :vendor "the page"))))
                 (match (eval (quote (* 6 7)))
@@ -1960,7 +1960,7 @@ fn a_print_object_method_may_use_a_channel_in_a_standalone_executable() {
         "po_chan_aot",
         r##"(use std::sync::Chan) (defstruct point (x int) (y int))
            (impl point
-  (defmethod print-object (self (escape bool)) string
+  (defun print-object (self (escape bool)) string
                (let ((ch (the Chan<int> (Chan::new 1))))
                  (send ch 7)
                  (format false "#<p ~a ~a>" self::x (recv ch)))))
@@ -1981,7 +1981,7 @@ fn a_print_object_method_that_would_block_is_refused_not_aborted() {
         "po_chan_block_aot",
         r#"(use std::sync::Chan) (defstruct probe (ch Chan<int>))
            (impl probe
-  (defmethod print-object (self (escape bool)) string
+  (defun print-object (self (escape bool)) string
                (format false "<~a>" (recv self::ch))))
            (defun main () int
              (let ((ch (the Chan<int> (Chan::new 1))))

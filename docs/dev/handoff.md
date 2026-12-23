@@ -12,9 +12,8 @@
   - メソッドの受け手を裸の `self` だけで書く（`(self Self)`/`(self 型)` は断る）。
   - `Push`/`Pop` トレイト、組み込みメソッドの特殊化（`:dyn` と関数値）、impl の `(:where ...)` の
     判定、impl の型変数の改名。
-  - `defmethod` の復活（2026-11-07、[defmethod-revival-plan.md](defmethod-revival-plan.md)）。`impl`・
-    `deftrait` の項目は `(pub? defmethod name ...)`、`impl` の外の `defmethod` は第 1 引数の型の
-    メソッド。
+  - `impl`・`deftrait` の項目を `(pub? defun name ...)` にし、`defmethod` を無くした
+    （2026-12-23、[language-design.md](language-design.md) 5 節）。
 - 全体テストは main の最後のコミットで通っている。
 - 2026-11-06 の並列化作業は main に入った（`COMPILE_LOCK` の再入対応とコンパイル全体の
   直列化、`scripts/test-parallel.sh` の新設、既定の全体テストの並列化）。シリアル全走は

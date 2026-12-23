@@ -14,7 +14,6 @@ use super::macros::expand_toplevel;
 use super::module::module_site;
 use super::defenum::check_defenum;
 use super::deftrait::check_deftrait;
-use super::defmethod::check_defmethod;
 use super::defstruct::check_defstruct;
 use super::defun::{check_defun, parse_header};
 use super::defvar::{check_defvar, Which};
@@ -183,7 +182,7 @@ fn check_primary(
                 wk::DEFFFI => return Ok((super::defffi::check_defffi(reg, d, heap, args)?, None)),
                 wk::DEFMACRO => return Ok((super::defmacro::check_defmacro(reg, d, heap, requests, args)?, None)),
                 wk::DEFINE_SYMBOL_MACRO => return Ok((super::defmacro::check_define_symbol_macro(reg, d, heap, requests, args)?, None)),
-                wk::DEFMETHOD => return Ok((check_defmethod(reg, d, heap, requests, args)?, None)),
+                wk::DEFMETHOD => return Err(super::impl_block::no_defmethod()),
                 wk::DEFVAR => return Ok((check_defvar(reg, d, heap, requests, Which::Defvar, args)?, None)),
                 wk::DEFPARAMETER => return Ok((check_defvar(reg, d, heap, requests, Which::Defparameter, args)?, None)),
                 wk::DEFCONSTANT => return Ok((check_defvar(reg, d, heap, requests, Which::Defconstant, args)?, None)),
@@ -220,7 +219,7 @@ fn check_primary(
         typed
     };
     let subst = Subst::default();
-    let mut lw = Lowering { reg, subst: &subst, requests, here: ns };
+    let mut lw = Lowering { reg, subst: &subst, requests };
     let form = lower_rooted(heap, &mut lw, &typed)?;
     let form = crate::check::core::tagged(heap, wk::EXPR, &[form])?;
     let ty = std::mem::replace(&mut typed.ty, Type::Unit);
@@ -234,7 +233,8 @@ fn pub_definition(inner: &[(Value, Option<Loc>)]) -> Result<&[(Value, Option<Loc
         return Err(Error::TypeError("pub: expected a definition form".into()));
     };
     match head.well_known() {
-        wk::DEFUN | wk::DEFVAR | wk::DEFPARAMETER | wk::DEFCONSTANT | wk::DEFMETHOD | wk::DEFSTRUCT | wk::DEFENUM | wk::DEFTRAIT | wk::DEFTYPE | wk::DEFSIGNATURE | wk::DEFFFI | wk::USE | wk::DEFMACRO | wk::DEFINE_SYMBOL_MACRO => Ok(inner),
+        wk::DEFUN | wk::DEFVAR | wk::DEFPARAMETER | wk::DEFCONSTANT | wk::DEFSTRUCT | wk::DEFENUM | wk::DEFTRAIT | wk::DEFTYPE | wk::DEFSIGNATURE | wk::DEFFFI | wk::USE | wk::DEFMACRO | wk::DEFINE_SYMBOL_MACRO => Ok(inner),
+        wk::DEFMETHOD => Err(super::impl_block::no_defmethod()),
         _ if head.is(wk::DEF_C_STRUCT) => Err(Error::TypeError(
             "def-c-struct is written at top level, inside `(unsafe ...)`: (unsafe (def-c-struct name (field type)...))".into(),
         )),
@@ -353,7 +353,7 @@ fn specialize(heap: &mut Heap, reg: &Registry, requests: &mut Requests, req: &Re
         }
         (None, _) => unreachable!("a generic definition keeps its checked body: {:?}", req.base),
     };
-    let mut lw = Lowering { reg, subst: &subst, requests, here: template.here.0 };
+    let mut lw = Lowering { reg, subst: &subst, requests };
     let (params, ret, body) = super::defun::lower_template(heap, &mut lw, &template)?;
     match (req.base, req.name) {
         (Base::Fn(_), Name::Fn(name)) => reg.defun_form(heap, &name, &params, &ret, &body),
@@ -388,7 +388,7 @@ fn builtin_specialization(heap: &mut Heap, reg: &Registry, requests: &mut Reques
     let call_args = params.iter().map(|(n, t)| Typed { node: Node::Local { name: *n }, ty: t.clone(), loc: None }).collect();
     let call = Typed { node: Node::MethodCall { owner, method, instance: def.instance, targs: Vec::new(), args: call_args }, ty: ret.clone(), loc: None };
     let none = Subst::default();
-    let mut lw = Lowering { reg, subst: &none, requests, here: owner.ns() };
+    let mut lw = Lowering { reg, subst: &none, requests };
     let body = vec![lower_rooted(heap, &mut lw, &call)?];
     reg.defmethod_form(heap, &owner, name, def.instance, &params, &ret, &body)
 }
@@ -604,21 +604,21 @@ mod tests {
     /// type only uses them, and which names `Pair` declared does not matter.
     #[test]
     fn a_method_declares_its_own_type_parameters() {
-        let src = format!("{}(defmethod pair-first<T, U> ((p Pair<T,U>)) T p::first)\n(pair-first (mk))", PAIR);
+        let src = format!("{}(defun pair-first<T, U> ((p Pair<T,U>)) T p::first)\n(pair-first (mk))", PAIR);
         assert_eq!(run(&src).1, Value::Int(1));
         let src = format!(
-            "{}(defmethod swap<A, B> ((p Pair<A,B>)) Pair<B,A> (make-instance (quote Pair) :first p::second :second p::first))\n(first (swap (mk)))",
+            "{}(defun swap<A, B> ((p Pair<A,B>)) Pair<B,A> (make-instance (quote Pair) :first p::second :second p::first))\n(first (swap (mk)))",
             PAIR
         );
         assert_eq!(run(&src).2, Type::Str);
         // `mk<T>`'s `T` is not `Pair`'s: they are two parameters.
-        let src = format!("{}(defmethod with<T> ((p Pair<int,string>) (x T)) T x)\n(with (mk) true)", PAIR);
+        let src = format!("{}(defun with<T> ((p Pair<int,string>) (x T)) T x)\n(with (mk) true)", PAIR);
         assert_eq!(run(&src).1, Value::Bool(true));
     }
 
     #[test]
     fn a_receiver_type_does_not_declare_anything() {
-        let msg = check_err(&format!("{}(defmethod bad ((p Pair<T,U>)) T p::first)", PAIR));
+        let msg = check_err(&format!("{}(defun bad ((p Pair<T,U>)) T p::first)", PAIR));
         assert!(msg.contains("unknown type `T`"), "{}", msg);
     }
 
@@ -627,13 +627,13 @@ mod tests {
     #[test]
     fn an_impl_declares_its_type_parameters() {
         let src = format!(
-            "{}(impl<T, U> Pair<T, U> (defmethod fst (self) T self::first) \
-               (defmethod swap (self) Pair<U,T> (make-instance (quote Pair) :first self::second :second self::first)) \
-               (defmethod me (self) Self self))\n(fst (swap (me (mk))))",
+            "{}(impl<T, U> Pair<T, U> (defun fst (self) T self::first) \
+               (defun swap (self) Pair<U,T> (make-instance (quote Pair) :first self::second :second self::first)) \
+               (defun me (self) Self self))\n(fst (swap (me (mk))))",
             PAIR
         );
         assert_eq!(run(&src).2, Type::Str);
-        let msg = check_err(&format!("{}(impl Pair<T,U> (defmethod bad (self) T self::first))", PAIR));
+        let msg = check_err(&format!("{}(impl Pair<T,U> (defun bad (self) T self::first))", PAIR));
         assert!(msg.contains("unknown type `T`"), "{}", msg);
     }
 
@@ -641,9 +641,9 @@ mod tests {
     /// parameter of `Pair`'s, whatever `Pair` called its own.
     #[test]
     fn a_methods_own_parameter_may_have_any_name() {
-        let src = format!("{}(impl<A, B> Pair<A, B> (defmethod mk<T> (self (x T)) T x))\n(mk (mk) true)", PAIR);
+        let src = format!("{}(impl<A, B> Pair<A, B> (defun mk<T> (self (x T)) T x))\n(mk (mk) true)", PAIR);
         assert_eq!(run(&src).1, Value::Bool(true));
-        let msg = check_err(&format!("{}(impl<T> Pair<T, int> (defmethod bad<T> (self) T self::first))", PAIR));
+        let msg = check_err(&format!("{}(impl<T> Pair<T, int> (defun bad<T> (self) T self::first))", PAIR));
         assert!(msg.contains("type parameter `T` is declared twice"), "{}", msg);
     }
 
@@ -706,7 +706,7 @@ mod tests {
     #[test]
     fn a_static_method_through_its_type() {
         let src = format!(
-            "{}(impl<T, U> Pair<T, U> (defmethod new ((a T) (b U)) Self (make-instance (quote Pair) :first a :second b)))\n\
+            "{}(impl<T, U> Pair<T, U> (defun new ((a T) (b U)) Self (make-instance (quote Pair) :first a :second b)))\n\
              (second (Pair::new 1 \"x\"))",
             PAIR
         );
@@ -792,7 +792,7 @@ mod tests {
         let msg = check_err(&format!("{}(defstruct Shape (x int))", SHAPE));
         assert!(msg.contains("type `Shape` is already defined"), "{}", msg);
         // `first` is already the field's accessor.
-        let msg = check_err(&format!("{}(impl<T, U> Pair<T, U> (defmethod first (self) T self::first))", PAIR));
+        let msg = check_err(&format!("{}(impl<T, U> Pair<T, U> (defun first (self) T self::first))", PAIR));
         assert!(msg.contains("method `first` is already defined"), "{}", msg);
     }
 
@@ -929,14 +929,14 @@ mod tests {
     fn method_parameter_sections() {
         let src = "(defstruct thing (n int))
 (impl thing
-  (pub defmethod add (self &optional (k int 1) &rest (xs int)) int (+ self::n k))
-  (pub defmethod make (&key (n int 0)) thing (make-instance 'thing :n n)))
-(defmethod twice ((t thing) &key (by int 2)) int (* t::n by))
+  (pub defun add (self &optional (k int 1) &rest (xs int)) int (+ self::n k))
+  (pub defun make (&key (n int 0)) thing (make-instance 'thing :n n)))
+(defun twice ((t thing) &key (by int 2)) int (* t::n by))
 (let ((x (thing::make :n 5))) (+ (+ (add x) (add x 10 1 2)) (+ (twice x) (twice x :by 3))))";
         assert_eq!(run(src).1, Value::Int(46));
-        let msg = check_err("(deftrait greet () (defmethod hello (self) int))
+        let msg = check_err("(deftrait greet () (defun hello (self) int))
 (defstruct thing (n int))
-(impl greet thing (defmethod hello (self &key (extra int 0)) int (+ self::n extra)))");
+(impl greet thing (defun hello (self &key (extra int 0)) int (+ self::n extra)))");
         assert!(msg.contains("arity is fixed by its vtable slot"), "{}", msg);
     }
 
@@ -992,11 +992,11 @@ mod tests {
     /// supertrait's too; a call's type arguments must meet the bounds.
     #[test]
     fn where_bounds() {
-        let traits = "(deftrait shape () (defmethod area (self) int))
-(deftrait named (shape) (defmethod label (self) string))
+        let traits = "(deftrait shape () (defun area (self) int))
+(deftrait named (shape) (defun label (self) string))
 (defstruct sq (n int))
-(impl shape sq (defmethod area (self) int (* self::n self::n)))
-(impl named sq (defmethod label (self) string \"square\"))
+(impl shape sq (defun area (self) int (* self::n self::n)))
+(impl named sq (defun label (self) string \"square\"))
 (defun total<T> ((a T) (b T)) int (:where (shape T)) (+ (area a) (area b)))
 (defun via-named<T> ((a T)) int (:where (named T)) (area a))
 ";
@@ -1014,11 +1014,11 @@ mod tests {
     /// to, which decides the pin's type parameter.
     #[test]
     fn pinned_associated_types() {
-        let src = "(deftrait source () (:type Item) (defmethod take (self) Item))
+        let src = "(deftrait source () (:type Item) (defun take (self) Item))
 (defstruct ints (n int))
-(impl source ints (:type Item int) (defmethod take (self) int self::n))
+(impl source ints (:type Item int) (defun take (self) int self::n))
 (defstruct box<T> (v T))
-(impl<T> source box<T> (:type Item T) (defmethod take (self) T self::v))
+(impl<T> source box<T> (:type Item T) (defun take (self) T self::v))
 (defun grab<S, A> ((s S)) A (:where (source S (Item A))) (take s))
 (defun grab2<S, A> ((s S)) A (:where (source S (Item A))) (grab s))
 (defun grab-str<S> ((s S)) string (:where (source S (Item string))) (take s))
@@ -1051,14 +1051,14 @@ mod tests {
     /// bind them so.
     #[test]
     fn pinned_supertraits() {
-        let src = "(deftrait src () (:type Item) (defmethod take (self) Item))
-(deftrait twice ((src (Item Out))) (:type Out) (defmethod two (self) Out))
+        let src = "(deftrait src () (:type Item) (defun take (self) Item))
+(deftrait twice ((src (Item Out))) (:type Out) (defun two (self) Out))
 (defstruct b (n int))
-(impl src b (:type Item int) (defmethod take (self) int self::n))
+(impl src b (:type Item int) (defun take (self) int self::n))
 ";
-        let ok = format!("{}(impl twice b (:type Out int) (defmethod two (self) int (* 2 (take self))))\n(defun g<T> ((x T)) int (:where (twice T (Out int))) (+ (take x) (two x)))\n", src);
+        let ok = format!("{}(impl twice b (:type Out int) (defun two (self) int (* 2 (take self))))\n(defun g<T> ((x T)) int (:where (twice T (Out int))) (+ (take x) (two x)))\n", src);
         assert_eq!(run(&format!("{}(g (make-instance 'b :n 5))", ok)).1, Value::Int(15));
-        let msg = check_err(&format!("{}(impl twice b (:type Out bool) (defmethod two (self) bool true))", src));
+        let msg = check_err(&format!("{}(impl twice b (:type Out bool) (defun two (self) bool true))", src));
         assert!(msg.contains("`twice` requires `src`'s `Item = bool`, but `b`'s `impl src` binds it to `int`"), "{}", msg);
     }
 
@@ -1080,13 +1080,13 @@ mod tests {
     /// is one of its supertraits.
     #[test]
     fn trait_objects() {
-        let src = "(deftrait shape () (defmethod area (self) int))
-(deftrait solid (shape) (defmethod vol (self) int))
+        let src = "(deftrait shape () (defun area (self) int))
+(deftrait solid (shape) (defun vol (self) int))
 (defstruct sq (n int))
 (defstruct cube (n int))
-(impl shape sq (defmethod area (self) int (* self::n self::n)))
-(impl shape cube (defmethod area (self) int (* 6 self::n self::n)))
-(impl solid cube (defmethod vol (self) int (* self::n self::n self::n)))
+(impl shape sq (defun area (self) int (* self::n self::n)))
+(impl shape cube (defun area (self) int (* 6 self::n self::n)))
+(impl solid cube (defun vol (self) int (* self::n self::n self::n)))
 (defun a ((s :dyn shape)) int (area s))
 (defun up ((s :dyn solid)) :dyn shape s)
 (defun g<T> ((x T)) :dyn shape (:where (shape T)) (as :dyn shape x))
@@ -1099,7 +1099,7 @@ mod tests {
         assert!(msg.contains("`ci` does not implement `shape`, so it cannot be used as `:dyn shape`"), "{}", msg);
         let msg = check_err(&format!("{}(defun b ((s :dyn shape)) :dyn solid s)", src));
         assert!(msg.contains("`shape` does not inherit `solid`"), "{}", msg);
-        let msg = check_err("(deftrait a () (defmethod m (self) int))\n(deftrait b () (defmethod m (self) int))\n(deftrait c (a b))");
+        let msg = check_err("(deftrait a () (defun m (self) int))\n(deftrait b () (defun m (self) int))\n(deftrait c (a b))");
         assert!(msg.contains("method `m` is inherited from both `a` and `b`"), "{}", msg);
     }
 
@@ -1108,17 +1108,17 @@ mod tests {
     /// that instantiation's.
     #[test]
     fn adopted_and_instantiation_methods() {
-        let src = "(deftrait sized () (defmethod size (self) int))
+        let src = "(deftrait sized () (defun size (self) int))
 (defstruct bag (n int))
-(impl bag (pub defmethod size (self) int self::n))
+(impl bag (pub defun size (self) int self::n))
 (impl sized bag)
 (defun sz<T> ((x T)) int (:where (sized T)) (size x))
 ";
         assert_eq!(run(&format!("{}(sz (make-instance 'bag :n 3))", src)).1, Value::Int(3));
-        let msg = check_err("(deftrait sized () (defmethod size (self) int))\n(defstruct bag (n int))\n(impl bag (pub defmethod size (self) bool true))\n(impl sized bag)");
+        let msg = check_err("(deftrait sized () (defun size (self) int))\n(defstruct bag (n int))\n(impl bag (pub defun size (self) bool true))\n(impl sized bag)");
         assert!(msg.contains("method `size` is `(bag) bool`, but `sized` declares `(bag) int`"), "{}", msg);
         let src = "(defstruct two<A,B> (a A) (b B))
-(impl two<int,int> (pub defmethod sum (self) int (+ self::a self::b)))
+(impl two<int,int> (pub defun sum (self) int (+ self::a self::b)))
 ";
         assert_eq!(run(&format!("{}(sum (the two<int,int> (make-instance 'two :a 1 :b 2)))", src)).1, Value::Int(3));
     }
@@ -1158,21 +1158,21 @@ mod tests {
     /// `impl` that leaves the method out has it at its own types.
     #[test]
     fn default_bodies() {
-        let src = "(deftrait counted () (:type Item) (defmethod item (self) Item) (defmethod n (self) int) \
-(defmethod twice (self) int (* 2 (n self))) (defmethod first (self) Option<Item> (Some (item self))))
+        let src = "(deftrait counted () (:type Item) (defun item (self) Item) (defun n (self) int) \
+(defun twice (self) int (* 2 (n self))) (defun first (self) Option<Item> (Some (item self))))
 (defstruct c (k int))
-(impl counted c (:type Item bool) (defmethod item (self) bool true) (defmethod n (self) int self::k))
+(impl counted c (:type Item bool) (defun item (self) bool true) (defun n (self) int self::k))
 (defstruct w<T> (v T))
-(impl<T> counted w<T> (:type Item T) (defmethod item (self) T self::v) (defmethod n (self) int 5) (defmethod twice (self) int 0))
+(impl<T> counted w<T> (:type Item T) (defun item (self) T self::v) (defun n (self) int 5) (defun twice (self) int 0))
 (defun t2<X> ((x X)) int (:where (counted X)) (twice x))
 ";
         assert_eq!(run(&format!("{}(twice (make-instance 'c :k 21))", src)).1, Value::Int(42));
         assert_eq!(run(&format!("{}(t2 (make-instance 'c :k 4))", src)).1, Value::Int(8));
         assert_eq!(run(&format!("{}(t2 (make-instance 'w :v 1))", src)).1, Value::Int(0));
         assert_eq!(run(&format!("{}(match (first (make-instance 'w :v 7)) ((Some v) v) (None 0))", src)).1, Value::Int(7));
-        let msg = check_err("(deftrait a () (defmethod n (self) int) (defmethod m (self) string (n self)))");
+        let msg = check_err("(deftrait a () (defun n (self) int) (defun m (self) string (n self)))");
         assert!(msg.contains("expected `string`, found `int`"), "{}", msg);
-        let msg = check_err("(deftrait a () (defmethod n (self) int) (defmethod m (self) int (n self)))\n(defstruct d (k int))\n(impl a d)");
+        let msg = check_err("(deftrait a () (defun n (self) int) (defun m (self) int (n self)))\n(defstruct d (k int))\n(impl a d)");
         assert!(msg.contains("missing method `n`"), "{}", msg);
     }
 
@@ -1180,13 +1180,13 @@ mod tests {
     /// trait's `impl` with one is an `impl` for the arguments meeting it.
     #[test]
     fn method_and_impl_bounds() {
-        let src = "(deftrait shape () (defmethod area (self) int))
+        let src = "(deftrait shape () (defun area (self) int))
 (defstruct sq (n int))
-(impl shape sq (defmethod area (self) int (* self::n self::n)))
+(impl shape sq (defun area (self) int (* self::n self::n)))
 (defstruct pair<T> (a T) (b T))
-(impl<T> pair<T> (:where (shape T)) (pub defmethod sum (self) int (+ (area self::a) (area self::b))))
-(impl<T> shape pair<T> (:where (shape T)) (defmethod area (self) int (sum self)))
-(defmethod bigger<U> ((p pair<U>)) int (:where (shape U)) (* 2 (sum p)))
+(impl<T> pair<T> (:where (shape T)) (pub defun sum (self) int (+ (area self::a) (area self::b))))
+(impl<T> shape pair<T> (:where (shape T)) (defun area (self) int (sum self)))
+(defun bigger<U> ((p pair<U>)) int (:where (shape U)) (* 2 (sum p)))
 (defun total<T> ((x T)) int (:where (shape T)) (area x))
 ";
         let p = "(make-instance 'pair :a (make-instance 'sq :n 2) :b (make-instance 'sq :n 3))";
@@ -1239,14 +1239,14 @@ mod tests {
     /// `impl` binds it to.
     #[test]
     fn a_trait_implemented_for_a_type() {
-        let src = "(deftrait Item () (:type Out) (defmethod item (self) Out))\n\
+        let src = "(deftrait Item () (:type Out) (defun item (self) Out))\n\
                    (defstruct R (n u8))\n\
-                   (impl Item R (:type Out u8) (defmethod item (self) Out self::n))\n\
+                   (impl Item R (:type Out u8) (defun item (self) Out self::n))\n\
                    (item (make-instance 'R :n 7))";
         let (_, v, ty) = run(src);
         assert_eq!((v, ty), (Value::Int(7), Type::U8));
-        let src = "(deftrait G () (defmethod g (self) i32))\n(defstruct W<T> (v T))\n\
-                   (impl<T> G W<T> (defmethod g (self) i32 1))\n(g (make-instance 'W :v #\\a))";
+        let src = "(deftrait G () (defun g (self) i32))\n(defstruct W<T> (v T))\n\
+                   (impl<T> G W<T> (defun g (self) i32 1))\n(g (make-instance 'W :v #\\a))";
         assert_eq!(run(src).1, Value::Int(1));
     }
 
@@ -1254,14 +1254,14 @@ mod tests {
     /// only those.
     #[test]
     fn an_impl_is_what_its_trait_declares() {
-        let pre = "(deftrait G () (defmethod g (self) i32))\n(defstruct R (n i32))\n";
-        let msg = check_err(&format!("{}(impl G R (defmethod g (self) bool true))", pre));
+        let pre = "(deftrait G () (defun g (self) i32))\n(defstruct R (n i32))\n";
+        let msg = check_err(&format!("{}(impl G R (defun g (self) bool true))", pre));
         assert!(msg.contains("method `g` is `") && msg.contains("but `G` declares `"), "{}", msg);
         let msg = check_err(&format!("{}(impl G R)", pre));
         assert!(msg.contains("missing method `g`"), "{}", msg);
-        let msg = check_err(&format!("{}(impl G R (defmethod g (self) i32 1) (defmethod h (self) i32 2))", pre));
+        let msg = check_err(&format!("{}(impl G R (defun g (self) i32 1) (defun h (self) i32 2))", pre));
         assert!(msg.contains("`h` is not a method of `G`"), "{}", msg);
-        let msg = check_err("(deftrait G () (defmethod g (self) i32))\n(deftrait H (G))\n(defstruct R (n i32))\n(impl H R)");
+        let msg = check_err("(deftrait G () (defun g (self) i32))\n(deftrait H (G))\n(defstruct R (n i32))\n(impl H R)");
         assert!(msg.contains("`H` requires `G`"), "{}", msg);
     }
 
@@ -1302,8 +1302,8 @@ mod tests {
         assert_eq!(check_ok("(Option<int>::None)"), Type::Named(Path::builtin(wk::OPTION), vec![Type::Int]));
         assert_eq!(run("(let ((v (Vector<u8>::new))) (push v 3) (len v))").1, Value::Int(1));
         let pair = "(defstruct Pair<T> (a T) (b T))
-                    (impl Pair<int> (defmethod make () Pair<int> (make-instance 'Pair<int> :a 1 :b 2)))
-                    (impl Pair<bool> (defmethod make () Pair<bool> (make-instance 'Pair<bool> :a true :b false)))";
+                    (impl Pair<int> (defun make () Pair<int> (make-instance 'Pair<int> :a 1 :b 2)))
+                    (impl Pair<bool> (defun make () Pair<bool> (make-instance 'Pair<bool> :a true :b false)))";
         assert_eq!(run(&format!("{} (let ((p (Pair<int>::make))) p::b)", pair)).1, Value::Int(2));
         assert_eq!(run(&format!("{} (let ((p (Pair<bool>::make))) p::a)", pair)).1, Value::Bool(true));
         let e = check_err(&format!("{} (Pair<string>::make)", pair));
@@ -1318,11 +1318,11 @@ mod tests {
     #[test]
     fn a_trait_method_with_type_parameters_of_its_own() {
         let mapper = "(deftrait Mapper ()
-                        (defmethod map-it<U> (self (f (fn (int) U))) U)
-                        (defmethod map-both<U> (self (f (fn (int) U))) Vector<U>
+                        (defun map-it<U> (self (f (fn (int) U))) U)
+                        (defun map-both<U> (self (f (fn (int) U))) Vector<U>
                           (let ((v (Vector::new))) (push v (map-it self f)) (push v (map-it self f)) v)))
                       (defstruct Box (v int))";
-        let given = format!("{} (impl Mapper Box (defmethod map-it<W> (self (f (fn (int) W))) W (f self::v)))", mapper);
+        let given = format!("{} (impl Mapper Box (defun map-it<W> (self (f (fn (int) W))) W (f self::v)))", mapper);
         assert_eq!(run(&format!("{} (map-it (make-instance 'Box :v 3) (lambda ((n int)) int (* n 2)))", given)).1, Value::Int(6));
         assert_eq!(run(&format!("{} (map-it (make-instance 'Box :v 3) (lambda ((n int)) bool (> n 2)))", given)).1, Value::Bool(true));
         let bounded = format!("{} (defun via<T> ((x T)) int (:where (Mapper T)) (map-it x (lambda ((n int)) int (+ n 100))))", given);
@@ -1330,13 +1330,13 @@ mod tests {
         assert_eq!(run(&format!("{} (len (map-both (make-instance 'Box :v 5) (lambda ((n int)) bool (> n 4))))", given)).1, Value::Int(2));
         // A method the type already has is the trait's when its own
         // parameters line up.
-        let adopted = format!("{} (impl Box (defmethod map-it<W> (self (f (fn (int) W))) W (f self::v))) (impl Mapper Box)", mapper);
+        let adopted = format!("{} (impl Box (defun map-it<W> (self (f (fn (int) W))) W (f self::v))) (impl Mapper Box)", mapper);
         assert_eq!(run(&format!("{} (map-it (make-instance 'Box :v 4) (lambda ((n int)) int (- n)))", adopted)).1, Value::Int(-4));
-        let e = check_err(&format!("{} (impl Mapper Box (defmethod map-it (self (f (fn (int) int))) int (f self::v)))", mapper));
+        let e = check_err(&format!("{} (impl Mapper Box (defun map-it (self (f (fn (int) int))) int (f self::v)))", mapper));
         assert!(e.contains("declares 0 type parameter(s) of its own, and the trait declares 1"), "{}", e);
-        let e = check_err(&format!("{} (impl Mapper Box (defmethod map-it<W> (self (f (fn (int) W))) int (f self::v)))", mapper));
+        let e = check_err(&format!("{} (impl Mapper Box (defun map-it<W> (self (f (fn (int) W))) int (f self::v)))", mapper));
         assert!(e.contains("but `Mapper` declares `(Box (fn (int) W)) W`"), "{}", e);
-        let e = check_err("(deftrait T2 () (defmethod m<Self> (self) int))");
+        let e = check_err("(deftrait T2 () (defun m<Self> (self) int))");
         assert!(e.contains("declares `Self`, which is already the trait's"), "{}", e);
         // A slot of a trait object has one entry point.
         let e = check_err(&format!("{} (defun g ((m :dyn Mapper)) int 1) (g (make-instance 'Box :v 1))", given));
@@ -1350,16 +1350,16 @@ mod tests {
     fn calls_and_values_through_a_path() {
         let global = "(module m (pub defvar (g (fn (int) int)) (lambda ((x int)) int (+ x 1))))";
         assert_eq!(run(&format!("{} (m::g 2)", global)).1, Value::Int(3));
-        let e = check_err("(deftrait Hello () (defmethod hi () int)) (defstruct A (x int)) (impl Hello A (defmethod hi () int 1)) (Hello::hi)");
+        let e = check_err("(deftrait Hello () (defun hi () int)) (defstruct A (x int)) (impl Hello A (defun hi () int 1)) (Hello::hi)");
         assert!(e.contains("names a method of the trait"), "{}", e);
-        let e = check_err("(defstruct P (x int)) (impl P (defmethod make ((x int)) P (make-instance 'P :x x))) (let ((mk P::make)) 1)");
+        let e = check_err("(defstruct P (x int)) (impl P (defun make ((x int)) P (make-instance 'P :x x))) (let ((mk P::make)) 1)");
         assert!(e.contains("`P::make` is a constructor or a static method, which is called rather than taken as a value"), "{}", e);
         let e = check_err("(defun f (&aux (x 1)) int 1)");
         assert!(e.contains("`&aux` is not a parameter marker"), "{}", e);
         // A trait's method has the arity of its vtable slot.
-        let e = check_err("(deftrait Greet () (defmethod greet (self &optional (n int 1)) int))");
+        let e = check_err("(deftrait Greet () (defun greet (self &optional (n int 1)) int))");
         assert!(e.contains("greet: a trait's method may not declare `&optional`"), "{}", e);
-        let e = check_err("(deftrait Greet () (defmethod greet (self) int)) (defstruct G (v int)) (impl Greet G (defmethod greet (self &key (n int 1)) int n))");
+        let e = check_err("(deftrait Greet () (defun greet (self) int)) (defstruct G (v int)) (impl Greet G (defun greet (self &key (n int 1)) int n))");
         assert!(e.contains("method `greet` may not declare &optional/&key/&rest"), "{}", e);
     }
 
@@ -1368,9 +1368,9 @@ mod tests {
     /// instance method.
     #[test]
     fn a_method_with_optional_key_or_rest_parameters_as_a_value() {
-        let defs = "(defstruct P (x int)) (impl P (defmethod add (self &optional (n int 1)) int (+ self::x n)) \
-                    (defmethod sum (self &rest (xs int)) int (match xs ((None) self::x) (_ (+ self::x 100)))) \
-                    (defmethod kw (self &key (k int 5)) int (* self::x k))) \
+        let defs = "(defstruct P (x int)) (impl P (defun add (self &optional (n int 1)) int (+ self::x n)) \
+                    (defun sum (self &rest (xs int)) int (match xs ((None) self::x) (_ (+ self::x 100)))) \
+                    (defun kw (self &key (k int 5)) int (* self::x k))) \
                     (defun ap ((f (fn (P int) int)) (p P)) int (f p 10))";
         let body = "(let ((p (make-instance 'P :x 2)) (s (the (fn (P &rest int) int) sum))) (+ (ap add p) (ap kw p) (s p 7 8)))";
         assert_eq!(run(&format!("{} {}", defs, body)).1, Value::Int(134));
@@ -1384,17 +1384,17 @@ mod tests {
     #[test]
     fn an_impl_names_the_type_s_parameters_in_any_order() {
         let defs = "(defstruct P<A,B> (a A) (b B)) \
-                    (deftrait Twin () (defmethod twin (self) Self)) \
-                    (impl<X,Y> P<Y,X> (defmethod get-a (self) Y self::a) \
-                      (defmethod make ((a Y) (b X)) P<Y,X> (make-instance 'P<Y,X> :a a :b b))) \
-                    (impl<U,V> Twin P<V,U> (defmethod twin (self) Self self))";
+                    (deftrait Twin () (defun twin (self) Self)) \
+                    (impl<X,Y> P<Y,X> (defun get-a (self) Y self::a) \
+                      (defun make ((a Y) (b X)) P<Y,X> (make-instance 'P<Y,X> :a a :b b))) \
+                    (impl<U,V> Twin P<V,U> (defun twin (self) Self self))";
         let body = "(let ((p (P<int,string>::make 2 \"t\"))) (+ (get-a p) (get-a (twin p))))";
         assert_eq!(run(&format!("{} {}", defs, body)).1, Value::Int(4));
-        let e = check_err("(defstruct P<A,B> (a A) (b B)) (impl<X,Y,Z> P<Y,X> (defmethod sh (self) int 1))");
+        let e = check_err("(defstruct P<A,B> (a A) (b B)) (impl<X,Y,Z> P<Y,X> (defun sh (self) int 1))");
         assert!(e.contains("type parameter `Z` is declared, and the target `P<Y,X>` does not name it"), "{}", e);
-        let e = check_err("(deftrait Sh () (defmethod sh (self) int)) (impl<T> Sh int (defmethod sh (self) int 1))");
+        let e = check_err("(deftrait Sh () (defun sh (self) int)) (impl<T> Sh int (defun sh (self) int 1))");
         assert!(e.contains("type parameter `T` is declared, and the target `int` does not name it"), "{}", e);
-        let e = check_err("(deftrait Sh () (defmethod sh (self) int)) (impl<T,U> Sh T (defmethod sh (self) int 1))");
+        let e = check_err("(deftrait Sh () (defun sh (self) int)) (impl<T,U> Sh T (defun sh (self) int 1))");
         assert!(e.contains("type parameter `U` is declared, and the target `T` does not name it"), "{}", e);
     }
 
@@ -1403,12 +1403,12 @@ mod tests {
     /// call on a type both cover is refused.
     #[test]
     fn blanket_impls_with_methods_of_one_name() {
-        let defs = "(deftrait A () (defmethod hello (self) int)) (deftrait B () (defmethod hello (self) int)) \
-                    (deftrait Ba () (defmethod v (self) int)) (deftrait Bb () (defmethod w (self) int)) \
-                    (impl<T> A T (:where (Ba T)) (defmethod hello (self) int 1)) \
-                    (impl<T> B T (:where (Bb T)) (defmethod hello (self) int 2)) \
-                    (defstruct S (x int)) (defstruct R (x int)) (impl Bb S (defmethod w (self) int 0)) \
-                    (impl Ba R (defmethod v (self) int 0)) (impl Bb R (defmethod w (self) int 0)) \
+        let defs = "(deftrait A () (defun hello (self) int)) (deftrait B () (defun hello (self) int)) \
+                    (deftrait Ba () (defun v (self) int)) (deftrait Bb () (defun w (self) int)) \
+                    (impl<T> A T (:where (Ba T)) (defun hello (self) int 1)) \
+                    (impl<T> B T (:where (Bb T)) (defun hello (self) int 2)) \
+                    (defstruct S (x int)) (defstruct R (x int)) (impl Bb S (defun w (self) int 0)) \
+                    (impl Ba R (defun v (self) int 0)) (impl Bb R (defun w (self) int 0)) \
                     (defun g<T> ((x T)) int (:where (A T)) (hello x))";
         let body = "(+ (* 10 (hello (make-instance 'S :x 1))) (g (make-instance 'R :x 1)))";
         assert_eq!(run(&format!("{} {}", defs, body)).1, Value::Int(21));
@@ -1421,16 +1421,16 @@ mod tests {
     /// object pinning them are checked against what it binds.
     #[test]
     fn a_blanket_impl_binds_associated_types() {
-        let defs = "(deftrait Base () (defmethod v (self) int)) (deftrait Has () (:type Item) (defmethod item (self) Item)) \
-                    (impl<T> Has T (:where (Base T)) (:type Item int) (defmethod item (self) int (v self))) \
-                    (defstruct S (x int)) (impl Base S (defmethod v (self) int self::x)) \
-                    (deftrait Lower ((Has (Item int))) (defmethod sub (self) int)) (impl Lower S (defmethod sub (self) int 9)) \
+        let defs = "(deftrait Base () (defun v (self) int)) (deftrait Has () (:type Item) (defun item (self) Item)) \
+                    (impl<T> Has T (:where (Base T)) (:type Item int) (defun item (self) int (v self))) \
+                    (defstruct S (x int)) (impl Base S (defun v (self) int self::x)) \
+                    (deftrait Lower ((Has (Item int))) (defun sub (self) int)) (impl Lower S (defun sub (self) int 9)) \
                     (defun grab<H> ((h H)) int (:where (Has H (Item int))) (item h))";
         let body = "(let ((s (make-instance 'S :x 7))) (+ (grab s) (sub s) (item (as :dyn Has<int> s))))";
         assert_eq!(run(&format!("{} {}", defs, body)).1, Value::Int(23));
         let e = check_err(&format!("{} (defun g<H> ((h H)) int (:where (Has H (Item bool))) 1) (g (make-instance 'S :x 1))", defs));
         assert!(e.contains("type `S`'s associated type `Item` is `int`, but `:where` clause requires `bool`"), "{}", e);
-        let e = check_err(&format!("{} (deftrait Upper ((Has (Item bool))) (defmethod up (self) int)) (impl Upper S (defmethod up (self) int 1))", defs));
+        let e = check_err(&format!("{} (deftrait Upper ((Has (Item bool))) (defun up (self) int)) (impl Upper S (defun up (self) int 1))", defs));
         assert!(e.contains("requires `Has`'s `Item = bool`, but `S`'s `impl Has` binds it to `int`"), "{}", e);
     }
 
@@ -1439,10 +1439,10 @@ mod tests {
     /// trait pins.
     #[test]
     fn a_trait_object_meets_its_supertrait_s_bound() {
-        let src = "(deftrait Has () (:type Item) (defmethod item (self) Item)) \
-                   (deftrait Lower ((Has (Item int))) (defmethod sub (self) int)) \
-                   (defstruct S (x int)) (impl Has S (:type Item int) (defmethod item (self) int self::x)) \
-                   (impl Lower S (defmethod sub (self) int 9)) \
+        let src = "(deftrait Has () (:type Item) (defun item (self) Item)) \
+                   (deftrait Lower ((Has (Item int))) (defun sub (self) int)) \
+                   (defstruct S (x int)) (impl Has S (:type Item int) (defun item (self) int self::x)) \
+                   (impl Lower S (defun sub (self) int 9)) \
                    (defun grab<H> ((h H)) int (:where (Has H (Item int))) (item h)) \
                    (defun keep<H> ((h H)) int (:where (Has H)) (let ((x (item h))) 1)) \
                    (let ((d (as :dyn Lower (make-instance 'S :x 5)))) (+ (grab d) (keep d)))";
@@ -1454,8 +1454,8 @@ mod tests {
     /// say it is that instantiation.
     #[test]
     fn a_method_of_one_instantiation() {
-        let defs = "(defstruct B<T> (v T)) (impl B<int> (defmethod only-int (self) int self::v)) \
-                    (deftrait Mk () (defmethod mk<U> (self (u U)) U)) (impl Mk B<int> (defmethod mk<W> (self (u W)) W u)) \
+        let defs = "(defstruct B<T> (v T)) (impl B<int> (defun only-int (self) int self::v)) \
+                    (deftrait Mk () (defun mk<U> (self (u U)) U)) (impl Mk B<int> (defun mk<W> (self (u W)) W u)) \
                     (defun g<X> ((x X)) int (:where (Mk X)) (mk x 5))";
         assert_eq!(run(&format!("{} (g (make-instance 'B<int> :v 1))", defs)).1, Value::Int(5));
         let e = check_err(&format!("{} (let ((b (make-instance 'B<bool> :v true))) b::only-int)", defs));
@@ -1473,12 +1473,12 @@ mod tests {
         assert!(e.contains("is no pattern — a quoted symbol `'sym` is"), "{}", e);
     }
 
-    /// A method belongs to the type its receiver names; a function type
+    /// A method belongs to the type its `impl` names; a function type
     /// names none.
     #[test]
-    fn a_method_s_receiver_names_a_type() {
-        let e = check_err("(defmethod size ((v (fn (int) int))) int 1)");
-        assert!(e.contains("defmethod: the receiver's type `(fn (int) int)` names no type"), "{}", e);
+    fn an_impl_s_target_names_a_type() {
+        let e = check_err("(impl (fn (int) int) (defun size (self) int 1))");
+        assert!(e.contains("impl: the target `(fn (int) int)` names no type"), "{}", e);
     }
 
     /// A value called, or applied, before anything decided its type is

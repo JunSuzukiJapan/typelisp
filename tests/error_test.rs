@@ -248,10 +248,10 @@ fn a_defenum_error_type_implements_the_error_trait() {
     let src = r#"
         (defenum ConfigErr (Missing-key string) (Bad-value string))
         (impl Error ConfigErr
-          (defmethod message (self) string
+          (defun message (self) string
             (match self ((Missing-key k) (append "missing key: " k))
                         ((Bad-value v) (append "bad value: " v))))
-          (defmethod source (self) Option<:dyn Error> (Option::None)))
+          (defun source (self) Option<:dyn Error> (Option::None)))
         (defun describe ((e :dyn Error)) string (message e))
         (describe (ConfigErr::Missing-key "port"))
     "#;
@@ -265,12 +265,12 @@ fn source_returns_the_wrapped_error() {
     let src = r#"
         (defstruct LowErr (detail string))
         (impl Error LowErr
-          (defmethod message (self) string self::detail)
-          (defmethod source (self) Option<:dyn Error> (Option::None)))
+          (defun message (self) string self::detail)
+          (defun source (self) Option<:dyn Error> (Option::None)))
         (defstruct HighErr (cause LowErr))
         (impl Error HighErr
-          (defmethod message (self) string "high-level failure")
-          (defmethod source (self) Option<:dyn Error> (Option::Some self::cause)))
+          (defun message (self) string "high-level failure")
+          (defun source (self) Option<:dyn Error> (Option::Some self::cause)))
         (defun root-message ((e :dyn Error)) string
           (match (source e) ((Some inner) (message inner)) ((None) (message e))))
         (root-message (make-instance 'HighErr :cause (make-instance 'LowErr :detail "disk offline")))
@@ -286,8 +286,8 @@ fn as_dyn_error_unifies_builtin_and_user_error_types() {
     let src = r#"(use std::error::as-dyn-error std::num::parse-int) 
         (defstruct AppErr (why string))
         (impl Error AppErr
-          (defmethod message (self) string self::why)
-          (defmethod source (self) Option<:dyn Error> (Option::None)))
+          (defun message (self) string self::why)
+          (defun source (self) Option<:dyn Error> (Option::None)))
         (defun fail-app () Result<int,AppErr> (Result::Err (make-instance 'AppErr :why "app said no")))
         (defun describe ((r Result<int, :dyn Error>)) string
           (match r ((Ok _) "?") ((Err e) (message e))))
@@ -309,23 +309,23 @@ fn a_trait_written_in_type_position_is_rejected() {
 fn a_type_may_not_take_a_traits_name() {
     // Types and traits share one name space per module (Rust's rule), which
     // is why the built-in error types could not also be called `Error`.
-    assert_prelude_type_error("(module m (deftrait Fault () (defmethod m (self) int)) (defstruct Fault (msg string)))");
-    assert_prelude_type_error("(module m (deftrait Fault () (defmethod m (self) int)) (defenum Fault (Boom string)))");
+    assert_prelude_type_error("(module m (deftrait Fault () (defun m (self) int)) (defstruct Fault (msg string)))");
+    assert_prelude_type_error("(module m (deftrait Fault () (defun m (self) int)) (defenum Fault (Boom string)))");
 }
 
 #[test]
 fn a_trait_may_not_take_a_types_name() {
     // The other direction, on a bare checker so the names are free to start
     // with: whichever is defined second is the one rejected.
-    assert_type_error("(defstruct Thing (x int)) (deftrait Thing () (defmethod m (self) int))");
-    assert_type_error("(deftrait Gadget () (defmethod m (self) int)) (defstruct Gadget (x int))");
-    assert_type_error("(deftrait Widget () (defmethod m (self) int)) (defenum Widget (a))");
+    assert_type_error("(defstruct Thing (x int)) (deftrait Thing () (defun m (self) int))");
+    assert_type_error("(deftrait Gadget () (defun m (self) int)) (defstruct Gadget (x int))");
+    assert_type_error("(deftrait Widget () (defun m (self) int)) (defenum Widget (a))");
 }
 
 #[test]
 fn a_type_and_a_trait_of_the_same_name_may_live_in_different_modules() {
     // The rule is per-namespace, like every other name in this language.
-    let src = "(module a (deftrait Same () (defmethod m (self) int))) \
+    let src = "(module a (deftrait Same () (defun m (self) int))) \
                (module b (defstruct Same (x int)))";
     assert!(program(src).is_ok());
 }

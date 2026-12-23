@@ -87,10 +87,10 @@ pub fn target_symbol_name(target: &crate::CompileTarget) -> String {
 }
 
 
-/// `Vector<T>`'s builtin methods that have no compiled `defmethod` body and so
+/// `Vector<T>`'s builtin methods that have no compiled method body and so
 /// must be lowered to a dedicated `vector-op` node (`translate_vector_method`)
 /// rather than routed through the generic `assoc` path. Deliberately *not*
-/// `iter`: that one is a real prelude `defmethod` (`vector-iter::new`), a
+/// `iter`: that one is a real prelude method (`vector-iter::new`), a
 /// normal compiled method, so it stays on the `assoc` path. `HashTable<K,V>`
 /// shares the `new`/`get`/`set` names but a different `type_name`, so the
 /// [`path_is_builtin`] guard at the call site keeps them apart.
@@ -99,7 +99,7 @@ pub const VECTOR_BUILTIN_METHODS: [u32; 6] = [wk::M_NEW, wk::M_GET, wk::SET, wk:
 /// `HashTable<K,V>`'s builtin methods lowered to a `hashtable-op` node
 /// (`translate_hashtable_method` -> the `rt_hashtable_*` family) rather than
 /// the generic `assoc` path — every one except `iter`, `get`, `set`,
-/// `remove`, `maphash` and `size`, which are genuine prelude `defmethod`s.
+/// `remove`, `maphash` and `size`, which are genuine prelude methods.
 ///
 /// `get`/`set`/`remove` were here once, as three whole-lookup shims. They
 /// could not stay: looking a key up means hashing it and comparing it, and

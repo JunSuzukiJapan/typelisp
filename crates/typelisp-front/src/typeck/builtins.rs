@@ -554,7 +554,7 @@ fn hashtable(reg: &mut Registry) {
     def.method("new", false, false, vec![hash_fn.clone(), test_fn.clone()], table.clone());
     def.hidden_instance("hash-function", vec![table.clone()], hash_fn);
     def.hidden_instance("test-function", vec![table.clone()], test_fn);
-    // `get`/`set`/`remove` are **not here**. They are prelude `defmethod`s
+    // `get`/`set`/`remove` are **not here**. They are prelude methods
     // (`(:where (Hash K))`), written on the five bucket primitives below —
     // because looking a key up means hashing it and comparing it, and both
     // of those are the key type's own methods, written in typelisp. A
@@ -919,7 +919,7 @@ impl<'r> BuiltinType<'r> {
         let reown = Subst::positional(&self.params, &own.iter().map(|p| Type::Param(*p)).collect::<Vec<_>>());
         let params = params.iter().map(|t| reown.apply(t)).collect();
         let sig = FnDef { public, ..builtin_fn(own, params, reown.apply(&ret)) };
-        self.reg.define_method(self.path, name, MethodDef { sig, instance, home: None, inst_args: None });
+        self.reg.define_method(self.path, name, MethodDef { sig, instance, inst_args: None });
     }
 }
 

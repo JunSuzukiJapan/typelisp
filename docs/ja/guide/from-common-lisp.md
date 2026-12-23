@@ -200,18 +200,32 @@ CL の `equal` です。自前の型は `(impl Equal 型 ...)` を書くと、�
 `defclass`・`defgeneric`・メソッドコンビネーションはありません。
 
 - データ型は `defstruct`（構造体）と `defenum`（直和型）で定義します。
-- `defmethod` はありますが、総称関数ではありません。メソッドは型ごとに `impl` にまとめて
-  `defmethod` で書くか（Rust の固有 impl と同じ形）、`impl` の外で `(defmethod m ((x 型) ...) ...)`
-  と書きます。呼び出し先は**最初の引数の静的な型**だけで決まり、多重ディスパッチはしません。
+- `defmethod` はありません。メソッドは `defun` で、型ごとに `impl` にまとめて書きます（Rust の
+  固有 impl と同じ形）。呼び出し先は**最初の引数の静的な型**だけで決まり、多重ディスパッチは
+  しません。
 
   ```lisp
   (defstruct point (x i32) (y i32))
 
   (impl point
-    (defmethod new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; 静的メソッド
-    (defmethod norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; メソッド
+    (defun new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; 静的メソッド
+    (defun norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; メソッド
 
   (norm2 (point::new 3 4))   ; => 25
+  ```
+
+- `t` に特殊化した既定のメソッドと、クラスごとのメソッドの組は、トレイトで書きます。
+
+  ```lisp
+  (deftrait Describe ()
+    (defun describe (self) string))
+  (impl Describe int
+    (defun describe (self) string "an int"))
+  (impl<T> Describe T
+    (defun describe (self) string "something"))
+
+  (describe 1)     ; => "an int"
+  (describe "s")   ; => "something"
   ```
 
 - 型をまたいで共通の操作を持たせるときはトレイト（`deftrait` / `impl`）を使います。実行時に

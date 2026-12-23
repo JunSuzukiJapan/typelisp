@@ -1,5 +1,5 @@
 //! Tests for the built-in `HashTable<K,V>` (CRUD via instance/static methods)
-//! and the generic-receiver `defmethod`/assoc-call dispatch it depends on
+//! and the generic-receiver method/assoc-call dispatch it depends on
 //! (see `typeck::method`'s `AssocCall`/`subst` handling).
 
 extern crate typelisp;
@@ -11,7 +11,7 @@ use typelisp::{load_prelude, Checker, EvalError, Heap, Interp, Reader, Value};
 /// value alongside the heap (so `Sexpr` results can be inspected).
 ///
 /// Loads the prelude, because `get`/`set`/`remove` **are** prelude
-/// `defmethod`s: looking a key up means hashing it and comparing it, and both
+/// methods: looking a key up means hashing it and comparing it, and both
 /// are the key type's own `sxhash`/`equals`, so no builtin could do it. Their
 /// `(:where (Hash K))` bound is what turned "unsupported key type" from a
 /// runtime panic into a type error — and then into no restriction at all, a

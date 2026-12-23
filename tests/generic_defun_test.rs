@@ -209,22 +209,22 @@ fn a_bounded_generic_can_delegate_with_a_structured_associated_type_pin() {
     );
 }
 
-/// A generic `defmethod` whose receiver spells the owner type's parameter with
+/// A generic method whose receiver spells the owner type's parameter with
 /// a different letter than the owner's own declaration.
 ///
 /// `check_assoc_call` specializes a call by zipping the *owner type's*
 /// parameter names against the receiver's concrete arguments, and the
-/// registered signature used to keep whatever names the `defmethod` was written
+/// registered signature used to keep whatever names the method was written
 /// in — so `Vector<A>` left its `a` unsubstituted and rejected a concrete
 /// argument, while the identical method spelled `Vector<T>` worked. Same
 /// name-coincidence failure as the two above, in a third place.
 #[test]
-fn a_generic_defmethod_may_name_the_receivers_type_parameter_freely() {
+fn a_generic_method_may_name_the_receivers_type_parameter_freely() {
     assert_eq!(
         eval_ok_with_prelude(
             "(defstruct bag<T> (items Vector<T>))
              (impl<A> bag<A>
-               (defmethod keepif (self (pred (fn (A) bool))) Vector<A>
+               (defun keepif (self (pred (fn (A) bool))) Vector<A>
                  (filter (iter self::items) pred)))
              (let ((v (the Vector<int> (Vector::new))))
                (push v 1) (push v 5)
@@ -236,12 +236,12 @@ fn a_generic_defmethod_may_name_the_receivers_type_parameter_freely() {
 
 /// And on a user `defstruct`, where the same rule applies.
 #[test]
-fn a_generic_defmethod_on_a_user_struct_may_rename_its_type_parameter() {
+fn a_generic_method_on_a_user_struct_may_rename_its_type_parameter() {
     assert_eq!(
         eval_ok_with_prelude(
             "(defstruct box<T> (v T))
              (impl<A> box<A>
-  (defmethod apply-to (self (f (fn (A) A))) A (f self::v)))
+  (defun apply-to (self (f (fn (A) A))) A (f self::v)))
              (apply-to (make-instance 'box :v 4) (lambda ((x int)) int (* x 2)))"
         ),
         Value::Int(8)

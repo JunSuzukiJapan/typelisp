@@ -1349,7 +1349,7 @@ fn llvm_op_key(type_name: &Path, self_repr: &Repr) -> Option<&'static str> {
 
 /// A `Vector<T>` builtin -> `(vector-op method kind form... [option-name])`.
 ///
-/// None of these has a compiled `defmethod` body, so there is nothing to
+/// None of these has a compiled method body, so there is nothing to
 /// call; `compile-vector-op` emits the `rt_struct_*` calls directly. `kind` is
 /// `T`'s, since every one of the methods either reads or writes a `T` across
 /// the boxed-struct boundary. `new` has no receiver to read `T` from and no
@@ -3943,7 +3943,7 @@ mod tests {
     /// A method mangles through the type path, so two same-named types in
     /// different modules cannot collide on one symbol.
     #[test]
-    fn a_defmethod_mangles_through_its_type() {
+    fn a_method_mangles_through_its_type() {
         let (name, params, body) =
             top_level(&[], "(defmethod ::m::point area false ((self struct)) i32 (field-get (var self) 0 i32))")
                 .expect("a defmethod is compiled");

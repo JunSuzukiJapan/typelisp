@@ -157,7 +157,7 @@ fn with_standard_io_syntax_restores_the_escape_flag() {
 const POINT: &str = r#"
 (defstruct point (x int) (y int))
 (impl point
-  (defmethod brief (self (colon bool) (at bool)) string
+  (defun brief (self (colon bool) (at bool)) string
     (if colon (format false "<~a,~a>" self::x self::y) (format false "~a/~a" self::x self::y))))
 "#;
 
@@ -369,13 +369,13 @@ fn a_call_directive_works_through_a_stream_destination() {
 fn print_object_reaches_a_generic_type() {
     is_true(
         r#"(defstruct gen<T> (v T))
-           (impl<T> print-object gen<T> (defmethod print-object (self (escape bool)) string "GEN"))
+           (impl<T> print-object gen<T> (defun print-object (self (escape bool)) string "GEN"))
            (equal (format false "~a" (make-instance 'gen :v 1)) "GEN")"#,
     );
     // Still reachable by name, as it always was.
     is_true(
         r#"(defstruct gen<T> (v T))
-           (impl<T> print-object gen<T> (defmethod print-object (self (escape bool)) string "GEN"))
+           (impl<T> print-object gen<T> (defun print-object (self (escape bool)) string "GEN"))
            (equal (print-object (make-instance 'gen :v 1) true) "GEN")"#,
     );
 }
@@ -387,13 +387,13 @@ fn print_object_reaches_a_generic_type() {
 fn each_instantiation_reaches_its_own_print_object() {
     is_true(
         r#"(defstruct wi (n int))
-           (impl print-object wi (defmethod print-object (self (escape bool)) string "INT"))
+           (impl print-object wi (defun print-object (self (escape bool)) string "INT"))
            (defstruct ws (s string))
-           (impl print-object ws (defmethod print-object (self (escape bool)) string "STR"))
+           (impl print-object ws (defun print-object (self (escape bool)) string "STR"))
            (defstruct gen<T> (v T))
            (impl<T> print-object gen<T>
              (:where (print-object T))
-             (defmethod print-object (self (escape bool)) string
+             (defun print-object (self (escape bool)) string
                (append "gen-of-" (print-object (v self) escape))))
            (and (equal (format false "~a" (make-instance 'gen :v (make-instance 'wi :n 1))) "gen-of-INT")
                 (equal (format false "~a" (make-instance 'gen :v (make-instance 'ws :s "x"))) "gen-of-STR"))"#,
@@ -408,9 +408,9 @@ fn each_instantiation_reaches_its_own_print_object() {
 fn print_object_reaches_a_builtin_generic_type() {
     is_true(
         r#"(defstruct point (x int) (y int))
-           (impl print-object point (defmethod print-object (self (escape bool)) string "P"))
+           (impl print-object point (defun print-object (self (escape bool)) string "P"))
            (impl<T> print-object Vector<T> (:where (print-object T))
-             (defmethod print-object (self (escape bool)) string "V"))
+             (defun print-object (self (escape bool)) string "V"))
            (equal (format false "~a" (the Vector<point> (Vector::new))) "V")"#,
     );
 }

@@ -124,7 +124,7 @@ fn psetq_and_psetf_assign_in_parallel() {
     assert_eq!(show("(let ((a 1) (b 2)) (setq a b b a) (format false \"~a/~a\" a b))"), "2/2");
 }
 
-/// `pushnew` is a `defmethod`, not a macro: CL needs a macro because its
+/// `pushnew` is a method, not a macro: CL needs a macro because its
 /// `place` is rewritten, and a `Vector<T>` mutates in place instead.
 #[test]
 fn pushnew_adds_only_what_is_not_already_there() {

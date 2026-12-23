@@ -27,16 +27,16 @@ fn eval_err(src: &str) -> String {
 /// Two shapes implementing one trait — the setup every test below builds on.
 const SHAPES: &str = r#"
 (deftrait Drawable ()
-  (defmethod draw (self) string)
-  (defmethod sides (self) int))
+  (defun draw (self) string)
+  (defun sides (self) int))
 (defstruct circle (r int))
 (defstruct square (side int))
 (impl Drawable circle
-  (defmethod draw (self) string "circle")
-  (defmethod sides (self) int 0))
+  (defun draw (self) string "circle")
+  (defun sides (self) int 0))
 (impl Drawable square
-  (defmethod draw (self) string "square")
-  (defmethod sides (self) int 4))
+  (defun draw (self) string "square")
+  (defun sides (self) int 4))
 "#;
 
 // ---- dispatch -----------------------------------------------------------
@@ -77,9 +77,9 @@ fn a_second_slot_dispatches_independently_of_the_first() {
 #[test]
 fn a_method_argument_and_return_value_cross_the_vtable() {
     let src = r#"
-        (deftrait Scaler () (defmethod scale (self (k int)) int))
+        (deftrait Scaler () (defun scale (self (k int)) int))
         (defstruct fixed (n int))
-        (impl Scaler fixed (defmethod scale (self (k int)) int (* self::n k)))
+        (impl Scaler fixed (defun scale (self (k int)) int (* self::n k)))
         (defun apply-scale ((s :dyn Scaler) (k int)) int (scale s k))
         (apply-scale (make-instance 'fixed :n 6) 7)"#;
     assert_eq!(eval_ok(src), Value::Int(42));
@@ -185,8 +185,8 @@ fn a_primitive_cannot_be_boxed_even_when_it_implements_the_trait() {
     // such a primitive: its word is a fixnum or a bignum box, a heap
     // representation already, so it boxes like `string` does.)
     let src = r#"
-        (deftrait Speak () (defmethod say (self) string))
-        (impl Speak i32 (defmethod say (self) string "i32"))
+        (deftrait Speak () (defun say (self) string))
+        (impl Speak i32 (defun say (self) string "i32"))
         (defun hear ((s :dyn Speak)) string (say s))
         (hear (the i32 1))"#;
     let m = eval_err(src);
@@ -207,7 +207,7 @@ fn a_method_the_trait_does_not_declare_cannot_be_called_on_a_trait_object() {
 #[test]
 fn a_trait_with_a_static_method_is_not_object_safe() {
     let src = r#"
-        (deftrait Zeroed () (defmethod zero ((n int)) int))
+        (deftrait Zeroed () (defun zero ((n int)) int))
         (defun f ((z :dyn Zeroed)) int 0)
         (f 1)"#;
     let m = eval_err(src);
@@ -217,9 +217,9 @@ fn a_trait_with_a_static_method_is_not_object_safe() {
 #[test]
 fn a_method_returning_self_makes_a_trait_not_object_safe() {
     let src = r#"
-        (deftrait Cloneable () (defmethod dup (self) Self))
+        (deftrait Cloneable () (defun dup (self) Self))
         (defstruct cell (n int))
-        (impl Cloneable cell (defmethod dup (self) Self (make-instance 'cell :n self::n)))
+        (impl Cloneable cell (defun dup (self) Self (make-instance 'cell :n self::n)))
         (defun f ((c :dyn Cloneable)) int 0)
         (f (make-instance 'cell :n 1))"#;
     let m = eval_err(src);
@@ -236,8 +236,8 @@ fn an_unknown_trait_name_is_reported_as_such() {
 fn upcasting_to_a_non_supertrait_is_rejected() {
     let src = format!(
         "{SHAPES}
-         (deftrait Named () (defmethod name (self) string))
-         (impl Named circle (defmethod name (self) string \"c\"))
+         (deftrait Named () (defun name (self) string))
+         (impl Named circle (defun name (self) string \"c\"))
          (defun render ((d :dyn Drawable)) string (draw d))
          (defun relabel ((n :dyn Named)) string (render n))
          (relabel (make-instance 'circle :r 1))"
@@ -260,15 +260,15 @@ fn dyn_in_a_value_position_is_a_type_error() {
 /// enough to show that an inherited slot dispatches per implementation.
 const CHAIN: &str = r#"
 (deftrait Named ()
-  (defmethod name (self) string))
+  (defun name (self) string))
 (deftrait Greeter (Named)
-  (defmethod greeting (self) string))
+  (defun greeting (self) string))
 (defstruct dog (n int))
 (defstruct cat (n int))
-(impl Named dog (defmethod name (self) string "dog"))
-(impl Greeter dog (defmethod greeting (self) string "woof"))
-(impl Named cat (defmethod name (self) string "cat"))
-(impl Greeter cat (defmethod greeting (self) string "meow"))
+(impl Named dog (defun name (self) string "dog"))
+(impl Greeter dog (defun greeting (self) string "woof"))
+(impl Named cat (defun name (self) string "cat"))
+(impl Greeter cat (defun greeting (self) string "meow"))
 "#;
 
 #[test]
@@ -383,17 +383,17 @@ fn downcasting_to_a_subtrait_is_rejected() {
 /// proves the swap happened: reusing `D`'s table would have called `b-tag`,
 /// which occupies slot 0 there.
 const DIAMOND: &str = r#"
-(deftrait B () (defmethod b-tag (self) int))
-(deftrait C () (defmethod c-tag (self) int))
-(deftrait D (B C) (defmethod d-tag (self) int))
+(deftrait B () (defun b-tag (self) int))
+(deftrait C () (defun c-tag (self) int))
+(deftrait D (B C) (defun d-tag (self) int))
 (defstruct cell (n int))
 (defstruct pair (n int))
-(impl B cell (defmethod b-tag (self) int 1))
-(impl C cell (defmethod c-tag (self) int 2))
-(impl D cell (defmethod d-tag (self) int 3))
-(impl B pair (defmethod b-tag (self) int 4))
-(impl C pair (defmethod c-tag (self) int 5))
-(impl D pair (defmethod d-tag (self) int 6))
+(impl B cell (defun b-tag (self) int 1))
+(impl C cell (defun c-tag (self) int 2))
+(impl D cell (defun d-tag (self) int 3))
+(impl B pair (defun b-tag (self) int 4))
+(impl C pair (defun c-tag (self) int 5))
+(impl D pair (defun d-tag (self) int 6))
 "#;
 
 #[test]
@@ -438,17 +438,17 @@ fn upcasting_twice_reaches_a_supertrait_of_the_supertrait() {
     // the second conversion has to find a table registered for a box the
     // *first* conversion produced.
     let src = r#"
-        (deftrait A () (defmethod a-tag (self) int))
-        (deftrait X () (defmethod x-tag (self) int))
-        (deftrait B () (defmethod b-tag (self) int))
-        (deftrait C (X A) (defmethod c-tag (self) int))
-        (deftrait D (B C) (defmethod d-tag (self) int))
+        (deftrait A () (defun a-tag (self) int))
+        (deftrait X () (defun x-tag (self) int))
+        (deftrait B () (defun b-tag (self) int))
+        (deftrait C (X A) (defun c-tag (self) int))
+        (deftrait D (B C) (defun d-tag (self) int))
         (defstruct cell (n int))
-        (impl A cell (defmethod a-tag (self) int 1))
-        (impl X cell (defmethod x-tag (self) int 2))
-        (impl B cell (defmethod b-tag (self) int 3))
-        (impl C cell (defmethod c-tag (self) int 4))
-        (impl D cell (defmethod d-tag (self) int 5))
+        (impl A cell (defun a-tag (self) int 1))
+        (impl X cell (defun x-tag (self) int 2))
+        (impl B cell (defun b-tag (self) int 3))
+        (impl C cell (defun c-tag (self) int 4))
+        (impl D cell (defun d-tag (self) int 5))
         (defun only-a ((a :dyn A)) int (a-tag a))
         (defun only-c ((c :dyn C)) int (only-a c))
         (defun via ((d :dyn D)) int (only-c d))
@@ -466,17 +466,17 @@ fn upcasting_reaches_a_trait_that_is_a_prefix_of_the_source_but_not_of_the_step(
     // conversion asking for a table `D`'s own prefix test would have
     // considered unnecessary.
     let src = r#"
-        (deftrait A () (defmethod a-tag (self) int))
-        (deftrait X () (defmethod x-tag (self) int))
-        (deftrait B (A) (defmethod b-tag (self) int))
-        (deftrait C (X A) (defmethod c-tag (self) int))
-        (deftrait D (B C) (defmethod d-tag (self) int))
+        (deftrait A () (defun a-tag (self) int))
+        (deftrait X () (defun x-tag (self) int))
+        (deftrait B (A) (defun b-tag (self) int))
+        (deftrait C (X A) (defun c-tag (self) int))
+        (deftrait D (B C) (defun d-tag (self) int))
         (defstruct cell (n int))
-        (impl A cell (defmethod a-tag (self) int 1))
-        (impl X cell (defmethod x-tag (self) int 2))
-        (impl B cell (defmethod b-tag (self) int 3))
-        (impl C cell (defmethod c-tag (self) int 4))
-        (impl D cell (defmethod d-tag (self) int 5))
+        (impl A cell (defun a-tag (self) int 1))
+        (impl X cell (defun x-tag (self) int 2))
+        (impl B cell (defun b-tag (self) int 3))
+        (impl C cell (defun c-tag (self) int 4))
+        (impl D cell (defun d-tag (self) int 5))
         (defun only-a ((a :dyn A)) int (a-tag a))
         (defun only-c ((c :dyn C)) int (only-a c))
         (defun via ((d :dyn D)) int (only-c d))
@@ -501,13 +501,13 @@ fn an_upcast_box_is_still_a_trait_object_for_match() {
 #[test]
 fn upcasting_to_the_first_supertrait_of_a_multi_supertrait_chain_works() {
     let src = r#"
-        (deftrait B () (defmethod b-tag (self) int))
-        (deftrait C () (defmethod c-tag (self) int))
-        (deftrait D (B C) (defmethod d-tag (self) int))
+        (deftrait B () (defun b-tag (self) int))
+        (deftrait C () (defun c-tag (self) int))
+        (deftrait D (B C) (defun d-tag (self) int))
         (defstruct cell (n int))
-        (impl B cell (defmethod b-tag (self) int 1))
-        (impl C cell (defmethod c-tag (self) int 2))
-        (impl D cell (defmethod d-tag (self) int 3))
+        (impl B cell (defun b-tag (self) int 1))
+        (impl C cell (defun c-tag (self) int 2))
+        (impl D cell (defun d-tag (self) int 3))
         (defun only-b ((b :dyn B)) int (b-tag b))
         (defun via ((d :dyn D)) int (only-b d))
         (via (make-instance 'cell :n 0))"#;
@@ -522,9 +522,9 @@ fn upcasting_to_the_first_supertrait_of_a_multi_supertrait_chain_works() {
 #[test]
 fn an_impl_for_one_instantiation_covers_only_that_instantiation() {
     let defs = r#"
-(deftrait Show () (defmethod show (self) string))
+(deftrait Show () (defun show (self) string))
 (defstruct Box<T> (v T))
-(impl Show Box<int> (defmethod show (self) string (format false "int box ~a" (+ self::v 1))))
+(impl Show Box<int> (defun show (self) string (format false "int box ~a" (+ self::v 1))))
 (defun f ((s :dyn Show)) string (show s))
 "#;
     assert_eq!(eval_ok(&format!("{}(equal (f (make-instance 'Box :v 1)) \"int box 2\")", defs)), Value::Bool(true));

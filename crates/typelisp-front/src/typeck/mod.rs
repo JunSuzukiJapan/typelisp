@@ -10,7 +10,7 @@
 //! - [`defvar`]: global variables.
 //! - [`defstruct`]: defining a struct type and its accessors.
 //! - [`defenum`]: defining a sum type.
-//! - [`defmethod`]: defining a method outside an `impl`.
+//! - [`define_method`]: defining a method an `impl` gives a type.
 //! - [`deftrait`]: defining a trait.
 //! - [`impl_block`]: an inherent `impl`, the methods of one type.
 //! - [`trait_impl`]: an `impl` of a trait for a type.
@@ -67,7 +67,7 @@ pub(crate) mod describe;
 pub(crate) mod defenum;
 pub(crate) mod defffi;
 pub(crate) mod defmacro;
-pub(crate) mod defmethod;
+pub(crate) mod define_method;
 pub(crate) mod defsignature;
 pub(crate) mod defstruct;
 pub(crate) mod deftrait;
@@ -76,7 +76,6 @@ pub(crate) mod defun;
 pub(crate) mod defvar;
 pub(crate) mod documentation;
 pub(crate) mod dyn_trait;
-pub(crate) mod every_type;
 pub(crate) mod editor;
 pub(crate) mod exhaustive;
 pub(crate) mod format;

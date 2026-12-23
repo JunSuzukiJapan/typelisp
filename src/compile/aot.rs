@@ -100,7 +100,7 @@ const ENTRY_POINT_NAME: &str = "main";
 /// the same items; the enclosing
 /// module is already baked into
 /// each item's own fully-qualified `Path`, so flattening loses nothing —
-/// each `defun`/`defmethod` becomes a [`CompileTarget`] by that full path,
+/// each `defun` becomes a [`CompileTarget`] by that full path,
 /// never by its last segment alone, which is what lets a module-qualified
 /// name and a same-named one in another module compile to different LLVM
 /// symbols.
@@ -199,7 +199,7 @@ fn collect_aot_item(
         wk::EXPR if is_entry_call(heap, tl, entry_path) => return Ok(()),
         _ => {
             return Err(format!(
-                "compile-file only supports top-level `defun`/`defmethod`/`defvar`/`defparameter`/`defconstant`/`defmacro`/`defsignature`/`defstruct`/`defenum`/`defffi`/`use`/`module`/`impl`, found `{}`",
+                "compile-file only supports top-level `defun`/`defvar`/`defparameter`/`defconstant`/`defmacro`/`defsignature`/`defstruct`/`defenum`/`defffi`/`use`/`module`/`impl`, found `{}`",
                 core::op_spelling(heap, tl).unwrap_or_default()
             ))
         }
@@ -539,7 +539,7 @@ pub fn compile_file_with(source_path: &str, output_path: &str, options: &BuildOp
     chk.enter_file_module(&entry_segs).map_err(|e| e.to_string())?;
 
     // Every top-level form in an AOT source file must be something with a
-    // compiled body or none at all: `defun`/`defmethod` (bodies),
+    // compiled body or none at all: `defun` (bodies),
     // `defvar`/`defconstant` (a global plus an initializer),
     // `defstruct`/`defenum` (type definitions with no codegen of their own),
     // `defmacro`/`defsignature` (nothing left to emit once checked),

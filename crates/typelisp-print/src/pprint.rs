@@ -908,7 +908,6 @@ fn code_style((elems, tail): &Items) -> Option<usize> {
         wk::LAMBDA | wk::DEFMACRO | wk::IMPL | wk::LABELS | wk::DO => 2,
         wk::DEFVAR | wk::DEFCONSTANT => 2,
         wk::DEFUN => 3,
-        wk::DEFMETHOD => 4,
         _ => return None,
     })
 }

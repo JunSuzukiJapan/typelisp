@@ -1,9 +1,9 @@
 //! Tests for the built-in `String`/`char` instance methods
 //! ([cl-equivalence-catalog.md](../docs/dev/cl-equivalence-catalog.md) §2.2 d),
-//! reusing the primitive-type `defmethod` receiver support from step 1
+//! reusing the primitive-type method receiver support from step 1
 //! (`receiver_method`'s `prim_type_path` dispatch) — these are
 //! metadata-only `AssocFn`s (`registry::string_assoc`/`char_assoc`) with no
-//! `defmethod` body, falling back to `eval_builtin_method` at runtime, the
+//! method body, falling back to `eval_builtin_method` at runtime, the
 //! same pattern as `HashTable`.
 
 extern crate typelisp;

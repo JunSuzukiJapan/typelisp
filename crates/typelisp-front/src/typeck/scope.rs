@@ -136,7 +136,7 @@ mod tests {
     }
 
     /// The `impl<T,U>` and the method's own parameters are one frame, owned
-    /// by the method, so `impl<T> ... (defmethod m<T> ...)` declares `T` twice.
+    /// by the method, so `impl<T> ... (defun m<T> ...)` declares `T` twice.
     #[test]
     fn an_impls_and_a_methods_parameters_are_one_frame() {
         let root = TypeScope::empty();
