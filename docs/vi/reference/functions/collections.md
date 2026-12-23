@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/collections.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/reference/functions/collections.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Chuỗi, ký tự và tập hợp
 
 `string`, `char`, `Vector<T>`, `HashTable<K,V>`, `Array<T>`, `BitVector`, `HashSet<T>`, `SortedTable<K,V>` và `Deque<T>`.
@@ -118,7 +118,7 @@ tại nơi tạo bảng (`f64` không có `Hash` vì `NaN`).
 
 ```lisp
 (deftrait Hash (Equal)
-  (defmethod sxhash (self) int))              ; trả về giá trị không âm vừa một fixnum
+  (defun sxhash (self) int))              ; trả về giá trị không âm vừa một fixnum
 ```
 
 `Hash` được cài đặt cho: `int` và sáu kiểu số nguyên độ rộng cố định, `bool`, `char`, `string`, `symbol`
@@ -130,10 +130,10 @@ của `string` dùng.
 (use std::hash::*sxhash-mask*)
 (defstruct point (x int) (y int))
 (impl Equal point
-  (defmethod equal (self (other Self)) bool
+  (defun equal (self (other Self)) bool
     (if (= self::x other::x) (= self::y other::y) false)))
 (impl Hash point
-  (defmethod sxhash (self) int (logand (+ (* 31 self::x) self::y) *sxhash-mask*)))
+  (defun sxhash (self) int (logand (+ (* 31 self::x) self::y) *sxhash-mask*)))
 
 (let ((h (the HashTable<point,string> (HashTable::new :test 'equal))))
   (progn (set h (make-instance 'point :x 1 :y 2) "a")

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/modules.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/guide/modules.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # 模块与文件结构
 
 本指南说明如何组织由多个文件构成的程序。详细的语法规则见[语法参考](../reference/syntax.md#310-module--use--命名空间)
@@ -52,9 +52,9 @@ src = "src"
   (+ (square (- a::x b::x)) (square (- a::y b::y))))
 
 (impl point
-  (pub defmethod new ((x i32) (y i32) (tag string)) point
+  (pub defun new ((x i32) (y i32) (tag string)) point
     (make-instance 'point :x x :y y :tag tag))
-  (pub defmethod origin () point (point::new 0 0 "o")))
+  (pub defun origin () point (point::new 0 0 "o")))
 ```
 
 `main.typl`：

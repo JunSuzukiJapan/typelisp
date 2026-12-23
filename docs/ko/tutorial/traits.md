@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/tutorial/traits.md @ 6271c6d8b68694e1d27dd2e349b08117d2ef2bfb -->
+<!-- translated-from: docs/ja/tutorial/traits.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # 트레이트
 
 트레이트는 "이 타입은 이런 연산을 지원한다"는 약속이다. 트레이트를 쓰면 여러 타입이 같은 이름의 연산을 공유할 수
@@ -11,8 +11,8 @@
 
 ```lisp
 (deftrait Shape ()
-  (defmethod area (self) int)
-  (defmethod name (self) string))
+  (defun area (self) int)
+  (defun name (self) string))
 ```
 
 - 트레이트 이름 뒤의 `()`는 상속하는 트레이트의 목록이다(4절). 없으면 비워 둔다.
@@ -25,12 +25,12 @@
 (defstruct rect (w int) (h int))
 
 (impl Shape circle
-  (defmethod area (self) int (* 3 self::r self::r))
-  (defmethod name (self) string "circle"))
+  (defun area (self) int (* 3 self::r self::r))
+  (defun name (self) string "circle"))
 
 (impl Shape rect
-  (defmethod area (self) int (* self::w self::h))
-  (defmethod name (self) string "rect"))
+  (defun area (self) int (* self::w self::h))
+  (defun name (self) string "rect"))
 ```
 
 구현한 메서드는 보통 함수처럼 호출한다.
@@ -73,16 +73,16 @@ error: ...: type error: report: type `int` does not implement trait `shape` requ
 
 ```lisp
 (deftrait Describe ()
-  (defmethod label (self) string)
-  (defmethod describe (self) string
+  (defun label (self) string)
+  (defun describe (self) string
     (format false "<~a>" (label self))))
 
 (impl Describe circle
-  (defmethod label (self) string "a circle"))            ; describe는 기본 구현
+  (defun label (self) string "a circle"))            ; describe는 기본 구현
 
 (impl Describe rect
-  (defmethod label (self) string "a rect")
-  (defmethod describe (self) string "[rect]"))           ; 여기에 쓴 것이 우선
+  (defun label (self) string "a rect")
+  (defun describe (self) string "[rect]"))           ; 여기에 쓴 것이 우선
 
 (describe (make-instance 'circle :r 1))     ; => "<a circle>"
 (describe (make-instance 'rect :w 1 :h 1))     ; => "[rect]"
@@ -106,10 +106,10 @@ error: ...: type error: report: type `int` does not implement trait `shape` requ
 (defstruct money (yen int))
 
 (impl Equal money
-  (defmethod equal (self (other Self)) bool (= self::yen other::yen)))
+  (defun equal (self (other Self)) bool (= self::yen other::yen)))
 
 (impl Ord money
-  (defmethod < (self (other Self)) bool (< self::yen other::yen)))
+  (defun < (self (other Self)) bool (< self::yen other::yen)))
 
 (> (make-instance 'money :yen 5) (make-instance 'money :yen 3))     ; => true (Ord의 기본 구현)
 ```
@@ -119,7 +119,7 @@ error: ...: type error: report: type `int` does not implement trait `shape` requ
 
 ```lisp
 (impl print-object money
-  (defmethod print-object (self (escape bool)) string
+  (defun print-object (self (escape bool)) string
     (format false "~a yen" self::yen)))
 
 (println "~a" (make-instance 'money :yen 500))              ; 500 yen

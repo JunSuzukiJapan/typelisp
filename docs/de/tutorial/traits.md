@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/tutorial/traits.md @ 6271c6d8b68694e1d27dd2e349b08117d2ef2bfb -->
+<!-- translated-from: docs/ja/tutorial/traits.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Traits
 
 Ein Trait ist das Versprechen „dieser Typ unterstützt diese Operationen“. Mit Traits können mehrere Typen
@@ -12,8 +12,8 @@ Wir definieren die Operationen, die Fläche und Namen einer Figur zurückgeben, 
 
 ```lisp
 (deftrait Shape ()
-  (defmethod area (self) int)
-  (defmethod name (self) string))
+  (defun area (self) int)
+  (defun name (self) string))
 ```
 
 - Das `()` nach dem Trait-Namen ist die Liste der Traits, von denen er erbt (Abschnitt 4). Ohne Vorfahren
@@ -27,12 +27,12 @@ Um einen Trait für einen Typ zu implementieren, schreibt man ein `impl`.
 (defstruct rect (w int) (h int))
 
 (impl Shape circle
-  (defmethod area (self) int (* 3 self::r self::r))
-  (defmethod name (self) string "circle"))
+  (defun area (self) int (* 3 self::r self::r))
+  (defun name (self) string "circle"))
 
 (impl Shape rect
-  (defmethod area (self) int (* self::w self::h))
-  (defmethod name (self) string "rect"))
+  (defun area (self) int (* self::w self::h))
+  (defun name (self) string "rect"))
 ```
 
 Die implementierten Methoden werden wie gewöhnliche Funktionen aufgerufen.
@@ -77,16 +77,16 @@ Hat eine Trait-Methode einen Rumpf, wird dieser verwendet, wenn ein `impl` die M
 
 ```lisp
 (deftrait Describe ()
-  (defmethod label (self) string)
-  (defmethod describe (self) string
+  (defun label (self) string)
+  (defun describe (self) string
     (format false "<~a>" (label self))))
 
 (impl Describe circle
-  (defmethod label (self) string "a circle"))            ; describe ist die Standardimplementierung
+  (defun label (self) string "a circle"))            ; describe ist die Standardimplementierung
 
 (impl Describe rect
-  (defmethod label (self) string "a rect")
-  (defmethod describe (self) string "[rect]"))           ; die hier geschriebene hat Vorrang
+  (defun label (self) string "a rect")
+  (defun describe (self) string "[rect]"))           ; die hier geschriebene hat Vorrang
 
 (describe (make-instance 'circle :r 1))     ; => "<a circle>"
 (describe (make-instance 'rect :w 1 :h 1))     ; => "[rect]"
@@ -112,10 +112,10 @@ das `impl` von `Equal` zuerst kommen.
 (defstruct money (yen int))
 
 (impl Equal money
-  (defmethod equal (self (other Self)) bool (= self::yen other::yen)))
+  (defun equal (self (other Self)) bool (= self::yen other::yen)))
 
 (impl Ord money
-  (defmethod < (self (other Self)) bool (< self::yen other::yen)))
+  (defun < (self (other Self)) bool (< self::yen other::yen)))
 
 (> (make-instance 'money :yen 5) (make-instance 'money :yen 3))     ; => true (die Standardimplementierung in Ord)
 ```
@@ -125,7 +125,7 @@ eine wieder einlesbare Form verlangt wird, wie bei `~s`.
 
 ```lisp
 (impl print-object money
-  (defmethod print-object (self (escape bool)) string
+  (defun print-object (self (escape bool)) string
     (format false "~a yen" self::yen)))
 
 (println "~a" (make-instance 'money :yen 500))              ; 500 yen

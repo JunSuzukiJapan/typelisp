@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/traits.md @ 6271c6d8b68694e1d27dd2e349b08117d2ef2bfb -->
+<!-- translated-from: docs/ja/reference/functions/traits.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Các trait chuẩn
 
 Các trait cho việc lặp, so sánh, số học và thêm, lấy ra phần tử. Các trait chuẩn khác nằm ở các chương riêng của chúng: `Hash`
@@ -14,7 +14,7 @@ Các trait cho việc lặp, so sánh, số học và thêm, lấy ra phần t�
 ```lisp
 (deftrait Iter ()
   (:type Item)
-  (defmethod next (self) Option<Item>))
+  (defun next (self) Option<Item>))
 ```
 
 `Vector<T>`/`HashTable<K,V>`/`Array<T>` triển khai `Iter` lần lượt qua `vector-iter<T>`/
@@ -31,12 +31,12 @@ Rust. Chúng được dùng trong ràng buộc `:where` của hàm generic để
 
 ```lisp
 (deftrait Equal ()
-  (defmethod equal (self (other Self)) bool))                ; bắt buộc cài đặt
+  (defun equal (self (other Self)) bool))                ; bắt buộc cài đặt
 (deftrait Ord (Equal)                                     ; kế thừa Equal
-  (defmethod < (self (other Self)) bool)                     ; bắt buộc cài đặt
-  (defmethod <= (self (other Self)) bool (not (< other self)))
-  (defmethod > (self (other Self)) bool (< other self))
-  (defmethod >= (self (other Self)) bool (not (< self other))))
+  (defun < (self (other Self)) bool)                     ; bắt buộc cài đặt
+  (defun <= (self (other Self)) bool (not (< other self)))
+  (defun > (self (other Self)) bool (< other self))
+  (defun >= (self (other Self)) bool (not (< self other))))
 ```
 
 Để cài đặt `Equal` thì viết `equal`, còn `Ord` chỉ cần `<`. Các cài đặt mặc định điền phần còn lại của
@@ -78,17 +78,17 @@ Một tầng để mã generic yêu cầu "một kiểu có thể cộng đượ
 tử dựng sẵn** ([Số](numbers.md)) và không đi qua tầng này.
 
 ```lisp
-(deftrait Add () (defmethod + (self (other Self)) Self))
-(deftrait Sub () (defmethod - (self (other Self)) Self))
-(deftrait Mul () (defmethod * (self (other Self)) Self))
-(deftrait Div () (:type Output) (defmethod / (self (other Self)) Output))
-(deftrait Rem () (defmethod rem (self (other Self)) Self))
+(deftrait Add () (defun + (self (other Self)) Self))
+(deftrait Sub () (defun - (self (other Self)) Self))
+(deftrait Mul () (defun * (self (other Self)) Self))
+(deftrait Div () (:type Output) (defun / (self (other Self)) Output))
+(deftrait Rem () (defun rem (self (other Self)) Self))
 (deftrait Bits ()
-  (defmethod logand (self (other Self)) Self)
-  (defmethod logior (self (other Self)) Self)
-  (defmethod logxor (self (other Self)) Self)
-  (defmethod lognot (self) Self)
-  (defmethod ash (self (count int)) Self))                   ; khoảng dịch luôn là int
+  (defun logand (self (other Self)) Self)
+  (defun logior (self (other Self)) Self)
+  (defun logxor (self (other Self)) Self)
+  (defun lognot (self) Self)
+  (defun ash (self (count int)) Self))                   ; khoảng dịch luôn là int
 (deftrait Number (Add Sub Mul Rem Ord))                   ; không có phương thức; tổ hợp của năm trait
 ```
 
@@ -118,7 +118,7 @@ chia khép kín trong `T` bằng `(:where (Div T (Output T)))` (khi đó không 
 ```lisp
 (deftrait Push ()
   (:type Item)
-  (defmethod push (self (x Item)) ()))
+  (defun push (self (x Item)) ()))
 ```
 
 Một tập hợp có thể thêm phần tử vào từng cái một. Hàm generic yêu cầu "một kiểu có thể thêm `T` vào"
@@ -151,7 +151,7 @@ có thể là một trait object, như `:dyn Push<int>`.
 ```lisp
 (deftrait Pop ()
   (:type Item)
-  (defmethod pop (self) Option<Item>))
+  (defun pop (self) Option<Item>))
 ```
 
 Tập hợp có thể lấy lại phần tử mà `push` thêm vào sau cùng. Trả về `None` khi rỗng. Hàm generic yêu

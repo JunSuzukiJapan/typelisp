@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/README.md @ fddb236d8b1f4c292e9e126057ed7732aa8259a8 -->
+<!-- translated-from: docs/ja/README.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Dokumentacja typelisp (Polski)
 
 typelisp to statycznie typowany Lisp. Instalacja i budowanie są opisane w pliku [README.md](../../README.md)
@@ -42,7 +42,7 @@ umieszcza się w klauzuli `:where`. Szczegóły w rozdziałach [Podstawy typów]
 (defstruct Pair<A,B> (first A) (second B))
 
 (impl<A,B> Pair<A,B>
-  (defmethod swap (self) Pair<B,A>
+  (defun swap (self) Pair<B,A>
     (make-instance 'Pair :first self::second :second self::first)))
 
 (defun largest<T> ((xs Vector<T>)) Option<T> (:where (Ord T))

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/json.md @ 34896ea27fe85f3573fa81d323f32b8202c835c2 -->
+<!-- translated-from: docs/ja/reference/functions/json.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # JSON
 
 Tipe dan fungsi `std::json`. Keduanya membaca teks JSON (RFC 8259) dan menulis nilai sebagai teks JSON.
@@ -100,14 +100,14 @@ Untuk tipe Anda sendiri, tulis `impl`. Di dalam `from-json`, `field` mengubah sa
 (defstruct Point (x int) (y int))
 
 (impl ToJson Point
-  (defmethod to-json (self) Json
+  (defun to-json (self) Json
     (let ((ms (the Vector<#{string Json}> (Vector::new))))
       (push ms (tuple "x" (to-json self::x)))
       (push ms (tuple "y" (to-json self::y)))
       (Json::Object ms))))
 
 (impl FromJson Point
-  (defmethod from-json ((j Json)) Result<Point, JsonError>
+  (defun from-json ((j Json)) Result<Point, JsonError>
     (match (field j "x")
       ((Err e) (Result::Err e))
       ((Ok x) (match (field j "y")

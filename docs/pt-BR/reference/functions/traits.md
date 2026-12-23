@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/traits.md @ 6271c6d8b68694e1d27dd2e349b08117d2ef2bfb -->
+<!-- translated-from: docs/ja/reference/functions/traits.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Traits padrão
 
 Os traits para iteração, comparação, aritmética e adição e remoção de elementos. Os outros traits padrão estão nos seus próprios capítulos:
@@ -13,7 +13,7 @@ definir traits está na [Referência de sintaxe](../syntax.md#39-deftrait--impl-
 ```lisp
 (deftrait Iter ()
   (:type Item)
-  (defmethod next (self) Option<Item>))
+  (defun next (self) Option<Item>))
 ```
 
 `Vector<T>`/`HashTable<K,V>`/`Array<T>` implementam `Iter` por meio de `vector-iter<T>`/
@@ -31,12 +31,12 @@ possa ser comparado.
 
 ```lisp
 (deftrait Equal ()
-  (defmethod equal (self (other Self)) bool))                ; obrigatório
+  (defun equal (self (other Self)) bool))                ; obrigatório
 (deftrait Ord (Equal)                                     ; herda de Equal
-  (defmethod < (self (other Self)) bool)                     ; obrigatório
-  (defmethod <= (self (other Self)) bool (not (< other self)))
-  (defmethod > (self (other Self)) bool (< other self))
-  (defmethod >= (self (other Self)) bool (not (< self other))))
+  (defun < (self (other Self)) bool)                     ; obrigatório
+  (defun <= (self (other Self)) bool (not (< other self)))
+  (defun > (self (other Self)) bool (< other self))
+  (defun >= (self (other Self)) bool (not (< self other))))
 ```
 
 Para implementar `Equal` escreve-se `equal`, e para `Ord` apenas `<`. As implementações padrão
@@ -79,17 +79,17 @@ Uma camada para que o código genérico exija "um tipo que possa ser somado". **
 concretos usa os operadores embutidos** ([Números](numbers.md)) e não passa por esta camada.
 
 ```lisp
-(deftrait Add () (defmethod + (self (other Self)) Self))
-(deftrait Sub () (defmethod - (self (other Self)) Self))
-(deftrait Mul () (defmethod * (self (other Self)) Self))
-(deftrait Div () (:type Output) (defmethod / (self (other Self)) Output))
-(deftrait Rem () (defmethod rem (self (other Self)) Self))
+(deftrait Add () (defun + (self (other Self)) Self))
+(deftrait Sub () (defun - (self (other Self)) Self))
+(deftrait Mul () (defun * (self (other Self)) Self))
+(deftrait Div () (:type Output) (defun / (self (other Self)) Output))
+(deftrait Rem () (defun rem (self (other Self)) Self))
 (deftrait Bits ()
-  (defmethod logand (self (other Self)) Self)
-  (defmethod logior (self (other Self)) Self)
-  (defmethod logxor (self (other Self)) Self)
-  (defmethod lognot (self) Self)
-  (defmethod ash (self (count int)) Self))                   ; a distância é sempre int
+  (defun logand (self (other Self)) Self)
+  (defun logior (self (other Self)) Self)
+  (defun logxor (self (other Self)) Self)
+  (defun lognot (self) Self)
+  (defun ash (self (count int)) Self))                   ; a distância é sempre int
 (deftrait Number (Add Sub Mul Rem Ord))                   ; sem métodos; uma combinação de cinco
 ```
 
@@ -120,7 +120,7 @@ resultado com `(:where (Div T (Output R)))`, ou exige uma divisão fechada em `T
 ```lisp
 (deftrait Push ()
   (:type Item)
-  (defmethod push (self (x Item)) ()))
+  (defun push (self (x Item)) ()))
 ```
 
 Uma coleção à qual se podem adicionar elementos um de cada vez. Uma função genérica pede “um tipo ao
@@ -154,7 +154,7 @@ objeto trait, como em `:dyn Push<int>`.
 ```lisp
 (deftrait Pop ()
   (:type Item)
-  (defmethod pop (self) Option<Item>))
+  (defun pop (self) Option<Item>))
 ```
 
 Uma coleção da qual se pode retirar o último elemento adicionado com `push`. `None` quando está

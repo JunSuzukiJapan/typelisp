@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/printing.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
+<!-- translated-from: docs/ja/reference/functions/printing.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Yazdırma
 
 `print`/`println`/`format`, tek bağımsız değişkenli yazıcılar, pretty printer, `print-object` ve
@@ -200,7 +200,7 @@ gerçekleştirmeyle yazdırmasını sağlar; **listelerin içinde iç içe olduk
 
 ```lisp
 (deftrait print-object ()
-  (defmethod print-object (self (escape bool)) string))
+  (defun print-object (self (escape bool)) string))
 ```
 
 | Bağımsız değişken | Anlamı |
@@ -214,7 +214,7 @@ Döndürülen `string` doğrudan çıktıya gider. `impl`'i olmayan türler yerl
 ```lisp
 (defstruct point (x i32) (y i32))
 (impl print-object point
-  (defmethod print-object (self (escape bool)) string
+  (defun print-object (self (escape bool)) string
     (if escape (format false "#S(point :x ~d :y ~d)" self::x self::y)
                (format false "(~d,~d)" self::x self::y))))
 

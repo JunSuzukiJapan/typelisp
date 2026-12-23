@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Для програмістів на Common Lisp
 
 typelisp успадковує синтаксис Common Lisp (CL) і багато назв його функцій, але це мова зі статичною
@@ -205,16 +205,30 @@ typelisp не розділяє простори імен функцій і зм�
 Немає `defclass`, `defgeneric` чи комбінування методів.
 
 - Типи даних визначаються через `defstruct` (структури) і `defenum` (типи-суми).
-- `defmethod` є, але це не узагальнена функція. Методи або збираються за типами в `impl` і пишуться через `defmethod` (та сама форма, що й власний impl у Rust), або пишуться поза `impl` як `(defmethod m ((x Тип) ...) ...)`. Ціль визначається лише **статичним типом першого аргументу**; множинної диспетчеризації немає.
+- `defmethod` немає. Методи пишуться через `defun` і збираються за типами в `impl` (та сама форма, що й власний impl у Rust). Ціль визначається лише **статичним типом першого аргументу**; множинної диспетчеризації немає.
 
   ```lisp
   (defstruct point (x i32) (y i32))
 
   (impl point
-    (defmethod new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; статичний метод
-    (defmethod norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; метод
+    (defun new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; статичний метод
+    (defun norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; метод
 
   (norm2 (point::new 3 4))   ; => 25
+  ```
+
+- Метод за замовчуванням, спеціалізований на `t`, разом із методами для окремих класів записується за допомогою трейту.
+
+  ```lisp
+  (deftrait Describe ()
+    (defun describe (self) string))
+  (impl Describe int
+    (defun describe (self) string "an int"))
+  (impl<T> Describe T
+    (defun describe (self) string "something"))
+
+  (describe 1)     ; => "an int"
+  (describe "s")   ; => "something"
   ```
 - Щоб дати типам спільні операції, використовуйте трейти (`deftrait` / `impl`). Для значень, конкретний
   тип яких вирішується під час виконання, використовуйте тип `:dyn Trait`

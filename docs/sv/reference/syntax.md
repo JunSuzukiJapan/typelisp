@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/syntax.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
+<!-- translated-from: docs/ja/reference/syntax.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Syntaxreferens för typelisp
 
 typelisp är ett statiskt typat Lisp, skrivet med S-uttryck. För listan över inbyggda funktioner och
@@ -220,12 +220,12 @@ Namnen på specialformer (reserverade ord som `if`, `let` och `step`, som betyde
     ```lisp
     (defstruct box (w i32) (h i32))
     (impl box
-      (defmethod grow (self &key (dw i32 0) (dh i32 0)) i32 ...))
+      (defun grow (self &key (dw i32 0) (dh i32 0)) i32 ...))
     (grow (make-instance 'box :w 1 :h 2) :dh 10)
 
     (defstruct point (x i32) (y i32))
     (impl point
-      (defmethod origin (&key (x i32 0) (y i32 0)) point (make-instance 'point :x x :y y)))   ; statisk metod
+      (defun origin (&key (x i32 0) (y i32 0)) point (make-instance 'point :x x :y y)))   ; statisk metod
     (point::origin :y 7)
     ```
 
@@ -625,29 +625,26 @@ kan inte (`setf` är ett fel).
 
 ```lisp
 (impl Type
-  (defmethod name ((arg Type2) ...) RetType body...)            ; statisk metod: (Type::name args...)
-  (defmethod name (self (arg Type2) ...) RetType body...)       ; instansmetod: (name obj args...)
-  (pub defmethod name ...))                                      ; publik även utanför typens modul
+  (defun name ((arg Type2) ...) RetType body...)            ; statisk metod: (Type::name args...)
+  (defun name (self (arg Type2) ...) RetType body...)       ; instansmetod: (name obj args...)
+  (pub defun name ...))                                      ; publik även utanför typens modul
 
 ; en generisk typ
 (impl<T> Type<T> (:where (Trait T)...) item...)
-
-; utanför en impl: en metod hos typen för den första parametern
-(defmethod name ((x Type) (arg Type2) ...) RetType body...)
 ```
 
 Ger metoder till en typ som definierats med `defstruct` (3.6) eller `defenum` (3.7). Motsvarar Rusts
 inneboende impl (`impl Point { ... }`).
 
-- En post har formen `(defmethod namn (parametrar...) Returtyp kropp...)`, samma som en post i ett traits `impl`
+- En post har formen `(defun namn (parametrar...) Returtyp kropp...)`, samma som en post i ett traits `impl`
   (3.9).
-  Formen utan `defmethod`, `(namn (parametrar...) ...)`, är ett fel.
+  Formen utan `defun`, `(namn (parametrar...) ...)`, är ett fel.
 - En post vars första parameter är `self` är en **instansmetod**, som anropas som `(name obj args...)`.
   `self` skrivs utan typ (typen är `Self`, måltypen; `(self Type)` accepteras inte).
   Parametrarna efter `self` skrivs med typ.
 - En post utan `self` är en **statisk metod**, som anropas som `(Type::name args...)`. En statisk metod
   som skapar ett värde är typens konstruktor. Namnet är fritt; `new` rekommenderas.
-- **Synligheten gäller per post.** Endast poster som skrivs `(pub defmethod name ...)` kan användas utanför den modul
+- **Synligheten gäller per post.** Endast poster som skrivs `(pub defun name ...)` kan användas utanför den modul
   som definierar typen. Utan `pub` kan en post bara användas inom den modulen.
 - En typ kan ha hur många `impl` som helst.
 - Anroparen avgör metoden utifrån den statiska typen hos `obj` (enkel, statisk dispatch). En metod söks
@@ -656,7 +653,7 @@ inneboende impl (`impl Point { ... }`).
   kroppen, bara när kroppsformer följer). Hämta dem med `(documentation Type::name)`. Detsamma gäller
   metoderna i ett traits `impl`.
 - Bara programmets egna typer kan ha en. En typ från standardbiblioteket som `Vector`, `Option` eller
-  `int` kan inte det (felet säger `... is a standard library type`). För att lägga till en metod till en standardtyp, använd en `defmethod` utanför en `impl` (nedan), eller definiera ett trait och skriv dess `impl` för den typen.
+  `int` kan inte det (felet säger `... is a standard library type`). För att lägga till en metod till en standardtyp, definiera ett trait och skriv dess `impl` för den typen (nedan).
 - Om det som följer `X` i `(impl X ...)` är en post (en lista), ett `:where` eller ingenting, är det den
   inneboende impl:en; är det ett namn, är det ett traits `impl` (`(impl Trait Type ...)`, 3.9).
 
@@ -664,11 +661,11 @@ inneboende impl (`impl Point { ... }`).
 (defstruct Point (pub x f64) (pub y f64))
 
 (impl Point
-  (pub defmethod new ((x f64) (y f64)) Point
+  (pub defun new ((x f64) (y f64)) Point
     (make-instance 'Point :x x :y y))
-  (pub defmethod origin () Point
+  (pub defun origin () Point
     (make-instance 'Point :x 0.0 :y 0.0))
-  (pub defmethod area (self) f64
+  (pub defun area (self) f64
     (* self::x self::y)))
 
 (Point::new 1.0 2.0)          ; statisk metod
@@ -682,7 +679,7 @@ nedan) bestäms av mottagaren; metodens egna (`U`) härleds ur argumenten i varj
 (defstruct Box<T> (v T))
 
 (impl<T> Box<T>
-  (defmethod fmap<U> (self (f (fn (T) U))) Box<U>
+  (defun fmap<U> (self (f (fn (T) U))) Box<U>
     (make-instance 'Box :v (f self::v))))
 
 (fmap (make-instance 'Box :v 3) (lambda ((x int)) string (format false "~a" x)))   ; Box<string>
@@ -702,11 +699,11 @@ namn.
 (defstruct Box<T> (v T))
 
 (impl Box<int>
-  (defmethod twice (self) int (* 2 self::v))
-  (defmethod make () Box<int> (make-instance 'Box :v 7)))
+  (defun twice (self) int (* 2 self::v))
+  (defun make () Box<int> (make-instance 'Box :v 7)))
 (impl Box<string>
-  (defmethod twice (self) string (format false "~a~a" self::v self::v))
-  (defmethod make () Box<string> (make-instance 'Box :v "s")))
+  (defun twice (self) string (format false "~a~a" self::v self::v))
+  (defun make () Box<string> (make-instance 'Box :v "s")))
 
 (twice (make-instance 'Box :v 4))      ; => 8
 (twice (make-instance 'Box :v "ab"))   ; => "abab"
@@ -724,52 +721,23 @@ namn.
 - För att nämna en sådan metod i `documentation`, `compile`, `trace` och liknande skriver du instansieringen:
   `Box<int>::twice`. Har bara en instansiering metoden går även `Box::twice`.
 
-#### defmethod utanför en impl
+#### Ett metodnamn på flera typer
 
 ```lisp
-(defmethod some-method ((x int) (y int)) int
-  (+ x y))
-(defmethod some-method ((x f64) (y f64)) f64
-  (* x y))
+(deftrait Describe ()
+  (defun describe (self) string))
+(impl Describe int
+  (defun describe (self) string "an int"))
+(impl<T> Describe T
+  (defun describe (self) string "something"))
 
-(some-method 2 3)       ; => 5    metod hos int
-(some-method 2.0 3.0)   ; => 6.0  metod hos f64
+(describe 1)     ; => "an int"
+(describe "s")   ; => "something"
 ```
 
-En `defmethod` som skrivs utanför en `impl` blir **en metod hos typen för dess första parameter**. Metoder slås bara upp via typen hos det första argumentet, så ett namn kan ha en metod för varje typ av första parameter.
-
-- Den skiljer sig från en `defmethod` inuti en `impl` bara genom att dess första parameter inte kan vara `self`. Den första parametern skrivs `(namn Typ)`, och den typen äger metoden. Att skriva `self` är ett fel.
-- **Den kan skrivas för vilken typ som helst.** Metoder kan läggas till typer från standardbiblioteket som `int` och `Vector`, och till typer som definieras i andra moduler (en inneboende `impl` kan bara skrivas av den sida som definierar typen).
-- Synligheten är `(pub defmethod ...)`, som inuti en `impl`. Utan `pub` kan metoden bara användas inom den modul som definierar den.
-- En mottagare av en generisk typ deklarerar sina typparametrar i metodens namn (`second-elem<T>` och `((v Vector<T>))`). Ett namn som bara skrivs i mottagaren blir ingen typparameter.
-
-```lisp
-(defmethod second-elem<T> ((v Vector<T>)) T
-  (get v 1))
-
-(second-elem #(10 20 30))   ; => 20
-```
-
-När typen på den första parametern är exakt en typparameter som metodens namn deklarerar blir metoden **en metod för alla typer**. Den kan anropas med ett värde av vilken typ som helst som första argument.
-
-```lisp
-(defmethod pair-up<T, U> ((t T) (u U)) (T U)
-  `(,t ,u))
-(defmethod pair-up ((x int) (y int)) (int int)
-  `(,(* 10 x) ,(* 10 y)))
-
-(pair-up "a" 1)   ; => ("a" 1)    metod för alla typer
-(pair-up 1 2)     ; => (10 20)    metod för int
-
-(defun twice<T> ((x T)) (T T) (pair-up x x))
-(twice 4)         ; => (40 40)    metod för int
-(twice "s")       ; => ("s" "s")  metod för alla typer
-```
-
-- Om typen på det första argumentet har en metod med samma namn har den företräde. Att definiera båda är ingen konflikt, i valfri ordning.
-- I en generisk funktion där typen på det första argumentet är en typparameter avgörs valet av den typ som funktionen anropas med. `twice` ovan anropar `int`s metod när den anropas med en `int`. Om en trait i typparameterns `:where`-gränser har en metod med samma namn har den traitens metod företräde.
-- Typens egen metod måste då ta och returnera samma typer som metoden för alla typer, vid anropets typer. Om de skiljer sig är det ett fel där funktionen anropas med den typen. Det är också ett fel om någon av dem har `&optional`- eller `&key`-parametrar.
-- Synlighet anges också med `(pub defmethod ...)`. Om typens egen metod inte är synlig från modulen där funktionen är skriven anropas metoden för alla typer.
+- För att skriva en metod med samma namn för flera typer, definiera ett trait (3.9) och skriv dess `impl` för varje typ. Det går även för standardbibliotekets typer, såsom `int` och `Vector`.
+- `(impl<T> Describe T ...)` gäller varje typ utan egen `impl` (den generella implementationen i 3.9). Ordningen de skrivs i spelar ingen roll.
+- `defmethod` finns inte; att skriva det är ett fel. En `defun` utanför en `impl` är en funktion i sin modul, oavsett typen hos dess första parameter.
 
 ### 3.6 defstruct — structs (användardefinierade typer)
 
@@ -798,7 +766,7 @@ När typen på den första parametern är exakt en typparameter som metodens nam
   Ett namn som ännu inte är definierat ger samma `unknown type`-fel i en `defun`-argumenttyp eller i
   `the`. Så två typer som refererar till varandra kan inte skrivas.
 - **Typvariabler är bara de som skrivs i deklarerande positioner.** För `defun`/`defstruct`/`defenum`/`deftype`
-  namnets `<T>`; för `impl` `impl<T>`; för en `defmethod` i eller utanför en `impl` `<U>` i metodens namn;
+  namnets `<T>`; för `impl` `impl<T>`; för en metod i en `impl` `<U>` i metodens namn;
   för `deftrait` `Self`, de associerade typerna i `(:type Item)` och `<U>` i varje metods namn. Ett namn
   som dyker upp första gången någon annanstans (argument, returvärde, `the`/`lambda` i kroppen) blir ingen
   typvariabel; det är `unknown type`.
@@ -941,20 +909,20 @@ typ, inte en typ**.
 ```lisp
 (deftrait TraitName (SuperTrait...)      ; listan över supertraits är obligatorisk; () om inga
   (:type AssocName)                       ; associerade typer (hur många som helst, valfritt)
-  (defmethod method-name (self params...) RetType)          ; ingen kropp = måste implementeras
-  (defmethod method-name (self params...) RetType body...)) ; med kropp = standardimplementation
+  (defun method-name (self params...) RetType)          ; ingen kropp = måste implementeras
+  (defun method-name (self params...) RetType body...)) ; med kropp = standardimplementation
 
 (impl TraitName TargetType
   (:where (Trait A)...)                   ; gränser som gäller hela impl (valfritt)
   (:type AssocName ConcreteType)          ; gör en associerad typ konkret
-  (defmethod method-name (self params...) RetType body...))
+  (defun method-name (self params...) RetType body...))
 ```
 
 Genom `impl` registreras varje metod som en metod hos `TargetType` och anropas som en metod i en inneboende
 `impl` (3.5). Metoderna i ett traits `impl` är alltid publika, utan `pub`. Traits refereras som
 traitgränser i `:where`-satserna hos generiska funktioner (se [3.1 defun](#31-defun--funktionsdefinitioner)). Ett traitnamn kan också vara en
 `::`-sökväg som `m::Trait`.
-Metoddeklarationerna i en `deftrait` och metoderna i ett traits `impl` skrivs med `defmethod`, precis som i en inneboende `impl` (`(method-name (self ...) ...)` utan `defmethod` är ett fel).
+Metoddeklarationerna i en `deftrait` och metoderna i ett traits `impl` skrivs med `defun`, precis som i en inneboende `impl` (`(method-name (self ...) ...)` utan `defun` är ett fel).
 
 **Listan över supertraits (obligatorisk)**: skrivs alltid direkt efter traitnamnet. Varje element är ett
 bart traitnamn, eller, om det traitet har associerade typer, `(Trait (Assoc Type))` med **alla dess
@@ -964,7 +932,7 @@ associerade typer fastlagda**.
 (deftrait Equal () ...)                       ; inga supertraits
 (deftrait Ord (Equal) ...)                    ; Rusts trait Ord: PartialEq
 (deftrait CharSource ((Iter (Item char)))  ; fastlägga en associerad typ
-  (defmethod rewind (self) ()))
+  (defun rewind (self) ()))
 ```
 
 Arv har tre effekter. (1) `impl Ord X` kräver att `impl Equal X` skrivs **först** (en regel om
@@ -993,10 +961,10 @@ ingångspunkt).
 
 ```lisp
 (deftrait Mapper ()
-  (defmethod map-it<U> (self (f (fn (int) U))) U))
+  (defun map-it<U> (self (f (fn (int) U))) U))
 (defstruct Cell (v int))
 (impl Mapper Cell
-  (defmethod map-it<W> (self (f (fn (int) W))) W (f self::v)))
+  (defun map-it<W> (self (f (fn (int) W))) W (f self::v)))
 
 (map-it (make-instance 'Cell :v 3) (lambda ((n int)) bool (> n 2)))   ; => true
 ```
@@ -1013,7 +981,7 @@ implementerar traitet på en gång för varje typ som uppfyller gränserna.
 
 ```lisp
 (deftrait Clamp (Ord)
-  (defmethod clamp (self (lo Self) (hi Self)) Self
+  (defun clamp (self (lo Self) (hi Self)) Self
     (if (< self lo) lo (if (< hi self) hi self))))
 (impl<T> Clamp T (:where (Ord T)))          ; ingen kropp alls; allt är standardimplementationen
 ```
@@ -1033,9 +1001,9 @@ typ anropas de med `(Type::name args...)`; på en typvariabel som traiten begrä
 
 ```lisp
 (deftrait Zero ()
-  (defmethod zero () Self))
-(impl Zero int (defmethod zero () int 0))
-(impl<T> Zero Vector<T> (defmethod zero () Vector<T> (Vector::new)))
+  (defun zero () Self))
+(impl Zero int (defun zero () int 0))
+(impl<T> Zero Vector<T> (defun zero () Vector<T> (Vector::new)))
 
 (defun zeros<T> ((n int)) Vector<T> (:where (Zero T))
   (let ((v (the Vector<T> (Vector::new))))
@@ -1072,11 +1040,11 @@ vars konkreta typ avgörs vid körning ger trait-objekttypen `:dyn Trait` (kapit
 genom en vtable:
 
 ```lisp
-(deftrait Drawable () (defmethod draw (self) string))
+(deftrait Drawable () (defun draw (self) string))
 (defstruct circle (r i32))
 (defstruct square (side i32))
-(impl Drawable circle (defmethod draw (self) string "circle"))
-(impl Drawable square (defmethod draw (self) string "square"))
+(impl Drawable circle (defun draw (self) string "circle"))
+(impl Drawable square (defun draw (self) string "square"))
 
 (defun render-all ((xs Vector<:dyn Drawable>)) ()
   (doiter (d (iter xs)) (println "~a" (draw d))))   ; ett anropsställe, ett svar per implementation
@@ -1233,14 +1201,13 @@ aldrig.
 (pub defparameter ...)
 (pub defconstant ...)
 (pub defmacro ...)
-(pub defmethod ...)
 (pub defstruct ...)
 (pub defenum ...)
 (pub deftrait ...)
 (pub deftype ...)
 ```
 
-`pub` kan bara sättas på de tolv sorterna ovan och på `use` (inte på `module`/`impl`).
+`pub` kan bara sättas på de elva sorterna ovan och på `use` (inte på `module`/`impl`).
 `(pub use path...)` **återexporterar** det som tas in: andra moduler når det genom en väg via den här
 modulen (`m::name`) och tar in det med `(use m::name)`. Bara en definition kan återexporteras, inte en
 modul.
@@ -1248,7 +1215,7 @@ Det skrivs med
 definitionens nyckelord direkt efter `pub`, inte i formen `(pub (defun ...))` som omsluter definitionen med
 parenteser. Ett `pub` gör exakt en definition publik (flera definitioner kan inte markeras på en gång).
 
-Metoderna i en `impl` görs publika post för post, som `(pub defmethod name ...)` (3.5). Structfält skrivs
+Metoderna i en `impl` görs publika post för post, som `(pub defun name ...)` (3.5). Structfält skrivs
 `(pub x i32)` (3.6).
 
 ### 3.14 defmacro — makrodefinitioner

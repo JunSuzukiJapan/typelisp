@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/tutorial/errors.md @ 46313ca48a3f77ece70a989aac8b477b6834735e -->
+<!-- translated-from: docs/ja/tutorial/errors.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Gestione degli errori
 
 La gestione degli errori in typelisp divide i fallimenti in due tipi.
@@ -73,11 +73,11 @@ tipo di errore. Un tipo di errore è un normale `defenum` o `defstruct` che impl
   (Invalid string int))     ; a value is wrong
 
 (impl Error config-error
-  (defmethod message (self) string
+  (defun message (self) string
     (match self
       ((Missing key) (format false "missing key: ~a" key))
       ((Invalid key v) (format false "invalid value for ~a: ~a" key v))))
-  (defmethod source (self) Option<:dyn Error> (Option::None)))
+  (defun source (self) Option<:dyn Error> (Option::None)))
 
 (defun check-workers ((n int)) Result<int,config-error>
   (if (> n 0)

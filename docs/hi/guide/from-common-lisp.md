@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Common Lisp प्रोग्रामरों के लिए
 
 typelisp, Common Lisp (CL) का सिंटैक्स और उसके कई फ़ंक्शन नाम विरासत में लेता है, लेकिन यह स्टैटिक रूप से टाइप की गई भाषा है। इसी कारण CL कोड हमेशा जस का तस काम नहीं करता। यह गाइड उन जगहों को इकट्ठा करती है जहाँ CL के आदी लोग अक्सर अटकते हैं, साथ में यह भी कि कोड को कैसे दोबारा लिखें।
@@ -173,16 +173,30 @@ CL से तीन अंतर हैं। सभी एलिमेंट �
 `defclass`, `defgeneric` या मेथड कॉम्बिनेशन नहीं हैं।
 
 - डेटा टाइप `defstruct` (struct) और `defenum` (sum टाइप) से परिभाषित होते हैं।
-- `defmethod` है, पर वह जेनेरिक फ़ंक्शन नहीं है। मेथड या तो हर टाइप के लिए एक `impl` में इकट्ठे `defmethod` से लिखे जाते हैं (Rust के inherent impl जैसा ही रूप), या `impl` के बाहर `(defmethod m ((x टाइप) ...) ...)` के रूप में लिखे जाते हैं। लक्ष्य केवल **पहले आर्ग्युमेंट के स्टैटिक टाइप** से तय होता है; मल्टीपल डिस्पैच नहीं है।
+- `defmethod` नहीं है। मेथड `defun` से, हर टाइप के लिए एक `impl` में इकट्ठे लिखे जाते हैं (Rust के inherent impl जैसा ही रूप)। लक्ष्य केवल **पहले आर्ग्युमेंट के स्टैटिक टाइप** से तय होता है; मल्टीपल डिस्पैच नहीं है।
 
   ```lisp
   (defstruct point (x i32) (y i32))
 
   (impl point
-    (defmethod new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; स्टैटिक मेथड
-    (defmethod norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; मेथड
+    (defun new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; स्टैटिक मेथड
+    (defun norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; मेथड
 
   (norm2 (point::new 3 4))   ; => 25
+  ```
+
+- `t` पर विशेषीकृत डिफ़ॉल्ट मेथड और खास क्लासों के मेथड साथ में trait से लिखे जाते हैं।
+
+  ```lisp
+  (deftrait Describe ()
+    (defun describe (self) string))
+  (impl Describe int
+    (defun describe (self) string "an int"))
+  (impl<T> Describe T
+    (defun describe (self) string "something"))
+
+  (describe 1)     ; => "an int"
+  (describe "s")   ; => "something"
   ```
 - टाइपों में साझा ऑपरेशन देने के लिए trait (`deftrait` / `impl`) का उपयोग करें। जिन मानों का ठोस टाइप रन टाइम पर तय होता है, उनके लिए टाइप `:dyn Trait` का उपयोग करें ([सिंटैक्स संदर्भ 3.9](../reference/syntax.md#39-deftrait--impl--trait))।
 

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # For Common Lisp Programmers
 
 typelisp inherits Common Lisp's (CL's) syntax and many of its function names, but it is a
@@ -208,16 +208,30 @@ an error.
 There is no `defclass`, `defgeneric` or method combination.
 
 - Data types are defined with `defstruct` (structs) and `defenum` (sum types).
-- `defmethod` exists, but it is not a generic function. Methods are either gathered per type in an `impl` and written with `defmethod` (the same shape as Rust's inherent impl), or written outside an `impl` as `(defmethod m ((x Type) ...) ...)`. The target is decided by **the static type of the first argument** only; there is no multiple dispatch.
+- There is no `defmethod`. Methods are written with `defun`, gathered per type in an `impl` (the same shape as Rust's inherent impl). The target is decided by **the static type of the first argument** only; there is no multiple dispatch.
 
   ```lisp
   (defstruct point (x i32) (y i32))
 
   (impl point
-    (defmethod new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; static method
-    (defmethod norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; method
+    (defun new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; static method
+    (defun norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; method
 
   (norm2 (point::new 3 4))   ; => 25
+  ```
+
+- A default method specialized on `t`, together with methods for particular classes, is written with a trait.
+
+  ```lisp
+  (deftrait Describe ()
+    (defun describe (self) string))
+  (impl Describe int
+    (defun describe (self) string "an int"))
+  (impl<T> Describe T
+    (defun describe (self) string "something"))
+
+  (describe 1)     ; => "an int"
+  (describe "s")   ; => "something"
   ```
 - To give operations in common across types, use traits (`deftrait` / `impl`). For values whose
   concrete type is decided at run time, use the type `:dyn Trait`

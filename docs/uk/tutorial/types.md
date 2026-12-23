@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/tutorial/types.md @ 46313ca48a3f77ece70a989aac8b477b6834735e -->
+<!-- translated-from: docs/ja/tutorial/types.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Основи типів
 
 typelisp — це мова зі статичною типізацією. Цей розділ пояснює, що для вас робить перевіряльник типів,
@@ -171,12 +171,12 @@ None
 ```
 
 Щоб дати структурі власні функції, використовуйте `impl`. Кожен елемент `(impl ІмʼяТипу елемент...)` має
-вигляд `(defmethod ім'я (аргументи...) ТипПовернення тіло...)`, і якщо його перший аргумент — `self`, він стає
+вигляд `(defun ім'я (аргументи...) ТипПовернення тіло...)`, і якщо його перший аргумент — `self`, він стає
 **методом** цього типу. `self` пишеться без типу.
 
 ```lisp
 (impl point
-  (defmethod norm2 (self) int
+  (defun norm2 (self) int
     (+ (* self::x self::x) (* self::y self::y))))
 
 (norm2 (make-instance 'point :x 3 :y 4))   ; => 25
@@ -187,9 +187,9 @@ None
 
 ```lisp
 (impl point
-  (defmethod new ((x int) (y int)) point
+  (defun new ((x int) (y int)) point
     (make-instance 'point :x x :y y))
-  (defmethod origin () point
+  (defun origin () point
     (point::new 0 0)))
 
 (point::origin)                 ; => #<point x: 0 y: 0>

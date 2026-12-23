@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/tutorial/traits.md @ 6271c6d8b68694e1d27dd2e349b08117d2ef2bfb -->
+<!-- translated-from: docs/ja/tutorial/traits.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Traity
 
 Trait to obietnica, że „ten typ obsługuje te operacje". Traity pozwalają kilku typom dzielić operacje o
@@ -12,8 +12,8 @@ Zdefiniuj operacje zwracające pole i nazwę figury jako trait `Shape`.
 
 ```lisp
 (deftrait Shape ()
-  (defmethod area (self) int)
-  (defmethod name (self) string))
+  (defun area (self) int)
+  (defun name (self) string))
 ```
 
 - `()` po nazwie traitu to lista traitów, które dziedziczy (sekcja 4). Zostaw ją pustą, gdy
@@ -27,12 +27,12 @@ Aby zaimplementować trait dla typu, napisz `impl`.
 (defstruct rect (w int) (h int))
 
 (impl Shape circle
-  (defmethod area (self) int (* 3 self::r self::r))
-  (defmethod name (self) string "circle"))
+  (defun area (self) int (* 3 self::r self::r))
+  (defun name (self) string "circle"))
 
 (impl Shape rect
-  (defmethod area (self) int (* self::w self::h))
-  (defmethod name (self) string "rect"))
+  (defun area (self) int (* self::w self::h))
+  (defun name (self) string "rect"))
 ```
 
 Zaimplementowane metody wywołuje się tak samo jak zwykłe funkcje.
@@ -77,16 +77,16 @@ Jeśli metoda traitu ma ciało, jest ono używane, gdy `impl` pomija tę metodę
 
 ```lisp
 (deftrait Describe ()
-  (defmethod label (self) string)
-  (defmethod describe (self) string
+  (defun label (self) string)
+  (defun describe (self) string
     (format false "<~a>" (label self))))
 
 (impl Describe circle
-  (defmethod label (self) string "a circle"))            ; describe to wersja domyślna
+  (defun label (self) string "a circle"))            ; describe to wersja domyślna
 
 (impl Describe rect
-  (defmethod label (self) string "a rect")
-  (defmethod describe (self) string "[rect]"))           ; wersja zapisana tutaj ma pierwszeństwo
+  (defun label (self) string "a rect")
+  (defun describe (self) string "[rect]"))           ; wersja zapisana tutaj ma pierwszeństwo
 
 (describe (make-instance 'circle :r 1))     ; => "<a circle>"
 (describe (make-instance 'rect :w 1 :h 1))     ; => "[rect]"
@@ -112,10 +112,10 @@ z `Equal`, `impl` dla `Equal` musi być pierwszy.
 (defstruct money (yen int))
 
 (impl Equal money
-  (defmethod equal (self (other Self)) bool (= self::yen other::yen)))
+  (defun equal (self (other Self)) bool (= self::yen other::yen)))
 
 (impl Ord money
-  (defmethod < (self (other Self)) bool (< self::yen other::yen)))
+  (defun < (self (other Self)) bool (< self::yen other::yen)))
 
 (> (make-instance 'money :yen 5) (make-instance 'money :yen 3))     ; => true (domyślna implementacja w Ord)
 ```
@@ -125,7 +125,7 @@ gdy żądana jest postać, którą można wczytać z powrotem, jak przy `~s`.
 
 ```lisp
 (impl print-object money
-  (defmethod print-object (self (escape bool)) string
+  (defun print-object (self (escape bool)) string
     (format false "~a yen" self::yen)))
 
 (println "~a" (make-instance 'money :yen 500))              ; 500 yen

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/errors.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/reference/errors.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Error Messages
 
 What the main error messages from `typl` mean and how to fix them.
@@ -63,8 +63,8 @@ Mistakes found before running. The form is not run until they are fixed.
 | `unbound variable: y` | There is no variable of that name. Check the spelling and the scope of the binding (is it used outside its `let`?) |
 | ``cannot define variable `f`: a function of that name already exists here — a name has one meaning, whether a function, a variable or a macro`` | Two of a function, a global variable and a macro were given the same name in one module. Rename one of them ([Syntax Reference 3.10](syntax.md#310-module--use--namespaces)) |
 | ``` `point` has no static method `new`; a struct's methods are written in its `impl`, ...``` | No `new` is generated for a struct. Make the value with `make-instance`, or write a `new` in `impl` ([Syntax Reference 3.5](syntax.md#35-impl--methods-of-a-type)) |
-| `impl: a method is written (defmethod name (params...) ReturnType body...), or (pub defmethod ...) to make it public` | An item of an `impl` or `deftrait` lacks `defmethod`. Write `(defmethod name (self) ...)`, not `(name (self) ...)` ([Syntax Reference 3.5](syntax.md#35-impl--methods-of-a-type)) |
-| ``defmethod `f`: `self` is written only inside an `impl`, ...`` | A `defmethod` outside an `impl` was given `self`. Outside an `impl`, write the first parameter with a name and a type: `((x Type) ...)` ([Syntax Reference 3.5](syntax.md#35-impl--methods-of-a-type)) |
+| `impl: a method is written (defun name (params...) ReturnType body...), or (pub defun ...) to make it public` | An item of an `impl` or `deftrait` lacks `defun`. Write `(defun name (self) ...)`, not `(name (self) ...)` ([Syntax Reference 3.5](syntax.md#35-impl--methods-of-a-type)) |
+| ``defmethod: there is no `defmethod`; a method is a `defun` inside an `impl` — ...`` | A `defmethod` was written. Write a method as a `defun` inside an `impl`; to give several types a method of one name, or to add one to a standard library type, use a trait ([Syntax Reference 3.5](syntax.md#35-impl--methods-of-a-type)) |
 | ``defstruct: (:constructor ...) is gone — ...`` | There is no `:constructor` option. Write the constructor in `impl` as a static method |
 | ``method box::m: `box` has a `m` for every instantiation already, so an `impl` of `box<int>` cannot define its own ...`` | A method of one name was written both in an `impl` whose type parameters are variables (`Box<T>`) and in an `impl` of an instantiation (`Box<int>`), in either order. Keep only one of them ([Syntax Reference 3.5](syntax.md#35-impl--methods-of-a-type)) |
 | ``impl show box<int>: `box` implements `show` for every instantiation already, ...`` | The same trait was implemented for both `Box<T>` and `Box<int>`. Keep only one of them |

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # 給 Common Lisp 使用者
 
 typelisp 繼承了 Common Lisp（以下簡稱 CL）的語法與許多函式名稱，但它是靜態型別語言。因此 CL 的寫法不一定能直接通過。本指南整理了熟悉
@@ -180,16 +180,30 @@ typelisp 不區分函式與變數的命名空間。函式名稱可以直接作�
 沒有 `defclass`、`defgeneric` 與方法組合。
 
 - 資料型別以 `defstruct`（結構）與 `defenum`（和型別）定義。
-- 有 `defmethod`，但它不是泛型函式（generic function）。方法要麼依型別集中寫在 `impl` 中並用 `defmethod` 書寫（與 Rust 的固有 impl 相同的形式），要麼在 `impl` 之外寫成 `(defmethod m ((x 型別) ...) ...)`。呼叫對象只由**第一個引數的靜態型別**決定，不進行多重分派。
+- 沒有 `defmethod`。方法用 `defun` 書寫，依型別集中寫在 `impl` 中（與 Rust 的固有 impl 相同的形式）。呼叫對象只由**第一個引數的靜態型別**決定，不進行多重分派。
 
   ```lisp
   (defstruct point (x i32) (y i32))
 
   (impl point
-    (defmethod new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; 靜態方法
-    (defmethod norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; 方法
+    (defun new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; 靜態方法
+    (defun norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; 方法
 
   (norm2 (point::new 3 4))   ; => 25
+  ```
+
+- 特化到 `t` 的預設方法與針對各個類別的方法的組合，用 trait 來寫。
+
+  ```lisp
+  (deftrait Describe ()
+    (defun describe (self) string))
+  (impl Describe int
+    (defun describe (self) string "an int"))
+  (impl<T> Describe T
+    (defun describe (self) string "something"))
+
+  (describe 1)     ; => "an int"
+  (describe "s")   ; => "something"
   ```
 - 要讓不同型別擁有共同的操作，使用 trait（`deftrait` / `impl`）。處理內部型別在執行期才決定的值時，使用 `:dyn Trait` 型別
   （[語法參考 3.9](../reference/syntax.md#39-deftrait--impl--trait-機制)）。

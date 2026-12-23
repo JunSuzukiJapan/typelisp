@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Option, Result и типы ошибок
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -116,8 +116,8 @@ Clojure). `(-> x (f a) (g b))` превращается в `(g (f x a) b)`. Им
 (use std::num::ParseIntError)
 (defstruct io-err (path string))
 (impl Error io-err
-  (defmethod message (self) string (append "io failed: " self::path))
-  (defmethod source (self) Option<:dyn Error> (Option::None)))
+  (defun message (self) string (append "io failed: " self::path))
+  (defun source (self) Option<:dyn Error> (Option::None)))
 
 (defun open-it ((p string)) Result<i32, io-err>          ; конкретный тип идёт в E как есть
   (if (equal p "") (Result::Err (make-instance 'io-err :path "<empty>")) (Result::Ok 3)))

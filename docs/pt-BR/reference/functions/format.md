@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/format.md @ 9657f5a39527be80deea76fe60ecc58ab1752689 -->
+<!-- translated-from: docs/ja/reference/functions/format.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Diretivas de formato
 
 As diretivas escritas nas strings de controle de `print`/`println`/`format`. Elas cobrem quase todas as
@@ -96,7 +96,7 @@ diretiva tem `:` e `@`.
 ```lisp
 (defstruct point (x i32) (y i32))
 (impl point
-  (defmethod brief (self (colon bool) (at bool)) string
+  (defun brief (self (colon bool) (at bool)) string
     (if colon (format false "<~a,~a>" self::x self::y) (format false "~a/~a" self::x self::y))))
 (defun yen ((n int) (colon bool) (at bool)) string
   (format false "~a yen" n))

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/syntax.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
+<!-- translated-from: docs/ja/reference/syntax.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Referencja składni typelisp
 
 typelisp to statycznie typowany Lisp zapisywany w S-wyrażeniach. Listę funkcji wbudowanych i
@@ -222,12 +222,12 @@ Nazwy form specjalnych (słowa zastrzeżone, takie jak `if`, `let` i `step`, kt�
     ```lisp
     (defstruct box (w i32) (h i32))
     (impl box
-      (defmethod grow (self &key (dw i32 0) (dh i32 0)) i32 ...))
+      (defun grow (self &key (dw i32 0) (dh i32 0)) i32 ...))
     (grow (make-instance 'box :w 1 :h 2) :dh 10)
 
     (defstruct point (x i32) (y i32))
     (impl point
-      (defmethod origin (&key (x i32 0) (y i32 0)) point (make-instance 'point :x x :y y)))   ; metoda statyczna
+      (defun origin (&key (x i32 0) (y i32 0)) point (make-instance 'point :x x :y y)))   ; metoda statyczna
     (point::origin :y 7)
     ```
 
@@ -627,23 +627,20 @@ Adnotacja typu jest wymagana (nie jest wnioskowana z inicjalizatora). `defvar` m
 
 ```lisp
 (impl Type
-  (defmethod name ((arg Type2) ...) RetType body...)            ; metoda statyczna: (Type::name args...)
-  (defmethod name (self (arg Type2) ...) RetType body...)       ; metoda instancji: (name obj args...)
-  (pub defmethod name ...))                                      ; publiczna także poza modułem typu
+  (defun name ((arg Type2) ...) RetType body...)            ; metoda statyczna: (Type::name args...)
+  (defun name (self (arg Type2) ...) RetType body...)       ; metoda instancji: (name obj args...)
+  (pub defun name ...))                                      ; publiczna także poza modułem typu
 
 ; typ generyczny
 (impl<T> Type<T> (:where (Trait T)...) item...)
-
-; poza impl: metoda typu pierwszego parametru
-(defmethod name ((x Type) (arg Type2) ...) RetType body...)
 ```
 
 Daje metody typowi zdefiniowanemu przez `defstruct` (3.6) lub `defenum` (3.7). Odpowiada
 impl własnemu typu (inherent impl) w Rust (`impl Point { ... }`).
 
-- Element ma postać `(defmethod nazwa (parametry...) TypZwracany ciało...)`, taką samą jak element `impl` traitu
+- Element ma postać `(defun nazwa (parametry...) TypZwracany ciało...)`, taką samą jak element `impl` traitu
   (3.9).
-  Postać bez `defmethod`, `(nazwa (parametry...) ...)`, jest błędem.
+  Postać bez `defun`, `(nazwa (parametry...) ...)`, jest błędem.
 - Element, którego pierwszym parametrem jest `self`, to **metoda instancji**, wywoływana jako
   `(name obj args...)`. `self` zapisuje się bez typu (jego typem jest
   `Self`, typ docelowy; `(self Type)` nie jest akceptowane).
@@ -651,7 +648,7 @@ impl własnemu typu (inherent impl) w Rust (`impl Point { ... }`).
 - Element bez `self` to **metoda statyczna**, wywoływana jako `(Type::name args...)`. Metoda statyczna,
   która tworzy wartość, jest konstruktorem tego typu. Nazwa jest dowolna; zalecana jest `new`.
 - **Widoczność ustala się dla każdego elementu.** Poza modułem, który definiuje typ, można używać tylko
-  elementów zapisanych jako `(pub defmethod name ...)`. Bez `pub` element jest dostępny tylko wewnątrz tego modułu.
+  elementów zapisanych jako `(pub defun name ...)`. Bez `pub` element jest dostępny tylko wewnątrz tego modułu.
 - Typ może mieć dowolnie wiele `impl`.
 - Wywołujący rozstrzyga metodę według statycznego typu `obj` (pojedyncza, statyczna dyspozycja). Metody
   szuka się **tylko według typu pierwszego argumentu** (3.10).
@@ -659,7 +656,7 @@ impl własnemu typu (inherent impl) w Rust (`impl Point { ... }`).
   ciała, tylko gdy dalej są formy ciała). Pobiera się je przez `(documentation Type::name)`. To samo
   dotyczy metod w `impl` traitu.
 - Można go pisać tylko dla własnych typów programu. Dla typu biblioteki standardowej, takiego jak `Vector`,
-  `Option` czy `int`, nie można (błąd mówi `... is a standard library type`). Aby dodać metodę do typu standardowego, użyj `defmethod` poza `impl` (poniżej) albo zdefiniuj trait i napisz jego `impl` dla tego typu.
+  `Option` czy `int`, nie można (błąd mówi `... is a standard library type`). Aby dodać metodę do typu standardowego, zdefiniuj trait i napisz jego `impl` dla tego typu (poniżej).
 - Jeśli w `(impl X ...)` po `X` następuje element (lista), `:where` lub nic, jest to ten impl własny typu;
   jeśli nazwa, jest to `impl` traitu (`(impl Trait Type ...)`, 3.9).
 
@@ -667,11 +664,11 @@ impl własnemu typu (inherent impl) w Rust (`impl Point { ... }`).
 (defstruct Point (pub x f64) (pub y f64))
 
 (impl Point
-  (pub defmethod new ((x f64) (y f64)) Point
+  (pub defun new ((x f64) (y f64)) Point
     (make-instance 'Point :x x :y y))
-  (pub defmethod origin () Point
+  (pub defun origin () Point
     (make-instance 'Point :x 0.0 :y 0.0))
-  (pub defmethod area (self) f64
+  (pub defun area (self) f64
     (* self::x self::y)))
 
 (Point::new 1.0 2.0)          ; metoda statyczna
@@ -686,7 +683,7 @@ każdego wywołania.
 (defstruct Box<T> (v T))
 
 (impl<T> Box<T>
-  (defmethod fmap<U> (self (f (fn (T) U))) Box<U>
+  (defun fmap<U> (self (f (fn (T) U))) Box<U>
     (make-instance 'Box :v (f self::v))))
 
 (fmap (make-instance 'Box :v 3) (lambda ((x int)) string (format false "~a" x)))   ; Box<string>
@@ -705,11 +702,11 @@ samej nazwie.
 (defstruct Box<T> (v T))
 
 (impl Box<int>
-  (defmethod twice (self) int (* 2 self::v))
-  (defmethod make () Box<int> (make-instance 'Box :v 7)))
+  (defun twice (self) int (* 2 self::v))
+  (defun make () Box<int> (make-instance 'Box :v 7)))
 (impl Box<string>
-  (defmethod twice (self) string (format false "~a~a" self::v self::v))
-  (defmethod make () Box<string> (make-instance 'Box :v "s")))
+  (defun twice (self) string (format false "~a~a" self::v self::v))
+  (defun make () Box<string> (make-instance 'Box :v "s")))
 
 (twice (make-instance 'Box :v 4))      ; => 8
 (twice (make-instance 'Box :v "ab"))   ; => "abab"
@@ -726,52 +723,23 @@ samej nazwie.
 - Aby wskazać taką metodę w `documentation`, `compile`, `trace` i podobnych, napisz instancjację:
   `Box<int>::twice`. Jeśli metodę ma tylko jedna instancjacja, wystarczy też `Box::twice`.
 
-#### defmethod poza impl
+#### Jedna nazwa metody dla kilku typów
 
 ```lisp
-(defmethod some-method ((x int) (y int)) int
-  (+ x y))
-(defmethod some-method ((x f64) (y f64)) f64
-  (* x y))
+(deftrait Describe ()
+  (defun describe (self) string))
+(impl Describe int
+  (defun describe (self) string "an int"))
+(impl<T> Describe T
+  (defun describe (self) string "something"))
 
-(some-method 2 3)       ; => 5    metoda int
-(some-method 2.0 3.0)   ; => 6.0  metoda f64
+(describe 1)     ; => "an int"
+(describe "s")   ; => "something"
 ```
 
-`defmethod` zapisany poza `impl` staje się **metodą typu swojego pierwszego parametru**. Metod szuka się tylko po typie pierwszego argumentu, więc jedna nazwa może mieć metodę dla każdego typu pierwszego parametru.
-
-- Od `defmethod` wewnątrz `impl` różni się tylko tym, że jego pierwszym parametrem nie może być `self`. Pierwszy parametr zapisuje się jako `(nazwa Typ)`, a ten typ jest właścicielem metody. Zapisanie `self` jest błędem.
-- **Można go napisać dla dowolnego typu.** Metody można dodawać do typów biblioteki standardowej, takich jak `int` i `Vector`, oraz do typów zdefiniowanych w innych modułach (własny `impl` typu może napisać tylko strona, która definiuje typ).
-- Widoczność to `(pub defmethod ...)`, tak jak wewnątrz `impl`. Bez `pub` metoda jest dostępna tylko wewnątrz modułu, który ją definiuje.
-- Odbiorca typu generycznego deklaruje swoje parametry typu w nazwie metody (`second-elem<T>` i `((v Vector<T>))`). Nazwa zapisana tylko w odbiorcy nie staje się parametrem typu.
-
-```lisp
-(defmethod second-elem<T> ((v Vector<T>)) T
-  (get v 1))
-
-(second-elem #(10 20 30))   ; => 20
-```
-
-Gdy typ pierwszego parametru jest dokładnie parametrem typu zadeklarowanym w nazwie metody, metoda staje się **metodą każdego typu**. Można ją wywołać z wartością dowolnego typu jako pierwszym argumentem.
-
-```lisp
-(defmethod pair-up<T, U> ((t T) (u U)) (T U)
-  `(,t ,u))
-(defmethod pair-up ((x int) (y int)) (int int)
-  `(,(* 10 x) ,(* 10 y)))
-
-(pair-up "a" 1)   ; => ("a" 1)    metoda każdego typu
-(pair-up 1 2)     ; => (10 20)    metoda int
-
-(defun twice<T> ((x T)) (T T) (pair-up x x))
-(twice 4)         ; => (40 40)    metoda int
-(twice "s")       ; => ("s" "s")  metoda każdego typu
-```
-
-- Jeśli typ pierwszego argumentu ma metodę o tej samej nazwie, ona ma pierwszeństwo. Zdefiniowanie obu nie jest konfliktem, w dowolnej kolejności.
-- W funkcji generycznej, w której typ pierwszego argumentu jest parametrem typu, wybór zależy od typu, z którym funkcja zostanie wywołana. Powyższa `twice` wywołana z `int` wywołuje metodę `int`. Jeśli trait z ograniczeń `:where` parametru typu ma metodę o tej samej nazwie, pierwszeństwo ma metoda tego traitu.
-- Własna metoda typu musi wtedy przyjmować i zwracać te same typy co metoda każdego typu, przy typach tego wywołania. Jeśli się różnią, jest to błąd w miejscu, w którym funkcja jest wywoływana z tym typem. Błędem jest też sytuacja, gdy któraś z nich ma parametry `&optional` lub `&key`.
-- Widoczność określa się również przez `(pub defmethod ...)`. Jeśli własna metoda typu nie jest widoczna z modułu, w którym napisano funkcję, wywoływana jest metoda każdego typu.
+- Aby napisać metodę o tej samej nazwie dla kilku typów, zdefiniuj trait (3.9) i napisz jego `impl` dla każdego typu. Można to zrobić także dla typów biblioteki standardowej, takich jak `int` i `Vector`.
+- `(impl<T> Describe T ...)` dotyczy każdego typu bez własnego `impl` (implementacja ogólna z 3.9). Kolejność zapisu nie ma znaczenia.
+- `defmethod` nie istnieje; jego zapisanie jest błędem. `defun` poza `impl` jest funkcją swojego modułu, niezależnie od typu pierwszego parametru.
 
 ### 3.6 defstruct — struktury (typy definiowane przez użytkownika)
 
@@ -800,8 +768,8 @@ Gdy typ pierwszego parametru jest dokładnie parametrem typu zadeklarowanym w na
   jeszcze niezdefiniowana daje ten sam błąd `unknown type` w typie argumentu `defun` lub w `the`. Zatem dwa
   typy odwołujące się do siebie nawzajem nie mogą być zapisane.
 - **Zmienne typu to tylko te zapisane w pozycjach deklarujących.** Dla
-  `defun`/`defstruct`/`defenum`/`deftype` — `<T>` nazwy; dla `impl` — `impl<T>`; dla `defmethod` w `impl`
-  lub poza nim — `<U>` w nazwie metody; dla `deftrait` — `Self`, typy powiązane z `(:type Item)` i `<U>`
+  `defun`/`defstruct`/`defenum`/`deftype` — `<T>` nazwy; dla `impl` — `impl<T>`; dla metody w `impl`
+  — `<U>` w nazwie metody; dla `deftrait` — `Self`, typy powiązane z `(:type Item)` i `<U>`
   w nazwie każdej metody. Nazwa, która pojawia się po raz pierwszy gdzie indziej (argumenty, wartość
   zwracana, `the`/`lambda` w ciele), nie staje się zmienną typu; to `unknown type`.
 - **Docstringi**: literał łańcuchowy zaraz po nazwie, przed polami, staje się docstringiem
@@ -944,20 +912,20 @@ typ**.
 ```lisp
 (deftrait TraitName (SuperTrait...)      ; lista supertraitów jest wymagana; () jeśli brak
   (:type AssocName)                       ; typy powiązane (dowolna liczba, opcjonalne)
-  (defmethod method-name (self params...) RetType)          ; bez ciała = trzeba zaimplementować
-  (defmethod method-name (self params...) RetType body...)) ; z ciałem = implementacja domyślna
+  (defun method-name (self params...) RetType)          ; bez ciała = trzeba zaimplementować
+  (defun method-name (self params...) RetType body...)) ; z ciałem = implementacja domyślna
 
 (impl TraitName TargetType
   (:where (Trait A)...)                   ; ograniczenia dotyczące całego impl (opcjonalne)
   (:type AssocName ConcreteType)          ; konkretyzuje typ powiązany
-  (defmethod method-name (self params...) RetType body...))
+  (defun method-name (self params...) RetType body...))
 ```
 
 Przez `impl` każda metoda jest rejestrowana jako metoda `TargetType` i wywołuje się ją jak metodę
 własnego `impl` typu (3.5). Metody w `impl` traitu są zawsze publiczne, bez `pub`. Do traitów odwołuje się
 jako do ograniczeń traitów w klauzulach `:where` funkcji generycznych (zob. [3.1 defun](#31-defun--definicje-funkcji)). Nazwa traitu może
 być też ścieżką `::`, na przykład `m::Trait`.
-Deklaracje metod w `deftrait` i metody `impl` traitu zapisuje się przez `defmethod`, tak jak we własnym `impl` typu (`(method-name (self ...) ...)` bez `defmethod` jest błędem).
+Deklaracje metod w `deftrait` i metody `impl` traitu zapisuje się przez `defun`, tak jak we własnym `impl` typu (`(method-name (self ...) ...)` bez `defun` jest błędem).
 
 **Lista supertraitów (wymagana)**: zawsze zapisywana zaraz po nazwie traitu. Każdy element to goła
 nazwa traitu lub, jeśli ten trait ma typy powiązane, `(Trait (Assoc Type))` ze **wszystkimi jego typami
@@ -967,7 +935,7 @@ powiązanymi ustalonymi**.
 (deftrait Equal () ...)                       ; bez supertraitów
 (deftrait Ord (Equal) ...)                    ; trait Ord: PartialEq z Rust
 (deftrait CharSource ((Iter (Item char)))  ; ustalenie typu powiązanego
-  (defmethod rewind (self) ()))
+  (defun rewind (self) ()))
 ```
 
 Dziedziczenie ma trzy skutki. (1) `impl Ord X` wymaga, aby `impl Equal X` zostało zapisane **najpierw** (reguła
@@ -996,10 +964,10 @@ jeden punkt wejścia).
 
 ```lisp
 (deftrait Mapper ()
-  (defmethod map-it<U> (self (f (fn (int) U))) U))
+  (defun map-it<U> (self (f (fn (int) U))) U))
 (defstruct Cell (v int))
 (impl Mapper Cell
-  (defmethod map-it<W> (self (f (fn (int) W))) W (f self::v)))
+  (defun map-it<W> (self (f (fn (int) W))) W (f self::v)))
 
 (map-it (make-instance 'Cell :v 3) (lambda ((n int)) bool (> n 2)))   ; => true
 ```
@@ -1016,7 +984,7 @@ typu spełniającego ograniczenia.
 
 ```lisp
 (deftrait Clamp (Ord)
-  (defmethod clamp (self (lo Self) (hi Self)) Self
+  (defun clamp (self (lo Self) (hi Self)) Self
     (if (< self lo) lo (if (< hi self) hi self))))
 (impl<T> Clamp T (:where (Ord T)))          ; w ogóle bez ciała; wszystko jest domyślne
 ```
@@ -1036,9 +1004,9 @@ implementacji domyślnej pisze się `(Self::name args...)`.
 
 ```lisp
 (deftrait Zero ()
-  (defmethod zero () Self))
-(impl Zero int (defmethod zero () int 0))
-(impl<T> Zero Vector<T> (defmethod zero () Vector<T> (Vector::new)))
+  (defun zero () Self))
+(impl Zero int (defun zero () int 0))
+(impl<T> Zero Vector<T> (defun zero () Vector<T> (Vector::new)))
 
 (defun zeros<T> ((n int)) Vector<T> (:where (Zero T))
   (let ((v (the Vector<T> (Vector::new))))
@@ -1074,11 +1042,11 @@ konkretny typ jest ustalany w czasie działania, typ obiektu traitu `:dyn Trait`
 dyspozycję przez vtable:
 
 ```lisp
-(deftrait Drawable () (defmethod draw (self) string))
+(deftrait Drawable () (defun draw (self) string))
 (defstruct circle (r i32))
 (defstruct square (side i32))
-(impl Drawable circle (defmethod draw (self) string "circle"))
-(impl Drawable square (defmethod draw (self) string "square"))
+(impl Drawable circle (defun draw (self) string "circle"))
+(impl Drawable square (defun draw (self) string "square"))
 
 (defun render-all ((xs Vector<:dyn Drawable>)) ()
   (doiter (d (iter xs)) (println "~a" (draw d))))   ; jedno miejsce wywołania, odpowiedź na implementację
@@ -1235,14 +1203,13 @@ zagnieżdża się **wewnątrz** niego (`geo::point::bar`), więc wyprowadzona ś
 (pub defparameter ...)
 (pub defconstant ...)
 (pub defmacro ...)
-(pub defmethod ...)
 (pub defstruct ...)
 (pub defenum ...)
 (pub deftrait ...)
 (pub deftype ...)
 ```
 
-`pub` można postawić tylko przy dwunastu rodzajach powyżej i przy `use` (nie przy `module`/`impl`).
+`pub` można postawić tylko przy jedenastu rodzajach powyżej i przy `use` (nie przy `module`/`impl`).
 `(pub use path...)` **reeksportuje** to, co wprowadza: inne moduły sięgają do tego ścieżką przez ten
 moduł (`m::name`) i wprowadzają to przez `(use m::name)`. Reeksportować można tylko definicję, nie
 moduł.
@@ -1251,7 +1218,7 @@ Zapisuje się go tak, że słowo kluczowe definicji następuje tuż po `pub`, a 
 otaczającej definicję nawiasami. Jeden `pub` czyni publiczną dokładnie jedną definicję (nie można oznaczyć
 kilku naraz).
 
-Metody `impl` czyni się publicznymi element po elemencie, pisząc `(pub defmethod name ...)` (3.5). Pola
+Metody `impl` czyni się publicznymi element po elemencie, pisząc `(pub defun name ...)` (3.5). Pola
 struktury zapisuje się `(pub x i32)` (3.6).
 
 ### 3.14 defmacro — definicje makr

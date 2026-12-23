@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/tutorial/types.md @ 46313ca48a3f77ece70a989aac8b477b6834735e -->
+<!-- translated-from: docs/ja/tutorial/types.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # พื้นฐานของชนิด
 
 typelisp เป็นภาษาที่มีระบบชนิดแบบสถิต บทนี้อธิบายสิ่งที่ตัวตรวจสอบชนิดทำให้คุณ
@@ -168,12 +168,12 @@ Common Lisp ที่ว่า "ทุกอย่างที่ไม่ใช
 ```
 
 หากต้องการให้ struct มีฟังก์ชันของตัวเอง ให้ใช้ `impl` แต่ละรายการของ `(impl ชื่อชนิด รายการ...)` มีรูป
-`(defmethod ชื่อ (อาร์กิวเมนต์...) ชนิดที่คืน ตัวเนื้อหา...)` และถ้าอาร์กิวเมนต์ตัวแรกเป็น `self` จะกลายเป็น **เมทอด**
+`(defun ชื่อ (อาร์กิวเมนต์...) ชนิดที่คืน ตัวเนื้อหา...)` และถ้าอาร์กิวเมนต์ตัวแรกเป็น `self` จะกลายเป็น **เมทอด**
 ของชนิดนั้น `self` เขียนโดยไม่ต้องมีชนิด
 
 ```lisp
 (impl point
-  (defmethod norm2 (self) int
+  (defun norm2 (self) int
     (+ (* self::x self::x) (* self::y self::y))))
 
 (norm2 (make-instance 'point :x 3 :y 4))   ; => 25
@@ -184,9 +184,9 @@ Common Lisp ที่ว่า "ทุกอย่างที่ไม่ใช
 
 ```lisp
 (impl point
-  (defmethod new ((x int) (y int)) point
+  (defun new ((x int) (y int)) point
     (make-instance 'point :x x :y y))
-  (defmethod origin () point
+  (defun origin () point
     (point::new 0 0)))
 
 (point::origin)                 ; => #<point x: 0 y: 0>

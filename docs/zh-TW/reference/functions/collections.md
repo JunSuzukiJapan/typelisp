@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/collections.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/reference/functions/collections.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # 字串、字元與集合
 
 `string`、`char`、`Vector<T>`、`HashTable<K,V>`、`Array<T>`、`BitVector`、`HashSet<T>`、`SortedTable<K,V>`、`Deque<T>`。
@@ -113,7 +113,7 @@
 
 ```lisp
 (deftrait Hash (Equal)
-  (defmethod sxhash (self) int))              ; 回傳非負且能放進 fixnum 的值
+  (defun sxhash (self) int))              ; 回傳非負且能放進 fixnum 的值
 ```
 
 已實作 `Hash` 的：`int` 與 6 種固定寬度整數、`bool`、`char`、`string`、`symbol`（浮點數沒有）。自訂型別中，
@@ -124,10 +124,10 @@
 (use std::hash::*sxhash-mask*)
 (defstruct point (x int) (y int))
 (impl Equal point
-  (defmethod equal (self (other Self)) bool
+  (defun equal (self (other Self)) bool
     (if (= self::x other::x) (= self::y other::y) false)))
 (impl Hash point
-  (defmethod sxhash (self) int (logand (+ (* 31 self::x) self::y) *sxhash-mask*)))
+  (defun sxhash (self) int (logand (+ (* 31 self::x) self::y) *sxhash-mask*)))
 
 (let ((h (the HashTable<point,string> (HashTable::new :test 'equal))))
   (progn (set h (make-instance 'point :x 1 :y 2) "a")

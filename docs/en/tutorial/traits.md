@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/tutorial/traits.md @ 6271c6d8b68694e1d27dd2e349b08117d2ef2bfb -->
+<!-- translated-from: docs/ja/tutorial/traits.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Traits
 
 A trait is a promise that "this type supports these operations". Traits let several types share
@@ -12,8 +12,8 @@ Define the operations that return a shape's area and name as the trait `Shape`.
 
 ```lisp
 (deftrait Shape ()
-  (defmethod area (self) int)
-  (defmethod name (self) string))
+  (defun area (self) int)
+  (defun name (self) string))
 ```
 
 - The `()` after the trait name is the list of traits it inherits from (section 4). Leave it empty
@@ -27,12 +27,12 @@ To implement a trait for a type, write an `impl`.
 (defstruct rect (w int) (h int))
 
 (impl Shape circle
-  (defmethod area (self) int (* 3 self::r self::r))
-  (defmethod name (self) string "circle"))
+  (defun area (self) int (* 3 self::r self::r))
+  (defun name (self) string "circle"))
 
 (impl Shape rect
-  (defmethod area (self) int (* self::w self::h))
-  (defmethod name (self) string "rect"))
+  (defun area (self) int (* self::w self::h))
+  (defun name (self) string "rect"))
 ```
 
 The implemented methods are called just like ordinary functions.
@@ -77,16 +77,16 @@ If a trait method has a body, that body is used when an `impl` leaves the method
 
 ```lisp
 (deftrait Describe ()
-  (defmethod label (self) string)
-  (defmethod describe (self) string
+  (defun label (self) string)
+  (defun describe (self) string
     (format false "<~a>" (label self))))
 
 (impl Describe circle
-  (defmethod label (self) string "a circle"))            ; describe is the default one
+  (defun label (self) string "a circle"))            ; describe is the default one
 
 (impl Describe rect
-  (defmethod label (self) string "a rect")
-  (defmethod describe (self) string "[rect]"))           ; the one written here takes priority
+  (defun label (self) string "a rect")
+  (defun describe (self) string "[rect]"))           ; the one written here takes priority
 
 (describe (make-instance 'circle :r 1))     ; => "<a circle>"
 (describe (make-instance 'rect :w 1 :h 1))     ; => "[rect]"
@@ -112,10 +112,10 @@ from `Equal`, the `Equal` `impl` has to come first.
 (defstruct money (yen int))
 
 (impl Equal money
-  (defmethod equal (self (other Self)) bool (= self::yen other::yen)))
+  (defun equal (self (other Self)) bool (= self::yen other::yen)))
 
 (impl Ord money
-  (defmethod < (self (other Self)) bool (< self::yen other::yen)))
+  (defun < (self (other Self)) bool (< self::yen other::yen)))
 
 (> (make-instance 'money :yen 5) (make-instance 'money :yen 3))     ; => true (the default implementation in Ord)
 ```
@@ -125,7 +125,7 @@ when a form that can be read back is asked for, as with `~s`.
 
 ```lisp
 (impl print-object money
-  (defmethod print-object (self (escape bool)) string
+  (defun print-object (self (escape bool)) string
     (format false "~a yen" self::yen)))
 
 (println "~a" (make-instance 'money :yen 500))              ; 500 yen

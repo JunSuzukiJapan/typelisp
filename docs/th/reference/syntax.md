@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/syntax.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
+<!-- translated-from: docs/ja/reference/syntax.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # เอกสารอ้างอิงไวยากรณ์ typelisp
 
 typelisp เป็น Lisp ที่มีระบบชนิดแบบสถิต เขียนด้วย S-expression สำหรับรายการฟังก์ชันและเมทอดที่มีให้ในตัว
@@ -187,12 +187,12 @@ typelisp เป็น Lisp ที่มีระบบชนิดแบบส�
     ```lisp
     (defstruct box (w i32) (h i32))
     (impl box
-      (defmethod grow (self &key (dw i32 0) (dh i32 0)) i32 ...))
+      (defun grow (self &key (dw i32 0) (dh i32 0)) i32 ...))
     (grow (make-instance 'box :w 1 :h 2) :dh 10)
 
     (defstruct point (x i32) (y i32))
     (impl point
-      (defmethod origin (&key (x i32 0) (y i32 0)) point (make-instance 'point :x x :y y)))   ; เมทอดสถิต
+      (defun origin (&key (x i32 0) (y i32 0)) point (make-instance 'point :x x :y y)))   ; เมทอดสถิต
     (point::origin :y 7)
     ```
 
@@ -589,28 +589,25 @@ GC ไม่ติดตาม `ptr` มันชี้ออกนอกฮี�
 
 ```lisp
 (impl Type
-  (defmethod name ((arg Type2) ...) RetType body...)            ; เมทอดสถิต: (Type::name args...)
-  (defmethod name (self (arg Type2) ...) RetType body...)       ; เมทอดของอินสแตนซ์: (name obj args...)
-  (pub defmethod name ...))                                      ; เปิดเผยนอกโมดูลของชนิดด้วย
+  (defun name ((arg Type2) ...) RetType body...)            ; เมทอดสถิต: (Type::name args...)
+  (defun name (self (arg Type2) ...) RetType body...)       ; เมทอดของอินสแตนซ์: (name obj args...)
+  (pub defun name ...))                                      ; เปิดเผยนอกโมดูลของชนิดด้วย
 
 ; ชนิด generic
 (impl<T> Type<T> (:where (Trait T)...) item...)
-
-; นอก impl: เมทอดของชนิดของพารามิเตอร์ตัวแรก
-(defmethod name ((x Type) (arg Type2) ...) RetType body...)
 ```
 
 ให้เมทอดแก่ชนิดที่นิยามด้วย `defstruct` (3.6) หรือ `defenum` (3.7) ตรงกับ inherent impl ของ Rust
 (`impl Point { ... }`)
 
-- แต่ละรายการมีรูป `(defmethod ชื่อ (พารามิเตอร์...) ชนิดที่คืน ตัวเนื้อหา...)` เหมือนรายการใน `impl` ของ trait (3.9)
-  รูป `(ชื่อ (พารามิเตอร์...) ...)` ที่ไม่มี `defmethod` เป็นข้อผิดพลาด
+- แต่ละรายการมีรูป `(defun ชื่อ (พารามิเตอร์...) ชนิดที่คืน ตัวเนื้อหา...)` เหมือนรายการใน `impl` ของ trait (3.9)
+  รูป `(ชื่อ (พารามิเตอร์...) ...)` ที่ไม่มี `defun` เป็นข้อผิดพลาด
 - รายการที่พารามิเตอร์ตัวแรกเป็น `self` คือ **เมทอดของอินสแตนซ์** เรียกในรูป `(name obj args...)` ไม่
   เขียนชนิดให้ `self` (ชนิดของมันคือ `Self` ซึ่งเป็นชนิดเป้าหมาย และเขียนเป็น `(self Type)` ไม่ได้)
   พารามิเตอร์หลัง `self` ต้องเขียนชนิดด้วย
 - รายการที่ไม่มี `self` คือ **เมทอดสถิต** เรียกในรูป `(Type::name args...)` เมทอดสถิตที่สร้างค่าคือตัวสร้าง
   ของชนิดนั้น ตั้งชื่อได้อิสระ แนะนำ `new`
-- **การมองเห็นกำหนดทีละรายการ** เฉพาะรายการที่เขียน `(pub defmethod name ...)` เท่านั้นที่ใช้ได้นอกโมดูลที่นิยามชนิด
+- **การมองเห็นกำหนดทีละรายการ** เฉพาะรายการที่เขียน `(pub defun name ...)` เท่านั้นที่ใช้ได้นอกโมดูลที่นิยามชนิด
   ถ้าไม่มี `pub` จะใช้ได้เฉพาะภายในโมดูลนั้น
 - ชนิดหนึ่งมี `impl` กี่อันก็ได้
 - ผู้เรียกแก้ไขเมทอดจากชนิดสถิตของ `obj` (single, static dispatch) เมทอดถูกค้นหา **จากชนิดของ
@@ -618,7 +615,7 @@ GC ไม่ติดตาม `ptr` มันชี้ออกนอกฮี�
 - **docstring** ใส่ได้ในตำแหน่งเดียวกันและตามกฎเดียวกับ `defun` (ที่ต้นตัวเนื้อหา เฉพาะเมื่อมีฟอร์มของ
   ตัวเนื้อหาตามมา) ดึงได้ด้วย `(documentation Type::name)` เช่นเดียวกันกับเมทอดใน `impl` ของ trait
 - เขียนได้เฉพาะชนิดของโปรแกรมเอง เขียนให้ชนิดของไลบรารีมาตรฐานอย่าง `Vector` `Option` หรือ `int` ไม่ได้
-  (ข้อผิดพลาดบอกว่า `... is a standard library type`)หากต้องการเพิ่มเมทอดให้ชนิดมาตรฐาน ให้ใช้ `defmethod` นอก `impl` (ด้านล่าง) หรือนิยาม trait แล้วเขียน `impl` ของมันสำหรับชนิดนั้น
+  (ข้อผิดพลาดบอกว่า `... is a standard library type`)หากต้องการเพิ่มเมทอดให้ชนิดมาตรฐาน ให้นิยาม trait แล้วเขียน `impl` ของมันสำหรับชนิดนั้น (ด้านล่าง)
 - ใน `(impl X ...)` ถ้าสิ่งที่ตามหลัง `X` เป็นรายการ (ลิสต์) `:where` หรือไม่มีอะไรเลย นี่คือ inherent impl
   ถ้าเป็นชื่อ คือ `impl` ของ trait (`(impl Trait Type ...)`, 3.9)
 
@@ -626,11 +623,11 @@ GC ไม่ติดตาม `ptr` มันชี้ออกนอกฮี�
 (defstruct Point (pub x f64) (pub y f64))
 
 (impl Point
-  (pub defmethod new ((x f64) (y f64)) Point
+  (pub defun new ((x f64) (y f64)) Point
     (make-instance 'Point :x x :y y))
-  (pub defmethod origin () Point
+  (pub defun origin () Point
     (make-instance 'Point :x 0.0 :y 0.0))
-  (pub defmethod area (self) f64
+  (pub defun area (self) f64
     (* self::x self::y)))
 
 (Point::new 1.0 2.0)          ; เมทอดสถิต
@@ -644,7 +641,7 @@ GC ไม่ติดตาม `ptr` มันชี้ออกนอกฮี�
 (defstruct Box<T> (v T))
 
 (impl<T> Box<T>
-  (defmethod fmap<U> (self (f (fn (T) U))) Box<U>
+  (defun fmap<U> (self (f (fn (T) U))) Box<U>
     (make-instance 'Box :v (f self::v))))
 
 (fmap (make-instance 'Box :v 3) (lambda ((x int)) string (format false "~a" x)))   ; Box<string>
@@ -661,11 +658,11 @@ GC ไม่ติดตาม `ptr` มันชี้ออกนอกฮี�
 (defstruct Box<T> (v T))
 
 (impl Box<int>
-  (defmethod twice (self) int (* 2 self::v))
-  (defmethod make () Box<int> (make-instance 'Box :v 7)))
+  (defun twice (self) int (* 2 self::v))
+  (defun make () Box<int> (make-instance 'Box :v 7)))
 (impl Box<string>
-  (defmethod twice (self) string (format false "~a~a" self::v self::v))
-  (defmethod make () Box<string> (make-instance 'Box :v "s")))
+  (defun twice (self) string (format false "~a~a" self::v self::v))
+  (defun make () Box<string> (make-instance 'Box :v "s")))
 
 (twice (make-instance 'Box :v 4))      ; => 8
 (twice (make-instance 'Box :v "ab"))   ; => "abab"
@@ -681,52 +678,23 @@ GC ไม่ติดตาม `ptr` มันชี้ออกนอกฮี�
 - เมื่อระบุชื่อเมทอดเช่นนี้ใน `documentation`, `compile`, `trace` ฯลฯ ให้เขียนชนิดเฉพาะ: `Box<int>::twice`
   ถ้ามีชนิดเฉพาะเพียงชนิดเดียวที่มีเมทอดนั้น เขียน `Box::twice` ก็ได้
 
-#### defmethod นอก impl
+#### เมทอดชื่อเดียวกันบนหลายชนิด
 
 ```lisp
-(defmethod some-method ((x int) (y int)) int
-  (+ x y))
-(defmethod some-method ((x f64) (y f64)) f64
-  (* x y))
+(deftrait Describe ()
+  (defun describe (self) string))
+(impl Describe int
+  (defun describe (self) string "an int"))
+(impl<T> Describe T
+  (defun describe (self) string "something"))
 
-(some-method 2 3)       ; => 5    เมทอดของ int
-(some-method 2.0 3.0)   ; => 6.0  เมทอดของ f64
+(describe 1)     ; => "an int"
+(describe "s")   ; => "something"
 ```
 
-`defmethod` ที่เขียนนอก `impl` จะเป็น **เมทอดของชนิดของพารามิเตอร์ตัวแรก** เนื่องจากเมทอดค้นหาจากชนิดของอาร์กิวเมนต์ตัวแรกเท่านั้น จึงนิยามเมทอดชื่อเดียวกันแยกตามชนิดของพารามิเตอร์ตัวแรกได้
-
-- ต่างจาก `defmethod` ใน `impl` เพียงอย่างเดียวคือพารามิเตอร์ตัวแรกเป็น `self` ไม่ได้ พารามิเตอร์ตัวแรกเขียนเป็น `(ชื่อ ชนิด)` และชนิดนั้นเป็นเจ้าของเมทอด ถ้าเขียน `self` จะเป็นข้อผิดพลาด
-- **เขียนให้ชนิดใดก็ได้** เพิ่มเมทอดให้ชนิดของไลบรารีมาตรฐานอย่าง `int` และ `Vector` หรือชนิดที่นิยามในโมดูลอื่นได้ (ส่วน inherent `impl` เขียนได้เฉพาะฝั่งที่นิยามชนิด)
-- การเปิดเผยใช้ `(pub defmethod ...)` เช่นเดียวกับใน `impl` ถ้าไม่มีจะใช้ได้เฉพาะภายในโมดูลที่นิยามเมทอดนั้น
-- ผู้รับที่เป็นชนิด generic ประกาศพารามิเตอร์ชนิดไว้ในชื่อของเมทอด (`second-elem<T>` และ `((v Vector<T>))`) ชื่อที่เขียนไว้แค่ในผู้รับไม่กลายเป็นพารามิเตอร์ชนิด
-
-```lisp
-(defmethod second-elem<T> ((v Vector<T>)) T
-  (get v 1))
-
-(second-elem #(10 20 30))   ; => 20
-```
-
-เมื่อชนิดของพารามิเตอร์ตัวแรกเป็นพารามิเตอร์ชนิดที่ชื่อเมธอดประกาศไว้พอดี เมธอดนั้นจะเป็น **เมธอดของทุกชนิด** เรียกได้โดยใช้ค่าชนิดใดก็ได้เป็นอาร์กิวเมนต์ตัวแรก
-
-```lisp
-(defmethod pair-up<T, U> ((t T) (u U)) (T U)
-  `(,t ,u))
-(defmethod pair-up ((x int) (y int)) (int int)
-  `(,(* 10 x) ,(* 10 y)))
-
-(pair-up "a" 1)   ; => ("a" 1)    เมธอดของทุกชนิด
-(pair-up 1 2)     ; => (10 20)    เมธอดของ int
-
-(defun twice<T> ((x T)) (T T) (pair-up x x))
-(twice 4)         ; => (40 40)    เมธอดของ int
-(twice "s")       ; => ("s" "s")  เมธอดของทุกชนิด
-```
-
-- ถ้าชนิดของอาร์กิวเมนต์ตัวแรกมีเมธอดชื่อเดียวกัน เมธอดนั้นจะได้รับเลือกก่อน การนิยามทั้งสองไม่ถือว่าชนกัน และนิยามลำดับใดก็ได้
-- ภายในฟังก์ชันเจเนอริกที่ชนิดของอาร์กิวเมนต์ตัวแรกเป็นพารามิเตอร์ชนิด การเลือกจะขึ้นกับชนิดที่ใช้เรียกฟังก์ชัน `twice` ข้างบนเมื่อเรียกด้วย `int` จะเรียกเมธอดของ `int` ถ้า trait ในขอบเขต `:where` ของพารามิเตอร์ชนิดมีเมธอดชื่อเดียวกัน เมธอดของ trait นั้นจะได้รับเลือกก่อน
-- เมื่อนั้น เมธอดของชนิดเองต้องรับและคืนชนิดเดียวกับเมธอดของทุกชนิด ที่ชนิดของการเรียกนั้น ถ้าต่างกันจะเกิดข้อผิดพลาดตรงที่เรียกฟังก์ชันด้วยชนิดนั้น และจะเกิดข้อผิดพลาดเช่นกันถ้าตัวใดตัวหนึ่งมีพารามิเตอร์ `&optional` หรือ `&key`
-- การมองเห็นก็กำหนดด้วย `(pub defmethod ...)` เช่นกัน ถ้าเมธอดของชนิดเองมองไม่เห็นจากโมดูลที่เขียนฟังก์ชันไว้ จะเรียกเมธอดของทุกชนิด
+- หากต้องการเขียนเมทอดชื่อเดียวกันให้หลายชนิด ให้นิยาม trait (3.9) แล้วเขียน `impl` ของมันสำหรับแต่ละชนิด เขียนให้ชนิดของไลบรารีมาตรฐานอย่าง `int` และ `Vector` ได้ด้วย
+- `(impl<T> Describe T ...)` ใช้กับทุกชนิดที่ไม่มี `impl` ของตัวเอง (blanket implementation ในข้อ 3.9) ลำดับที่เขียนไม่มีผล
+- ไม่มี `defmethod` ถ้าเขียนจะเป็นข้อผิดพลาด `defun` ที่อยู่นอก `impl` เป็นฟังก์ชันของโมดูลนั้น ไม่ว่าพารามิเตอร์ตัวแรกจะเป็นชนิดใด
 
 ### 3.6 defstruct — struct (ชนิดที่ผู้ใช้นิยาม)
 
@@ -755,7 +723,7 @@ GC ไม่ติดตาม `ptr` มันชี้ออกนอกฮี�
   ที่ยังไม่ถูกนิยามให้ข้อผิดพลาด `unknown type` เดียวกันในชนิดอาร์กิวเมนต์ของ `defun` หรือใน `the` ดังนั้นสองชนิด
   ที่อ้างถึงกันเขียนไม่ได้
 - **ตัวแปรชนิดมีเฉพาะที่เขียนไว้ในตำแหน่งประกาศ** สำหรับ `defun`/`defstruct`/`defenum`/`deftype`
-  คือ `<T>` ของชื่อ สำหรับ `impl` คือ `impl<T>` สำหรับ `defmethod` ทั้งในและนอก `impl` คือ `<U>` ในชื่อ
+  คือ `<T>` ของชื่อ สำหรับ `impl` คือ `impl<T>` สำหรับเมทอดของ `impl` คือ `<U>` ในชื่อ
   เมทอด สำหรับ `deftrait` คือ `Self` ชนิดที่เกี่ยวข้องของ `(:type Item)` และ `<U>` ในชื่อของแต่ละเมทอด
   ชื่อที่ปรากฏครั้งแรกที่อื่น (อาร์กิวเมนต์ ค่าที่คืน `the`/`lambda` ในตัวเนื้อหา) ไม่กลายเป็นตัวแปรชนิด
   แต่เป็น `unknown type`
@@ -894,19 +862,19 @@ GC ไม่ติดตาม `ptr` มันชี้ออกนอกฮี�
 ```lisp
 (deftrait TraitName (SuperTrait...)      ; the supertrait list is required; () if none
   (:type AssocName)                       ; associated types (any number, optional)
-  (defmethod method-name (self params...) RetType)          ; no body = must be implemented
-  (defmethod method-name (self params...) RetType body...)) ; with a body = default implementation
+  (defun method-name (self params...) RetType)          ; no body = must be implemented
+  (defun method-name (self params...) RetType body...)) ; with a body = default implementation
 
 (impl TraitName TargetType
   (:where (Trait A)...)                   ; bounds applying to the whole impl (optional)
   (:type AssocName ConcreteType)          ; makes an associated type concrete
-  (defmethod method-name (self params...) RetType body...))
+  (defun method-name (self params...) RetType body...))
 ```
 
 ผ่าน `impl` แต่ละเมทอดถูกลงทะเบียนเป็นเมทอดของ `TargetType` และเรียกได้เหมือนเมทอดของ inherent `impl`
 (3.5) เมทอดใน `impl` ของ trait เปิดเผยเสมอแม้ไม่มี `pub` อ้างถึง trait เป็นขอบเขต trait ในอนุประโยค
 `:where` ของฟังก์ชัน generic (ดู [3.1 defun](#31-defun--การนิยามฟังก์ชัน)) ชื่อ trait เป็นพาธ `::` เช่น `m::Trait` ก็ได้
-การประกาศเมทอดของ `deftrait` และเมทอดของ `impl` ของ trait ก็เขียนด้วย `defmethod` เช่นเดียวกับ inherent `impl` (`(method-name (self ...) ...)` ที่ไม่มี `defmethod` เป็นข้อผิดพลาด)
+การประกาศเมทอดของ `deftrait` และเมทอดของ `impl` ของ trait ก็เขียนด้วย `defun` เช่นเดียวกับ inherent `impl` (`(method-name (self ...) ...)` ที่ไม่มี `defun` เป็นข้อผิดพลาด)
 
 **รายการ supertrait (จำเป็น)**: เขียนทันทีหลังชื่อ trait เสมอ แต่ละสมาชิกคือชื่อ
 trait เปล่า หรือ หาก trait นั้นมี associated type คือ `(Trait (Assoc Type))` โดย **กำหนด associated
@@ -916,7 +884,7 @@ type ทั้งหมดของมัน**
 (deftrait Equal () ...)                       ; no supertraits
 (deftrait Ord (Equal) ...)                    ; Rust's trait Ord: PartialEq
 (deftrait CharSource ((Iter (Item char)))  ; pinning an associated type
-  (defmethod rewind (self) ()))
+  (defun rewind (self) ()))
 ```
 
 การสืบทอดมีสามผล (1) `impl Ord X` ต้องมี `impl Equal X` เขียน **ก่อน** (กฎเรื่อง
@@ -944,10 +912,10 @@ trait เองหรือ supertrait ผ่าน bound นี้ และ as
 
 ```lisp
 (deftrait Mapper ()
-  (defmethod map-it<U> (self (f (fn (int) U))) U))
+  (defun map-it<U> (self (f (fn (int) U))) U))
 (defstruct Cell (v int))
 (impl Mapper Cell
-  (defmethod map-it<W> (self (f (fn (int) W))) W (f self::v)))
+  (defun map-it<W> (self (f (fn (int) W))) W (f self::v)))
 
 (map-it (make-instance 'Cell :v 3) (lambda ((n int)) bool (> n 2)))   ; => true
 ```
@@ -963,7 +931,7 @@ implement trait เดียวกันให้ทั้ง `Box<T>` และ
 
 ```lisp
 (deftrait Clamp (Ord)
-  (defmethod clamp (self (lo Self) (hi Self)) Self
+  (defun clamp (self (lo Self) (hi Self)) Self
     (if (< self lo) lo (if (< hi self) hi self))))
 (impl<T> Clamp T (:where (Ord T)))          ; no body at all; everything is the default
 ```
@@ -982,9 +950,9 @@ implementation ที่ไม่เคยถูกใช้ก็ถูกจ�
 
 ```lisp
 (deftrait Zero ()
-  (defmethod zero () Self))
-(impl Zero int (defmethod zero () int 0))
-(impl<T> Zero Vector<T> (defmethod zero () Vector<T> (Vector::new)))
+  (defun zero () Self))
+(impl Zero int (defun zero () int 0))
+(impl<T> Zero Vector<T> (defun zero () Vector<T> (Vector::new)))
 
 (defun zeros<T> ((n int)) Vector<T> (:where (Zero T))
   (let ((v (the Vector<T> (Vector::new))))
@@ -1019,11 +987,11 @@ trait ที่ไลบรารีมาตรฐานจัดให้: **`
 dispatch ผ่าน vtable:
 
 ```lisp
-(deftrait Drawable () (defmethod draw (self) string))
+(deftrait Drawable () (defun draw (self) string))
 (defstruct circle (r i32))
 (defstruct square (side i32))
-(impl Drawable circle (defmethod draw (self) string "circle"))
-(impl Drawable square (defmethod draw (self) string "square"))
+(impl Drawable circle (defun draw (self) string "circle"))
+(impl Drawable square (defun draw (self) string "square"))
 
 (defun render-all ((xs Vector<:dyn Drawable>)) ()
   (doiter (d (iter xs)) (println "~a" (draw d))))   ; one call site, an answer per implementation
@@ -1160,21 +1128,20 @@ dispatch ผ่าน vtable:
 (pub defparameter ...)
 (pub defconstant ...)
 (pub defmacro ...)
-(pub defmethod ...)
 (pub defstruct ...)
 (pub defenum ...)
 (pub deftrait ...)
 (pub deftype ...)
 ```
 
-ใส่ `pub` ได้เฉพาะสิบสองประเภทข้างต้นและ `use` (ใส่ให้ `module`/`impl` ไม่ได้)
+ใส่ `pub` ได้เฉพาะสิบเอ็ดประเภทข้างต้นและ `use` (ใส่ให้ `module`/`impl` ไม่ได้)
 `(pub use path...)` **ส่งออกซ้ำ** สิ่งที่นำเข้ามา: โมดูลอื่นเข้าถึงได้ผ่านพาธที่ผ่านโมดูลนี้ (`m::name`)
 และนำเข้าได้ด้วย `(use m::name)` ส่งออกซ้ำได้เฉพาะนิยาม ส่งออกซ้ำโมดูลไม่ได้
 เขียนโดยให้คีย์เวิร์ดของ
 การนิยามตามหลัง `pub` ทันที ไม่ใช่รูป `(pub (defun ...))` ที่ห่อการนิยามด้วยวงเล็บ `pub` หนึ่งตัวทำให้
 การนิยามเปิดเผยได้หนึ่งอันพอดี (ทำเครื่องหมายหลายอันพร้อมกันไม่ได้)
 
-เมทอดของ `impl` เปิดเผยทีละรายการด้วยการเขียน `(pub defmethod name ...)` (3.5) ฟิลด์ของ struct เขียน
+เมทอดของ `impl` เปิดเผยทีละรายการด้วยการเขียน `(pub defun name ...)` (3.5) ฟิลด์ของ struct เขียน
 `(pub x i32)` (3.6)
 
 ### 3.14 defmacro — การนิยามแมโคร

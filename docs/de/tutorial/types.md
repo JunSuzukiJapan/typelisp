@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/tutorial/types.md @ 46313ca48a3f77ece70a989aac8b477b6834735e -->
+<!-- translated-from: docs/ja/tutorial/types.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Grundlagen der Typen
 
 typelisp ist eine statisch typisierte Sprache. Dieses Kapitel erklärt, was die Typprüfung leistet, welche
@@ -174,12 +174,12 @@ ein Typfehler.
 ```
 
 Um einer Struktur eigene Funktionen zu geben, verwende `impl`. Jeder Eintrag von `(impl Typname Eintrag...)`
-hat die Form `(defmethod name (argumente...) Rückgabetyp rumpf...)`, und ist sein erstes Argument `self`, wird er
+hat die Form `(defun name (argumente...) Rückgabetyp rumpf...)`, und ist sein erstes Argument `self`, wird er
 zu einer **Methode** dieses Typs. `self` wird ohne Typ geschrieben.
 
 ```lisp
 (impl point
-  (defmethod norm2 (self) int
+  (defun norm2 (self) int
     (+ (* self::x self::x) (* self::y self::y))))
 
 (norm2 (make-instance 'point :x 3 :y 4))   ; => 25
@@ -190,9 +190,9 @@ Funktion, die den Wert erzeugt, unter dem Namen `new` bereit, kann man kurz `(po
 
 ```lisp
 (impl point
-  (defmethod new ((x int) (y int)) point
+  (defun new ((x int) (y int)) point
     (make-instance 'point :x x :y y))
-  (defmethod origin () point
+  (defun origin () point
     (point::new 0 0)))
 
 (point::origin)                 ; => #<point x: 0 y: 0>

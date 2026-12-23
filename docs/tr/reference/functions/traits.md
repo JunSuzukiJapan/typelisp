@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/traits.md @ 6271c6d8b68694e1d27dd2e349b08117d2ef2bfb -->
+<!-- translated-from: docs/ja/reference/functions/traits.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Standart Trait'ler
 
 Yineleme, karşılaştırma, aritmetik ve öğe ekleme ile çıkarma için trait'ler. Diğer standart trait'ler kendi bölümlerindedir:
@@ -14,7 +14,7 @@ Yineleme, karşılaştırma, aritmetik ve öğe ekleme ile çıkarma için trait
 ```lisp
 (deftrait Iter ()
   (:type Item)
-  (defmethod next (self) Option<Item>))
+  (defun next (self) Option<Item>))
 ```
 
 `Vector<T>`/`HashTable<K,V>`/`Array<T>`, sırasıyla `vector-iter<T>`/`hashtable-iter<K,V>`/
@@ -32,12 +32,12 @@ karşılaştırılabilmesini istemek için kullanılırlar.
 
 ```lisp
 (deftrait Equal ()
-  (defmethod equal (self (other Self)) bool))                ; uygulanmalı
+  (defun equal (self (other Self)) bool))                ; uygulanmalı
 (deftrait Ord (Equal)                                     ; Equal'dan kalıtır
-  (defmethod < (self (other Self)) bool)                     ; uygulanmalı
-  (defmethod <= (self (other Self)) bool (not (< other self)))
-  (defmethod > (self (other Self)) bool (< other self))
-  (defmethod >= (self (other Self)) bool (not (< self other))))
+  (defun < (self (other Self)) bool)                     ; uygulanmalı
+  (defun <= (self (other Self)) bool (not (< other self)))
+  (defun > (self (other Self)) bool (< other self))
+  (defun >= (self (other Self)) bool (not (< self other))))
 ```
 
 `Equal`'ı uygulamak için `equal`, `Ord` için yalnızca `<` yazılır. `Ord`'un geri kalanını varsayılan
@@ -80,17 +80,17 @@ Jenerik kodun "toplanabilen bir tür" istemesi için bir katman. **Somut türler
 yerleşik işleçleri kullanır** ([Sayılar](numbers.md)) ve bu katmandan geçmez.
 
 ```lisp
-(deftrait Add () (defmethod + (self (other Self)) Self))
-(deftrait Sub () (defmethod - (self (other Self)) Self))
-(deftrait Mul () (defmethod * (self (other Self)) Self))
-(deftrait Div () (:type Output) (defmethod / (self (other Self)) Output))
-(deftrait Rem () (defmethod rem (self (other Self)) Self))
+(deftrait Add () (defun + (self (other Self)) Self))
+(deftrait Sub () (defun - (self (other Self)) Self))
+(deftrait Mul () (defun * (self (other Self)) Self))
+(deftrait Div () (:type Output) (defun / (self (other Self)) Output))
+(deftrait Rem () (defun rem (self (other Self)) Self))
 (deftrait Bits ()
-  (defmethod logand (self (other Self)) Self)
-  (defmethod logior (self (other Self)) Self)
-  (defmethod logxor (self (other Self)) Self)
-  (defmethod lognot (self) Self)
-  (defmethod ash (self (count int)) Self))                   ; the distance is always int
+  (defun logand (self (other Self)) Self)
+  (defun logior (self (other Self)) Self)
+  (defun logxor (self (other Self)) Self)
+  (defun lognot (self) Self)
+  (defun ash (self (count int)) Self))                   ; the distance is always int
 (deftrait Number (Add Sub Mul Rem Ord))                   ; metot yok; beşinin birleşimi
 ```
 
@@ -121,7 +121,7 @@ bölme ister (o zaman `int` geçirilemez).
 ```lisp
 (deftrait Push ()
   (:type Item)
-  (defmethod push (self (x Item)) ()))
+  (defun push (self (x Item)) ()))
 ```
 
 Öğelerin teker teker eklenebildiği bir koleksiyon. Jenerik bir fonksiyon
@@ -155,7 +155,7 @@ trait nesnesi de olabilir.
 ```lisp
 (deftrait Pop ()
   (:type Item)
-  (defmethod pop (self) Option<Item>))
+  (defun pop (self) Option<Item>))
 ```
 
 `push` ile en son eklenen öğenin geri çıkarılabildiği koleksiyon. Boşsa `None`. Genel bir fonksiyon

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/traits.md @ 6271c6d8b68694e1d27dd2e349b08117d2ef2bfb -->
+<!-- translated-from: docs/ja/reference/functions/traits.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # 標準 trait
 
 用於迭代、比較、算術與存取元素的 trait。其他標準 trait 在各自的章節中：`Hash`（[HashTable](collections.md#4-hashtablekv)）、`Error`
@@ -11,7 +11,7 @@ trait 群與 `Pathish`（[串流與檔案](streams-files.md)）。哪些型別�
 ```lisp
 (deftrait Iter ()
   (:type Item)
-  (defmethod next (self) Option<Item>))
+  (defun next (self) Option<Item>))
 ```
 
 `Vector<T>`/`HashTable<K,V>`/`Array<T>` 分別透過 `vector-iter<T>`/`hashtable-iter<K,V>`/`array-iter<T>` 實作 `Iter`（以 `(iter 集合)` 取得
@@ -25,12 +25,12 @@ trait 群與 `Pathish`（[串流與檔案](streams-files.md)）。哪些型別�
 
 ```lisp
 (deftrait Equal ()
-  (defmethod equal (self (other Self)) bool))                ; 必須實作
+  (defun equal (self (other Self)) bool))                ; 必須實作
 (deftrait Ord (Equal)                                     ; 繼承 Equal
-  (defmethod < (self (other Self)) bool)                     ; 必須實作
-  (defmethod <= (self (other Self)) bool (not (< other self)))
-  (defmethod > (self (other Self)) bool (< other self))
-  (defmethod >= (self (other Self)) bool (not (< self other))))
+  (defun < (self (other Self)) bool)                     ; 必須實作
+  (defun <= (self (other Self)) bool (not (< other self)))
+  (defun > (self (other Self)) bool (< other self))
+  (defun >= (self (other Self)) bool (not (< self other))))
 ```
 
 實作 `Equal` 要寫 `equal`，實作 `Ord` 只需寫 `<`。`Ord` 的其餘部分由預設實作補上。`Ord` 繼承 `Equal`，
@@ -66,17 +66,17 @@ trait 群與 `Pathish`（[串流與檔案](streams-files.md)）。哪些型別�
 讓泛型程式碼要求「可以相加的型別」的一層。**具體型別的運算使用內建運算子**（[數值](numbers.md)），不經過這一層。
 
 ```lisp
-(deftrait Add () (defmethod + (self (other Self)) Self))
-(deftrait Sub () (defmethod - (self (other Self)) Self))
-(deftrait Mul () (defmethod * (self (other Self)) Self))
-(deftrait Div () (:type Output) (defmethod / (self (other Self)) Output))
-(deftrait Rem () (defmethod rem (self (other Self)) Self))
+(deftrait Add () (defun + (self (other Self)) Self))
+(deftrait Sub () (defun - (self (other Self)) Self))
+(deftrait Mul () (defun * (self (other Self)) Self))
+(deftrait Div () (:type Output) (defun / (self (other Self)) Output))
+(deftrait Rem () (defun rem (self (other Self)) Self))
 (deftrait Bits ()
-  (defmethod logand (self (other Self)) Self)
-  (defmethod logior (self (other Self)) Self)
-  (defmethod logxor (self (other Self)) Self)
-  (defmethod lognot (self) Self)
-  (defmethod ash (self (count int)) Self))                   ; 距離一律是 int
+  (defun logand (self (other Self)) Self)
+  (defun logior (self (other Self)) Self)
+  (defun logxor (self (other Self)) Self)
+  (defun lognot (self) Self)
+  (defun ash (self (count int)) Self))                   ; 距離一律是 int
 (deftrait Number (Add Sub Mul Rem Ord))                   ; 沒有方法，五個的組合
 ```
 
@@ -103,7 +103,7 @@ trait 群與 `Pathish`（[串流與檔案](streams-files.md)）。哪些型別�
 ```lisp
 (deftrait Push ()
   (:type Item)
-  (defmethod push (self (x Item)) ()))
+  (defun push (self (x Item)) ()))
 ```
 
 可以一個一個新增元素的集合。泛型函式用 `(:where (Push C (Item T)))` 要求「可以新增 `T` 的型別」，並對任何這樣的集合用同一個 `(push c x)` 新增。
@@ -134,7 +134,7 @@ trait 群與 `Pathish`（[串流與檔案](streams-files.md)）。哪些型別�
 ```lisp
 (deftrait Pop ()
   (:type Item)
-  (defmethod pop (self) Option<Item>))
+  (defun pop (self) Option<Item>))
 ```
 
 可以取回 `push` 最後新增的元素的集合。為空時回傳 `None`。泛型函式以 `(:where (Pop C (Item T)))` 要求它。

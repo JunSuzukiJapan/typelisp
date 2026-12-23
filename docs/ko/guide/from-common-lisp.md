@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Common Lisp 사용자를 위해
 
 typelisp는 Common Lisp(CL)의 문법과 많은 함수 이름을 이어받았지만 정적 타입 언어이다. 그래서 CL 코드가 쓴 그대로
@@ -192,16 +192,30 @@ CL과 다른 점은 세 가지다. 요소의 타입이 모두 같아야 한다(`
 `defclass`, `defgeneric`, 메서드 결합은 없다.
 
 - 데이터 타입은 `defstruct`(구조체)와 `defenum`(합 타입)으로 정의한다.
-- `defmethod`는 있지만 총칭 함수(generic function)가 아니다. 메서드는 타입마다 `impl`에 모아 `defmethod`로 쓰거나(Rust의 고유 impl과 같은 형태), `impl` 밖에서 `(defmethod m ((x 타입) ...) ...)`로 쓴다. 호출할 대상은 **첫 번째 인수의 정적 타입**만으로 정해지며, 다중 디스패치는 하지 않는다.
+- `defmethod`는 없다. 메서드는 `defun`으로, 타입마다 `impl`에 모아 쓴다(Rust의 고유 impl과 같은 형태). 호출할 대상은 **첫 번째 인수의 정적 타입**만으로 정해지며, 다중 디스패치는 하지 않는다.
 
   ```lisp
   (defstruct point (x i32) (y i32))
 
   (impl point
-    (defmethod new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; 정적 메서드
-    (defmethod norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; 메서드
+    (defun new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; 정적 메서드
+    (defun norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; 메서드
 
   (norm2 (point::new 3 4))   ; => 25
+  ```
+
+- `t`에 특수화한 기본 메서드와 클래스별 메서드의 조합은 트레이트로 쓴다.
+
+  ```lisp
+  (deftrait Describe ()
+    (defun describe (self) string))
+  (impl Describe int
+    (defun describe (self) string "an int"))
+  (impl<T> Describe T
+    (defun describe (self) string "something"))
+
+  (describe 1)     ; => "an int"
+  (describe "s")   ; => "something"
   ```
 - 타입에 공통 연산을 주려면 트레이트(`deftrait` / `impl`)를 쓴다. 구체적인 타입이 실행 중에 정해지는 값에는
   `:dyn Trait` 타입을 쓴다([문법 레퍼런스 3.9](../reference/syntax.md#39-deftrait--impl--트레이트-기구)).

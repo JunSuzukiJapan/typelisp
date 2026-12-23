@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/option-result.md @ f674d78a76a8c2ab38bc5ee57c692cb159f74f19 -->
+<!-- translated-from: docs/ja/reference/functions/option-result.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Option, Result y tipos de error
 
 ## 1. `Option<T>` / `Result<T,E>`
@@ -119,8 +119,8 @@ Si implementas `Error` para tu propio tipo de error, se puede manejar **igual** 
 (use std::num::ParseIntError)
 (defstruct io-err (path string))
 (impl Error io-err
-  (defmethod message (self) string (append "io failed: " self::path))
-  (defmethod source (self) Option<:dyn Error> (Option::None)))
+  (defun message (self) string (append "io failed: " self::path))
+  (defun source (self) Option<:dyn Error> (Option::None)))
 
 (defun open-it ((p string)) Result<i32, io-err>          ; el tipo concreto va tal cual en E
   (if (equal p "") (Result::Err (make-instance 'io-err :path "<empty>")) (Result::Ok 3)))

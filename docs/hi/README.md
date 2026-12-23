@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/README.md @ fddb236d8b1f4c292e9e126057ed7732aa8259a8 -->
+<!-- translated-from: docs/ja/README.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # typelisp दस्तावेज़ (हिन्दी)
 
 typelisp एक स्टैटिक रूप से टाइप किया गया Lisp है। इसे इंस्टॉल और बिल्ड करने के लिए रिपॉज़िटरी के शीर्ष स्तर पर मौजूद
@@ -39,7 +39,7 @@ typelisp एक स्टैटिक रूप से टाइप किया
 (defstruct Pair<A,B> (first A) (second B))
 
 (impl<A,B> Pair<A,B>
-  (defmethod swap (self) Pair<B,A>
+  (defun swap (self) Pair<B,A>
     (make-instance 'Pair :first self::second :second self::first)))
 
 (defun largest<T> ((xs Vector<T>)) Option<T> (:where (Ord T))

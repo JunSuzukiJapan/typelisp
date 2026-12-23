@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/functions/streams-files.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/reference/functions/streams-files.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Streams und Dateien
 
 Stream-Traits und -Methoden, konkrete Stream-Typen, Dateioperationen und Pfadnamen. Netzwerk-Sockets sind
@@ -171,11 +171,11 @@ zusammengesetzte Streams gesteckt werden.
 ```lisp
 (defstruct counter (n i32))
 (impl Stream counter
-  (defmethod open-stream-p (self) bool true)
-  (defmethod close (self) () ()))
+  (defun open-stream-p (self) bool true)
+  (defun close (self) () ()))
 (impl OutputStream counter
   (:type Item char)
-  (defmethod write-item (self (c char)) () (setf self::n (+ self::n 1))))
+  (defun write-item (self (c char)) () (setf self::n (+ self::n 1))))
 (impl CharOutput counter)              ; alle übrigen Methoden sind die Standardimplementierungen
 
 (write-line (make-instance 'counter :n 0) "four")   ; write-line, terpri und fresh-line funktionieren alle

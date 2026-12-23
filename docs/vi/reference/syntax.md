@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/reference/syntax.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
+<!-- translated-from: docs/ja/reference/syntax.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Tham chiếu cú pháp typelisp
 
 typelisp là một ngôn ngữ Lisp có kiểu tĩnh, được viết bằng S-expression. Về danh sách các hàm và phương thức
@@ -213,12 +213,12 @@ Tên của các dạng đặc biệt (từ dành riêng như `if`, `let` và `st
     ```lisp
     (defstruct box (w i32) (h i32))
     (impl box
-      (defmethod grow (self &key (dw i32 0) (dh i32 0)) i32 ...))
+      (defun grow (self &key (dw i32 0) (dh i32 0)) i32 ...))
     (grow (make-instance 'box :w 1 :h 2) :dh 10)
 
     (defstruct point (x i32) (y i32))
     (impl point
-      (defmethod origin (&key (x i32 0) (y i32 0)) point (make-instance 'point :x x :y y)))   ; phương thức tĩnh
+      (defun origin (&key (x i32 0) (y i32 0)) point (make-instance 'point :x x :y y)))   ; phương thức tĩnh
     (point::origin :y 7)
     ```
 
@@ -606,29 +606,26 @@ Chú thích kiểu là bắt buộc (nó không được suy ra từ biểu th�
 
 ```lisp
 (impl Type
-  (defmethod name ((arg Type2) ...) RetType body...)            ; phương thức tĩnh: (Type::name args...)
-  (defmethod name (self (arg Type2) ...) RetType body...)       ; phương thức thể hiện: (name obj args...)
-  (pub defmethod name ...))                                      ; công khai cả bên ngoài module của kiểu
+  (defun name ((arg Type2) ...) RetType body...)            ; phương thức tĩnh: (Type::name args...)
+  (defun name (self (arg Type2) ...) RetType body...)       ; phương thức thể hiện: (name obj args...)
+  (pub defun name ...))                                      ; công khai cả bên ngoài module của kiểu
 
 ; một kiểu generic
 (impl<T> Type<T> (:where (Trait T)...) item...)
-
-; bên ngoài impl: phương thức của kiểu của tham số đầu
-(defmethod name ((x Type) (arg Type2) ...) RetType body...)
 ```
 
 Cho một kiểu định nghĩa bằng `defstruct` (3.6) hoặc `defenum` (3.7) các phương thức. Tương ứng với impl
 cố hữu của Rust (`impl Point { ... }`).
 
-- Một mục có dạng `(defmethod tên (tham số...) KiểuTrảVề thân...)`, giống một mục trong `impl` của trait (3.9).
-  Dạng không có `defmethod`, `(tên (tham số...) ...)`, là lỗi.
+- Một mục có dạng `(defun tên (tham số...) KiểuTrảVề thân...)`, giống một mục trong `impl` của trait (3.9).
+  Dạng không có `defun`, `(tên (tham số...) ...)`, là lỗi.
 - Mục có tham số đầu là `self` là **phương thức thể hiện**, được gọi dưới dạng `(name obj args...)`.
   `self` được viết không kèm kiểu (kiểu của nó là `Self`, tức kiểu đích; không chấp nhận
   `(self Type)`).
   Các tham số sau `self` được viết kèm kiểu.
 - Mục không có `self` là **phương thức tĩnh**, được gọi dưới dạng `(Type::name args...)`. Phương thức
   tĩnh tạo ra một giá trị chính là hàm dựng của kiểu đó. Tên tùy bạn; nên dùng `new`.
-- **Tính công khai đặt theo từng mục.** Chỉ những mục viết `(pub defmethod name ...)` mới dùng được bên ngoài module
+- **Tính công khai đặt theo từng mục.** Chỉ những mục viết `(pub defun name ...)` mới dùng được bên ngoài module
   định nghĩa kiểu. Không có `pub`, mục chỉ dùng được bên trong module đó.
 - Một kiểu có thể có bao nhiêu `impl` cũng được.
 - Bên gọi phân giải phương thức theo kiểu tĩnh của `obj` (phân phối đơn, tĩnh). Phương thức được tìm **chỉ
@@ -637,7 +634,7 @@ cố hữu của Rust (`impl Point { ... }`).
   dạng thân theo sau). Lấy ra bằng `(documentation Type::name)`. Điều tương tự áp dụng cho các phương thức
   trong `impl` của một trait.
 - Chỉ các kiểu của chính chương trình mới viết được. Không viết được cho kiểu của thư viện chuẩn như
-  `Vector`, `Option` hay `int` (lỗi báo `... is a standard library type`). Để thêm phương thức cho kiểu chuẩn, hãy dùng `defmethod` bên ngoài `impl` (bên dưới), hoặc định nghĩa một trait rồi viết `impl` của nó cho kiểu đó.
+  `Vector`, `Option` hay `int` (lỗi báo `... is a standard library type`). Để thêm phương thức cho kiểu chuẩn, hãy định nghĩa một trait rồi viết `impl` của nó cho kiểu đó (bên dưới).
 - Trong `(impl X ...)`, nếu theo sau `X` là một mục (một danh sách), một `:where` hoặc không có gì, đó là
   impl cố hữu này; nếu là một tên, đó là `impl` của một trait (`(impl Trait Type ...)`, 3.9).
 
@@ -645,11 +642,11 @@ cố hữu của Rust (`impl Point { ... }`).
 (defstruct Point (pub x f64) (pub y f64))
 
 (impl Point
-  (pub defmethod new ((x f64) (y f64)) Point
+  (pub defun new ((x f64) (y f64)) Point
     (make-instance 'Point :x x :y y))
-  (pub defmethod origin () Point
+  (pub defun origin () Point
     (make-instance 'Point :x 0.0 :y 0.0))
-  (pub defmethod area (self) f64
+  (pub defun area (self) f64
     (* self::x self::y)))
 
 (Point::new 1.0 2.0)          ; phương thức tĩnh
@@ -664,7 +661,7 @@ ra từ đối số của mỗi lần gọi.
 (defstruct Box<T> (v T))
 
 (impl<T> Box<T>
-  (defmethod fmap<U> (self (f (fn (T) U))) Box<U>
+  (defun fmap<U> (self (f (fn (T) U))) Box<U>
     (make-instance 'Box :v (f self::v))))
 
 (fmap (make-instance 'Box :v 3) (lambda ((x int)) string (format false "~a" x)))   ; Box<string>
@@ -683,11 +680,11 @@ nhau là những cài đặt riêng biệt, nên `Box<int>` và `Box<string>` c�
 (defstruct Box<T> (v T))
 
 (impl Box<int>
-  (defmethod twice (self) int (* 2 self::v))
-  (defmethod make () Box<int> (make-instance 'Box :v 7)))
+  (defun twice (self) int (* 2 self::v))
+  (defun make () Box<int> (make-instance 'Box :v 7)))
 (impl Box<string>
-  (defmethod twice (self) string (format false "~a~a" self::v self::v))
-  (defmethod make () Box<string> (make-instance 'Box :v "s")))
+  (defun twice (self) string (format false "~a~a" self::v self::v))
+  (defun make () Box<string> (make-instance 'Box :v "s")))
 
 (twice (make-instance 'Box :v 4))      ; => 8
 (twice (make-instance 'Box :v "ab"))   ; => "abab"
@@ -705,52 +702,23 @@ nhau là những cài đặt riêng biệt, nên `Box<int>` và `Box<string>` c�
 - Để gọi tên một phương thức như vậy trong `documentation`, `compile`, `trace` và tương tự, hãy viết thể hiện:
   `Box<int>::twice`. Nếu chỉ một thể hiện có phương thức đó thì `Box::twice` cũng được.
 
-#### defmethod bên ngoài impl
+#### Một tên phương thức trên nhiều kiểu
 
 ```lisp
-(defmethod some-method ((x int) (y int)) int
-  (+ x y))
-(defmethod some-method ((x f64) (y f64)) f64
-  (* x y))
+(deftrait Describe ()
+  (defun describe (self) string))
+(impl Describe int
+  (defun describe (self) string "an int"))
+(impl<T> Describe T
+  (defun describe (self) string "something"))
 
-(some-method 2 3)       ; => 5    phương thức của int
-(some-method 2.0 3.0)   ; => 6.0  phương thức của f64
+(describe 1)     ; => "an int"
+(describe "s")   ; => "something"
 ```
 
-`defmethod` viết bên ngoài `impl` trở thành **phương thức của kiểu của tham số đầu tiên**. Phương thức chỉ được tìm theo kiểu của đối số đầu tiên, nên một tên có thể có phương thức cho từng kiểu của tham số đầu.
-
-- Nó chỉ khác `defmethod` bên trong `impl` ở chỗ tham số đầu không thể là `self`. Tham số đầu được viết `(tên Kiểu)`, và kiểu đó là chủ của phương thức. Viết `self` là lỗi.
-- **Có thể viết cho bất kỳ kiểu nào.** Có thể thêm phương thức cho các kiểu của thư viện chuẩn như `int` và `Vector`, và cho các kiểu định nghĩa trong module khác (`impl` cố hữu chỉ bên định nghĩa kiểu mới viết được).
-- Tính công khai là `(pub defmethod ...)`, giống bên trong `impl`. Không có nó, phương thức chỉ dùng được bên trong module định nghĩa nó.
-- Bên nhận có kiểu generic khai báo tham số kiểu trong tên phương thức (`second-elem<T>` và `((v Vector<T>))`). Tên chỉ viết ở bên nhận không trở thành tham số kiểu.
-
-```lisp
-(defmethod second-elem<T> ((v Vector<T>)) T
-  (get v 1))
-
-(second-elem #(10 20 30))   ; => 20
-```
-
-Khi kiểu của tham số đầu tiên đúng là một tham số kiểu do tên phương thức khai báo, phương thức trở thành **phương thức của mọi kiểu**. Có thể gọi nó với giá trị thuộc bất kỳ kiểu nào làm đối số đầu tiên.
-
-```lisp
-(defmethod pair-up<T, U> ((t T) (u U)) (T U)
-  `(,t ,u))
-(defmethod pair-up ((x int) (y int)) (int int)
-  `(,(* 10 x) ,(* 10 y)))
-
-(pair-up "a" 1)   ; => ("a" 1)    phương thức của mọi kiểu
-(pair-up 1 2)     ; => (10 20)    phương thức của int
-
-(defun twice<T> ((x T)) (T T) (pair-up x x))
-(twice 4)         ; => (40 40)    phương thức của int
-(twice "s")       ; => ("s" "s")  phương thức của mọi kiểu
-```
-
-- Nếu kiểu của đối số đầu tiên có phương thức cùng tên thì phương thức đó được ưu tiên. Định nghĩa cả hai không gây xung đột, theo thứ tự nào cũng được.
-- Bên trong một hàm generic mà kiểu của đối số đầu tiên là tham số kiểu, việc chọn được quyết định bởi kiểu mà hàm được gọi với. `twice` ở trên khi gọi với `int` sẽ gọi phương thức của `int`. Nếu một trait trong ràng buộc `:where` của tham số kiểu có phương thức cùng tên thì phương thức của trait đó được ưu tiên.
-- Khi đó, phương thức riêng của kiểu phải nhận và trả về cùng các kiểu như phương thức của mọi kiểu, ở các kiểu của lời gọi đó. Nếu khác nhau thì sẽ lỗi tại chỗ hàm được gọi với kiểu đó. Cũng sẽ lỗi nếu một trong hai có tham số `&optional` hoặc `&key`.
-- Khả năng hiển thị cũng được chỉ định bằng `(pub defmethod ...)`. Nếu phương thức riêng của kiểu không nhìn thấy được từ module nơi hàm được viết thì phương thức của mọi kiểu được gọi.
+- Để viết phương thức cùng tên cho nhiều kiểu, hãy định nghĩa một trait (3.9) rồi viết `impl` của nó cho từng kiểu. Các kiểu của thư viện chuẩn như `int` và `Vector` cũng viết được.
+- `(impl<T> Describe T ...)` áp dụng cho mọi kiểu không có `impl` riêng (cài đặt bao trùm ở 3.9). Thứ tự viết không quan trọng.
+- Không có `defmethod`; viết nó là lỗi. `defun` bên ngoài `impl` là hàm của mô-đun chứa nó, bất kể kiểu của tham số đầu tiên.
 
 ### 3.6 defstruct — struct (kiểu do người dùng định nghĩa)
 
@@ -779,7 +747,7 @@ Khi kiểu của tham số đầu tiên đúng là một tham số kiểu do tê
   ứng với `defsignature`. Một tên chưa được định nghĩa cho cùng lỗi `unknown type` trong một kiểu đối số của
   `defun` hoặc trong `the`. Vì vậy hai kiểu tham chiếu lẫn nhau không thể viết được.
 - **Biến kiểu chỉ là những gì được viết ở vị trí khai báo.** Với `defun`/`defstruct`/`defenum`/`deftype`,
-  là `<T>` của tên; với `impl`, là `impl<T>`; với `defmethod` trong hay ngoài `impl`, là `<U>` trong tên
+  là `<T>` của tên; với `impl`, là `impl<T>`; với phương thức của `impl`, là `<U>` trong tên
   phương thức; với `deftrait`, là `Self`, các kiểu liên kết của `(:type Item)` và `<U>` trong tên của mỗi
   phương thức. Một tên xuất hiện lần đầu ở bất kỳ chỗ nào khác (đối số, giá trị trả về, `the`/`lambda`
   trong thân) không trở thành biến kiểu; nó là `unknown type`.
@@ -922,20 +890,20 @@ kiểu, không phải một kiểu**.
 ```lisp
 (deftrait TraitName (SuperTrait...)      ; danh sách supertrait là bắt buộc; () nếu không có
   (:type AssocName)                       ; các kiểu liên kết (số lượng bất kỳ, tùy chọn)
-  (defmethod method-name (self params...) RetType)          ; không có thân = phải được triển khai
-  (defmethod method-name (self params...) RetType body...)) ; có thân = triển khai mặc định
+  (defun method-name (self params...) RetType)          ; không có thân = phải được triển khai
+  (defun method-name (self params...) RetType body...)) ; có thân = triển khai mặc định
 
 (impl TraitName TargetType
   (:where (Trait A)...)                   ; các ràng buộc áp dụng cho cả impl (tùy chọn)
   (:type AssocName ConcreteType)          ; làm cho một kiểu liên kết trở nên cụ thể
-  (defmethod method-name (self params...) RetType body...))
+  (defun method-name (self params...) RetType body...))
 ```
 
 Thông qua `impl`, mỗi phương thức được đăng ký như một phương thức của `TargetType` và được gọi như phương
 thức của một `impl` cố hữu (3.5). Các phương thức trong `impl` của một trait luôn công khai, không cần
 `pub`. Trait được tham chiếu như ràng buộc trait trong mệnh đề `:where` của hàm generic (xem [3.1 defun](#31-defun--định-nghĩa-hàm)). Tên
 trait cũng có thể là một đường dẫn `::` như `m::Trait`.
-Khai báo phương thức của `deftrait` và phương thức trong `impl` của trait cũng được viết bằng `defmethod`, giống như `impl` cố hữu (`(method-name (self ...) ...)` không có `defmethod` là lỗi).
+Khai báo phương thức của `deftrait` và phương thức trong `impl` của trait cũng được viết bằng `defun`, giống như `impl` cố hữu (`(method-name (self ...) ...)` không có `defun` là lỗi).
 
 **Danh sách supertrait (bắt buộc)**: luôn được viết ngay sau tên trait. Mỗi phần tử là một tên trait trần,
 hoặc, nếu trait đó có kiểu liên kết, là `(Trait (Assoc Type))` với **mọi kiểu liên kết của nó được cố định**.
@@ -944,7 +912,7 @@ hoặc, nếu trait đó có kiểu liên kết, là `(Trait (Assoc Type))` vớ
 (deftrait Equal () ...)                       ; không có supertrait
 (deftrait Ord (Equal) ...)                    ; trait Ord: PartialEq của Rust
 (deftrait CharSource ((Iter (Item char)))  ; cố định một kiểu liên kết
-  (defmethod rewind (self) ()))
+  (defun rewind (self) ()))
 ```
 
 Kế thừa có ba tác dụng. (1) `impl Ord X` yêu cầu `impl Equal X` phải được viết **trước** (một quy tắc về thứ tự
@@ -971,10 +939,10 @@ vị trí), và chữ ký của nó theo chữ ký của trait sau khi thay chú
 
 ```lisp
 (deftrait Mapper ()
-  (defmethod map-it<U> (self (f (fn (int) U))) U))
+  (defun map-it<U> (self (f (fn (int) U))) U))
 (defstruct Cell (v int))
 (impl Mapper Cell
-  (defmethod map-it<W> (self (f (fn (int) W))) W (f self::v)))
+  (defun map-it<W> (self (f (fn (int) W))) W (f self::v)))
 
 (map-it (make-instance 'Cell :v 3) (lambda ((n int)) bool (> n 2)))   ; => true
 ```
@@ -990,7 +958,7 @@ các ràng buộc.
 
 ```lisp
 (deftrait Clamp (Ord)
-  (defmethod clamp (self (lo Self) (hi Self)) Self
+  (defun clamp (self (lo Self) (hi Self)) Self
     (if (< self lo) lo (if (< hi self) hi self))))
 (impl<T> Clamp T (:where (Ord T)))          ; hoàn toàn không có thân; mọi thứ là mặc định
 ```
@@ -1010,9 +978,9 @@ Phương thức của `impl` nào được quyết định khi đơn hình hóa 
 
 ```lisp
 (deftrait Zero ()
-  (defmethod zero () Self))
-(impl Zero int (defmethod zero () int 0))
-(impl<T> Zero Vector<T> (defmethod zero () Vector<T> (Vector::new)))
+  (defun zero () Self))
+(impl Zero int (defun zero () int 0))
+(impl<T> Zero Vector<T> (defun zero () Vector<T> (Vector::new)))
 
 (defun zeros<T> ((n int)) Vector<T> (:where (Zero T))
   (let ((v (the Vector<T> (Vector::new))))
@@ -1047,11 +1015,11 @@ kiểu cụ thể được quyết định lúc chạy, kiểu trait object `:dy
 vtable:
 
 ```lisp
-(deftrait Drawable () (defmethod draw (self) string))
+(deftrait Drawable () (defun draw (self) string))
 (defstruct circle (r i32))
 (defstruct square (side i32))
-(impl Drawable circle (defmethod draw (self) string "circle"))
-(impl Drawable square (defmethod draw (self) string "square"))
+(impl Drawable circle (defun draw (self) string "circle"))
+(impl Drawable square (defun draw (self) string "square"))
 
 (defun render-all ((xs Vector<:dyn Drawable>)) ()
   (doiter (d (iter xs)) (println "~a" (draw d))))   ; một vị trí gọi, một đáp án cho mỗi triển khai
@@ -1203,14 +1171,13 @@ không bao giờ va chạm.
 (pub defparameter ...)
 (pub defconstant ...)
 (pub defmacro ...)
-(pub defmethod ...)
 (pub defstruct ...)
 (pub defenum ...)
 (pub deftrait ...)
 (pub deftype ...)
 ```
 
-`pub` chỉ đặt được cho mười hai loại ở trên và cho `use` (không cho `module`/`impl`).
+`pub` chỉ đặt được cho mười một loại ở trên và cho `use` (không cho `module`/`impl`).
 `(pub use path...)` **tái xuất** những gì nó đưa vào: module khác truy cập được qua đường dẫn đi qua
 module này (`m::name`) và đưa vào bằng `(use m::name)`. Chỉ tái xuất được định nghĩa, không tái xuất
 được module.
@@ -1218,7 +1185,7 @@ Nó được viết với từ
 khóa định nghĩa ngay sau `pub`, không phải dạng `(pub (defun ...))` bọc định nghĩa trong ngoặc. Một `pub`
 công khai đúng một định nghĩa (không thể đánh dấu nhiều định nghĩa cùng lúc).
 
-Các phương thức của một `impl` được công khai theo từng mục, bằng cách viết `(pub defmethod name ...)` (3.5).
+Các phương thức của một `impl` được công khai theo từng mục, bằng cách viết `(pub defun name ...)` (3.5).
 Các trường của struct được viết `(pub x i32)` (3.6).
 
 ### 3.14 defmacro — định nghĩa macro

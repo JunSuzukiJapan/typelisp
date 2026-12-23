@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/tutorial/types.md @ 46313ca48a3f77ece70a989aac8b477b6834735e -->
+<!-- translated-from: docs/ja/tutorial/types.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Grunderna i typer
 
 typelisp är ett statiskt typat språk. Det här kapitlet förklarar vad typkontrollen gör åt dig, de typer
@@ -171,12 +171,12 @@ Ytterligare ett uttryck i ett fälts deklaration blir fältets **standardvärde*
 ```
 
 För att ge en struct egna funktioner använder du `impl`. Varje post i `(impl Typnamn post...)` har formen
-`(defmethod namn (argument...) Returtyp kropp...)`, och om det första argumentet är `self` blir den en **metod** hos
+`(defun namn (argument...) Returtyp kropp...)`, och om det första argumentet är `self` blir den en **metod** hos
 den typen. `self` skrivs utan typ.
 
 ```lisp
 (impl point
-  (defmethod norm2 (self) int
+  (defun norm2 (self) int
     (+ (* self::x self::x) (* self::y self::y))))
 
 (norm2 (make-instance 'point :x 3 :y 4))   ; => 25
@@ -187,9 +187,9 @@ värdet under namnet `new` kan användarna kort skriva `(point::new 3 4)`.
 
 ```lisp
 (impl point
-  (defmethod new ((x int) (y int)) point
+  (defun new ((x int) (y int)) point
     (make-instance 'point :x x :y y))
-  (defmethod origin () point
+  (defun origin () point
     (point::new 0 0)))
 
 (point::origin)                 ; => #<point x: 0 y: 0>

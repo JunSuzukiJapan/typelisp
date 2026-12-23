@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 2b2d15055f96a8eef5802b41efd2183c0a212cef -->
+<!-- translated-from: docs/ja/guide/from-common-lisp.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # Untuk Pemrogram Common Lisp
 
 typelisp mewarisi sintaks Common Lisp (CL) dan banyak nama fungsinya, tetapi ia adalah bahasa dengan
@@ -211,16 +211,30 @@ tipe lain adalah error.
 Tidak ada `defclass`, `defgeneric`, atau kombinasi metode.
 
 - Tipe data didefinisikan dengan `defstruct` (struct) dan `defenum` (sum type).
-- `defmethod` ada, tetapi bukan fungsi generik. Metode dikumpulkan per tipe di dalam `impl` dan ditulis dengan `defmethod` (bentuk yang sama dengan impl inheren Rust), atau ditulis di luar `impl` sebagai `(defmethod m ((x Tipe) ...) ...)`. Sasaran ditentukan hanya oleh **tipe statis argumen pertama**; tidak ada dispatch berganda.
+- `defmethod` tidak ada. Metode ditulis dengan `defun`, dikumpulkan per tipe di dalam `impl` (bentuk yang sama dengan impl inheren Rust). Sasaran ditentukan hanya oleh **tipe statis argumen pertama**; tidak ada dispatch berganda.
 
   ```lisp
   (defstruct point (x i32) (y i32))
 
   (impl point
-    (defmethod new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; metode statis
-    (defmethod norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; metode
+    (defun new ((x i32) (y i32)) point (make-instance 'point :x x :y y))   ; metode statis
+    (defun norm2 (self) i32 (+ (* self::x self::x) (* self::y self::y))))  ; metode
 
   (norm2 (point::new 3 4))   ; => 25
+  ```
+
+- Metode bawaan yang dispesialisasikan pada `t`, bersama metode untuk kelas tertentu, ditulis dengan trait.
+
+  ```lisp
+  (deftrait Describe ()
+    (defun describe (self) string))
+  (impl Describe int
+    (defun describe (self) string "an int"))
+  (impl<T> Describe T
+    (defun describe (self) string "something"))
+
+  (describe 1)     ; => "an int"
+  (describe "s")   ; => "something"
   ```
 - Untuk memberikan operasi yang sama pada banyak tipe, gunakan trait (`deftrait` / `impl`). Untuk
   nilai yang tipe konkretnya ditentukan saat dijalankan, gunakan tipe `:dyn Trait`

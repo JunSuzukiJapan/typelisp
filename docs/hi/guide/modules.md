@@ -1,4 +1,4 @@
-<!-- translated-from: docs/ja/guide/modules.md @ 9c760ef2ad2dc2b89b96101219bf3f9a64774c6e -->
+<!-- translated-from: docs/ja/guide/modules.md @ 5afb97eccb764715e8dc752b1444cec1bc0dde97 -->
 # मॉड्यूल और फ़ाइल संरचना
 
 यह गाइड बताती है कि कई फ़ाइलों से बना प्रोग्राम कैसे जोड़ा जाता है। विस्तृत नियम [सिंटैक्स संदर्भ](../reference/syntax.md#310-module--use--नेमस्पेस) के खंड 3.10 से 3.13 में हैं।
@@ -50,9 +50,9 @@ src = "src"
   (+ (square (- a::x b::x)) (square (- a::y b::y))))
 
 (impl point
-  (pub defmethod new ((x i32) (y i32) (tag string)) point
+  (pub defun new ((x i32) (y i32) (tag string)) point
     (make-instance 'point :x x :y y :tag tag))
-  (pub defmethod origin () point (point::new 0 0 "o")))
+  (pub defun origin () point (point::new 0 0 "o")))
 ```
 
 `main.typl`:
